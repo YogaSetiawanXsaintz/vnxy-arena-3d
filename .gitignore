@@ -1,4 +1,5 @@
 node_modules
+tools/karakter/masukan
 dist
 *.jks
 *.keystore

@@ -103,7 +103,7 @@ class Stage {
       const dist = this.b.copy(this.a).sub(this.cam.position).dot(this.cam.getWorldDirection(new THREE.Vector3())); a.h = (q.h * 0.9 * 2 * dist * Math.tan(THREE.MathUtils.degToRad(14))) / this.hh;
     }
     for (const [k, a] of this.actors) {
-      a.t += dt; if (a.t >= DUR[a.clip]) a.play('idle'); const p = poseAt(a.clip, a.t, this.time + (k === 'ai' ? 1.3 : 0)); a.rig.apply(p, dt); const c = a.rig.cur; a.root.position.copy(a.at);
+      a.t += dt; if (a.t >= DUR[a.clip]) a.play('idle'); const p = poseAt(a.clip, a.t, this.time + (k === 'ai' ? 1.3 : 0), a.rig.rest); a.rig.apply(p, dt); const c = a.rig.cur; a.root.position.copy(a.at);
       const o = this.actors.get(k === 'me' ? 'ai' : 'me'); if (o && o !== a) a.root.position.lerp(o.at, c.dash * 0.74); else if (c.dash) a.root.position.x += c.dash * 0.3;
       a.alpha = Math.min(1, a.alpha + dt * 5); a.root.scale.setScalar(a.h * (0.7 + 0.3 * a.alpha)); a.body.position.y = c.y; a.body.rotation.set(0, a.yaw, 0); a.body.rotateX(c.pitch);
       a.flash = Math.max(0, a.flash - dt * 4.5); for (const m of a.mats) m.emissiveIntensity = 0.35 + a.flash * 2.2;

@@ -1,0 +1,25 @@
+// Hitung ulang bobot lengan & kepala: bagian hampir kaku, campuran sempit hanya di sendi (cocok utk karakter bersendi seperti mainan).
+const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>Math.hypot(...a),nrm=a=>{const l=len(a)||1;return a.map(v=>v/l)},ss=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k)};
+const segd=(p,a,b)=>{const ab=sub(b,a),t=Math.min(1,Math.max(0,dot(sub(p,a),ab)/dot(ab,ab)));return len(sub(p,a.map((v,i)=>v+ab[i]*t)))};
+export function reweight(doc,cfg){
+ const r=doc.getRoot(),J=r.listSkins()[0].listJoints(),p=r.listMeshes()[0].listPrimitives()[0],P=p.getAttribute('POSITION'),Q=p.getAttribute('JOINTS_0'),V=p.getAttribute('WEIGHTS_0'),ix=p.getIndices().getArray();
+ const id=n=>J.findIndex(j=>j.getName()==='mixamorig'+n),abs=n=>{let a=[0,0,0],x=J[id(n)];while(x&&x.getTranslation){a=a.map((v,i)=>v+x.getTranslation()[i]);x=x.getParentNode()}return a};
+ const map=new Map(),pos=[],own=new Int32Array(P.getCount());for(let i=0;i<P.getCount();i++){const c=P.getElement(i,[]),k=c.map(v=>v.toFixed(5)).join();let q=map.get(k);if(q===undefined){q=pos.length;pos.push(c);map.set(k,q)}own[i]=q}
+ const N=pos.length,adj=Array.from({length:N},()=>[]);for(let t=0;t<ix.length;t+=3){const a=own[ix[t]],b=own[ix[t+1]],c=own[ix[t+2]];adj[a].push(b,c);adj[b].push(a,c);adj[c].push(a,b)}
+ const W=Array.from({length:N},()=>null);for(let i=0;i<own.length;i++)if(!W[own[i]]){const w=new Map(),q=Q.getElement(i,[]),v=V.getElement(i,[]);for(let k=0;k<4;k++)if(v[k]>0){let n=J[q[k]].getName().replace('mixamorig','');if(/Arm|Hand|Shoulder|Head|Neck/.test(n))n='Spine2';w.set(n,(w.get(n)||0)+v[k])}W[own[i]]=w}
+ const info={};
+ for(const S of ['Left','Right']){
+  const s=abs(S+'Arm'),e=abs(S+'ForeArm'),h=abs(S+'Hand'),t0=abs(S+'HandTip'),tip=t0.map((v,i)=>v+(t0[i]-h[i])*1.2),u=nrm(sub(e,s)),f=nrm(sub(h,e)),bis=nrm(u.map((v,i)=>v+f[i]));
+  const fl=Math.hypot(f[0],f[1]),sg=S==='Left'?1:-1,inner=c=>((c[1]-e[1])*f[0]*sg-(c[0]-e[0])*sg*f[1])/fl*-1,dist=c=>dot(sub(c,e),bis)>0&&Math.abs(c[0])>(cfg.gx||Math.abs(e[0])-cfg.rF*1.15)?-1:Math.min(segd(c,s,e)-cfg.rU,segd(c,e,h)-cfg.rF,segd(c,h,tip)-cfg.rH);
+  let seed=0,bd=9;pos.forEach((c,i)=>{const d=len(sub(c,t0));if(d<bd){bd=d;seed=i}});
+  const inA=new Uint8Array(N),st=[seed];inA[seed]=1;while(st.length){const i=st.pop();for(const j of adj[i])if(!inA[j]&&dist(pos[j])<0&&dot(sub(pos[j],s),u)>-cfg.bs&&pos[j][1]<cfg.top){inA[j]=1;st.push(j)}}
+  let n=0;for(let i=0;i<N;i++)if(inA[i]){n++;const c=pos[i],a=ss(-cfg.bs,cfg.bs*.6,dot(sub(c,s),u)),k=ss(-cfg.be,cfg.be,dot(sub(c,e),bis));const w=new Map();for(const [q,v] of W[i])w.set(q,v*(1-a));w.set(S+'Arm',a*(1-k));w.set(S+'ForeArm',a*k);W[i]=w}
+  info[S]=n;info[S+'A']=inA}
+ // haluskan batas lengan-badan yang tidak memotong sendi (kulit menyatu)
+ const hy=abs('Head')[1]+(cfg.hoff||0);
+ for(let i=0;i<N;i++){if(info.LeftA[i]||info.RightA[i])continue;const k=ss(hy-cfg.bh,hy+cfg.bh,pos[i][1]);if(k>0){const w=new Map();for(const [q,v] of W[i])w.set(q,v*(1-k));w.set('Head',k);W[i]=w}}
+ for(let it=0;it<cfg.smooth;it++){const O=W.map(w=>w);for(let i=0;i<N;i++){const w=new Map(),m=adj[i];for(const [q,v] of O[i])w.set(q,v*.5);for(const j of m)for(const [q,v] of O[j])w.set(q,(w.get(q)||0)+v*.5/m.length);W[i]=w}}
+ const jn=Object.fromEntries(J.map((j,i)=>[j.getName().replace('mixamorig',''),i]));
+ for(let i=0;i<own.length;i++){const a=[...W[own[i]]].sort((x,y)=>y[1]-x[1]).slice(0,4),t=a.reduce((s,x)=>s+x[1],0);while(a.length<4)a.push(['Hips',0]);Q.setElement(i,a.map(x=>jn[x[0]]));V.setElement(i,a.map(x=>x[1]/t))}
+ return `lengan ${info.Left}/${info.Right} dari ${N}`;
+}
