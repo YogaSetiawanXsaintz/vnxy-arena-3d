@@ -89,3 +89,17 @@ jobs:
     - name: Terbitkan rilis resmi
       if: env.RESMI == '1' && github.ref == 'refs/heads/main'
       run: gh release create "v$V.$VERSION_CODE" PetArena.apk --target "$GITHUB_SHA" --latest --title "VNXY Pet Arena $V.$VERSION_CODE" --notes-file notes.txt
+
+    # Info versi terbaru untuk cek update di dalam game (cabang "info": uji.json dan resmi.json)
+    - name: Perbarui info update
+      if: github.ref == 'refs/heads/main'
+      run: |
+        git config --global user.name "github-actions[bot]"
+        git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        B="https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git"
+        git clone -q --depth 1 -b info "$B" "$RUNNER_TEMP/info" 2>/dev/null || { git init -q -b info "$RUNNER_TEMP/info"; git -C "$RUNNER_TEMP/info" remote add origin "$B"; }
+        tulis() { jq -n --argjson code "$VERSION_CODE" --arg name "$V.$VERSION_CODE" --rawfile notes notes.txt --argjson size "$(stat -c %s "$2")" \
+          --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/$3/$2" '{code:$code,name:$name,size:$size,url:$url,notes:$notes}' > "$RUNNER_TEMP/info/$1.json"; }
+        tulis uji PetArena-TEST.apk "uji-$V.$VERSION_CODE"
+        if [ "$RESMI" = 1 ]; then tulis resmi PetArena.apk "v$V.$VERSION_CODE"; fi
+        cd "$RUNNER_TEMP/info"; git add -A; git commit -qm "Info $V.$VERSION_CODE"; git push -q origin info

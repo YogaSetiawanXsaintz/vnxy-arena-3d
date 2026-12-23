@@ -43,7 +43,7 @@ Folder `android/` membungkus hasil `npm run build` menjadi APK. APK dibuat oleh 
 
 - **APK TEST** ("Pet Arena TEST"): terbit otomatis setiap push ke `main` sebagai prerelease `uji-<versi>.<nomor>`. Terpasang berdampingan dengan versi resmi dan progresnya terpisah.
 - **APK resmi**: terbit sebagai `v<versi>.<nomor>` bila isi `android/rilis.txt` sama dengan `version` di `package.json`. Perlu Secrets `SIGNING_KEYSTORE_BASE64` dan `SIGNING_PASSWORD`.
-- Update: game mengecek GitHub Releases saat dibuka (atau lewat Pengaturan > Cek update), mengunduh, lalu membuka layar pasang Android. Progres tetap ada.
+- Update: game membaca `uji.json` / `resmi.json` di cabang `info` (ditulis otomatis oleh Actions) saat dibuka (atau lewat Pengaturan > Cek update), mengunduh, lalu membuka layar pasang Android. Progres tetap ada.
 - Jangan pernah mengubah `applicationId`, kunci tanda tangan, atau `HOST` di `MainActivity.java`: update jadi gagal atau progres hilang.
 - Kunci resmi tidak boleh masuk repo. `android/app/kunci-uji.bin` memang publik dan hanya untuk versi TEST.
 - Koin dan diamond tanpa batas hanya ada di `npm run build:uji` (preview web), tidak pernah di APK.

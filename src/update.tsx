@@ -5,24 +5,22 @@ import { Btn, Modal } from './ui';
 interface Native { info(): string; update(url: string, size: number): void; cancel(): void }
 declare global { interface Window { VNXY?: Native; vnxyUpdate?: (s: string, pct: number) => void; vnxyBack?: () => boolean } }
 declare const __VERSION__: string;
-interface Rel { tag_name: string; body: string; assets: { name: string; size: number; browser_download_url: string }[] }
 export interface Update { code: number; name: string; notes: string[]; url: string; size: number }
 
-const API = 'https://api.github.com/repos/YogaSetiawanXsaintz/vnxy-arena-3d/releases?per_page=100';
+// Ditulis oleh .github/workflows/apk.yml ke cabang "info" (bukan API GitHub: API dibatasi 60 cek per jam per alamat internet)
+const INFO = 'https://raw.githubusercontent.com/YogaSetiawanXsaintz/vnxy-arena-3d/info/';
 export const APP = (() => { try { return window.VNXY ? JSON.parse(window.VNXY.info()) as { name: string; code: number; test: boolean } : null; } catch { return null; } })();
 export const VERSION = APP ? APP.name + (APP.test ? ' TEST' : '') : __VERSION__;
 
-/** Versi TEST hanya melihat rilis "uji-…", versi resmi hanya melihat "v…". null = sudah terbaru. */
+/** Versi TEST membaca uji.json, versi resmi membaca resmi.json. null = sudah terbaru. */
 export async function findUpdate(): Promise<Update | null> {
   if (!APP) return null;
-  const r = await fetch(API, { headers: { Accept: 'application/vnd.github+json' } });
+  const r = await fetch(`${INFO}${APP.test ? 'uji' : 'resmi'}.json?t=${Math.floor(Date.now() / 60000)}`);
+  if (r.status === 404) return null; // belum ada rilis
   if (!r.ok) throw new Error('HTTP ' + r.status);
-  let best: Update | null = null;
-  for (const x of await r.json() as Rel[]) {
-    const m = (APP.test ? /^uji-(.+\.(\d+))$/ : /^v(.+\.(\d+))$/).exec(x.tag_name), a = x.assets.find((f) => f.name.endsWith('.apk'));
-    if (m && a && +m[2] > (best?.code ?? APP.code)) best = { code: +m[2], name: m[1], url: a.browser_download_url, size: a.size, notes: (x.body || '').split('\n').map((l) => l.replace(/^[\s*•-]+/, '').trim()).filter(Boolean).slice(0, 4) };
-  }
-  return best;
+  const u = await r.json() as Omit<Update, 'notes'> & { notes: string };
+  if (!(u.code > APP.code)) return null;
+  return { ...u, notes: u.notes.split('\n').map((l) => l.replace(/^[\s*•-]+/, '').trim()).filter(Boolean).slice(0, 4) };
 }
 
 export function UpdateBox({ u, close }: { u: Update; close: () => void }) {
