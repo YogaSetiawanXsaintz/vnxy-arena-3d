@@ -2,7 +2,7 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { PETS, statsAt, type PetId, type Rarity } from './data';
 import { Coin, Gem, Icon } from './icons';
 import { sfx } from './sound';
-import { useSave } from './store';
+import { UNLIMITED, useSave } from './store';
 import { stage } from './three/stage';
 import { cover, useView, view } from './view';
 
@@ -11,7 +11,7 @@ export const fmt = (n: number) => n.toLocaleString('id-ID');
 export function Btn({ children, onClick, kind = 'blue', className = '', disabled, style, label }: { children: ReactNode; onClick?: () => void; kind?: string; className?: string; disabled?: boolean; style?: CSSProperties; label?: string }) {
   return <button type="button" aria-label={label} className={`btn ${kind} ${className}`} disabled={disabled} style={style} onClick={() => { sfx.tap(); onClick?.(); }}>{children}</button>;
 }
-export function Wallet() { const s = useSave(); return <div className="wallet"><span className="pill"><Coin s={4.4} /><b>{fmt(s.coins)}</b></span><span className="pill"><Gem s={4.2} /><b>{fmt(s.gems)}</b></span></div>; }
+export function Wallet() { const s = useSave(); return <div className="wallet"><span className="pill"><Coin s={4.4} /><b className={UNLIMITED ? 'inf' : ''}>{UNLIMITED ? '∞' : fmt(s.coins)}</b></span><span className="pill"><Gem s={4.2} /><b className={UNLIMITED ? 'inf' : ''}>{UNLIMITED ? '∞' : fmt(s.gems)}</b></span></div>; }
 export function Top({ icon, title, go }: { icon: string; title: string; go: Go }) {
   return <header className="top"><div className="ttl"><span className="orb"><Icon n={icon} s={4} /></span><h1>{title}</h1></div><Wallet /><Btn className="sq" onClick={() => go('home')} label="Kembali ke Home"><Icon n="home" s={4} /></Btn></header>;
 }

@@ -1,14 +1,15 @@
 // Semua angka & nama yang mudah diubah ada di file ini.
-export type PetId = 'frosty' | 'pyro' | 'zappy' | 'shadow' | 'magma' | 'robot';
+export type PetId = 'frosty' | 'pyro' | 'zappy' | 'shadow' | 'magma' | 'robot'
+  | 'aquaris' | 'terron' | 'solaris' | 'ignara' | 'voidra' | 'frostyx' | 'voltrix' | 'celestor';
 export type Rarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY' | 'MYTHIC';
 export type SkillKey = 's1' | 's2' | 's3' | 'ulti';
 export type RealmId = 'sakura' | 'volcano' | 'frozen';
-export type Effect = 'burn' | 'slow' | 'stun' | 'freeze';
+export type Effect = 'burn' | 'slow' | 'stun' | 'freeze' | 'root';
 
 /** Efek perisai S3: block = bagian damage yang ditahan, reflect = dipantulkan, counter = efek ke penyerang (chance = peluang), energy = isi energi, heal = pulih HP. */
 export interface Guard { block: number; reflect?: number; counter?: Effect; chance?: number; energy?: number; heal?: number }
-/** cd = cooldown dalam detik (Ulti memakai energi 100%). */
-export interface Skill { name: string; icon: string; mult: number; cd: number; guard?: Guard; effect?: Effect; chance?: number; desc: string }
+/** cd = cooldown dalam detik (Ulti memakai energi 100%), drain = bagian damage yang jadi HP. */
+export interface Skill { name: string; icon: string; mult: number; cd: number; guard?: Guard; drain?: number; effect?: Effect; chance?: number; desc: string }
 export interface Pet {
   id: PetId; name: string; rarity: Rarity; element: string; color: string; glow: string;
   hp: number; atk: number; spd: number; price: { coin?: number; gem?: number }; skills: Record<SkillKey, Skill>;
@@ -75,12 +76,93 @@ export const PETS: Record<PetId, Pet> = {
       ulti: { name: 'Overcharge Nova', icon: 'star', mult: 2.1, cd: 0, effect: 'stun', chance: 0.5, desc: 'Laser raksasa. Butuh energi 100%.' },
     },
   },
+  aquaris: {
+    id: 'aquaris', name: 'Aquaris', rarity: 'MYTHIC', element: 'Air', color: '#22b8f0', glow: '#a9f1ff',
+    hp: 150, atk: 25, spd: 22, price: { gem: 220 },
+    skills: {
+      s1: { name: "Tidal Jet", icon: 'drop', mult: 0.64, cd: 3, effect: 'slow', chance: 0.35, desc: 'Semburan air. Peluang 35% melemahkan musuh.' },
+      s2: { name: "Whirlpool", icon: 'swirl', mult: 1.05, cd: 12, effect: 'slow', chance: 1, desc: 'Pusaran air mengurung musuh dan membuatnya lemah.' },
+      s3: { name: "Bubble Shield", icon: 'shield', mult: 0, cd: 14, guard: { block: 0.5, heal: 0.12 }, desc: 'Gelembung menahan 50% damage berikutnya dan memulihkan 12% HP.' },
+      ulti: { name: "Tsunami", icon: 'wave', mult: 2.2, cd: 0, effect: 'slow', chance: 1, desc: 'Gelombang raksasa menyapu musuh. Butuh energi 100%.' },
+    },
+  },
+  terron: {
+    id: 'terron', name: 'Terron', rarity: 'MYTHIC', element: 'Alam', color: '#4fbf4a', glow: '#c8ff9a',
+    hp: 166, atk: 24, spd: 15, price: { gem: 220 },
+    skills: {
+      s1: { name: "Vine Whip", icon: 'vine', mult: 0.66, cd: 3, effect: 'slow', chance: 0.35, desc: 'Cambukan sulur. Peluang 35% melemahkan musuh.' },
+      s2: { name: "Root Snare", icon: 'leaf', mult: 0.95, cd: 13, effect: 'root', chance: 0.5, desc: 'Akar menjerat dari tanah. Peluang 50% musuh terikat.' },
+      s3: { name: "Bark Armor", icon: 'shield', mult: 0, cd: 15, guard: { block: 0.7, counter: 'slow' }, desc: 'Zirah kayu menahan 70% damage berikutnya. Penyerang jadi lemah.' },
+      ulti: { name: "Gaia's Wrath", icon: 'mount', mult: 2.2, cd: 0, effect: 'root', chance: 0.5, desc: 'Duri raksasa dan batu menghantam. Peluang 50% musuh terikat. Butuh energi 100%.' },
+    },
+  },
+  solaris: {
+    id: 'solaris', name: 'Solaris', rarity: 'MYTHIC', element: 'Cahaya', color: '#ffb81f', glow: '#fff0b0',
+    hp: 140, atk: 27, spd: 23, price: { gem: 240 },
+    skills: {
+      s1: { name: "Sun Ray", icon: 'laser', mult: 0.66, cd: 3, effect: 'burn', chance: 0.4, desc: 'Sinar matahari. Peluang 40% membakar musuh.' },
+      s2: { name: "Solar Flare", icon: 'sun', mult: 1.1, cd: 12, effect: 'burn', chance: 1, desc: 'Pilar cahaya turun dari langit dan membakar musuh.' },
+      s3: { name: "Radiant Halo", icon: 'shield', mult: 0, cd: 15, guard: { block: 0.45, heal: 0.08, counter: 'burn' }, desc: 'Menahan 45% damage berikutnya, pulih 8% HP, penyerang terbakar.' },
+      ulti: { name: "Supernova", icon: 'star', mult: 2.35, cd: 0, effect: 'burn', chance: 1, desc: 'Ledakan bintang yang membakar musuh. Butuh energi 100%.' },
+    },
+  },
+  ignara: {
+    id: 'ignara', name: 'Ignara', rarity: 'MYTHIC', element: 'Naga Api', color: '#ff3b1f', glow: '#ffc04a',
+    hp: 148, atk: 28, spd: 21, price: { gem: 260 },
+    skills: {
+      s1: { name: "Dragon Claw", icon: 'claw', mult: 0.68, cd: 3, effect: 'burn', chance: 0.4, desc: 'Cakaran ganda. Peluang 40% membakar musuh.' },
+      s2: { name: "Dragon Breath", icon: 'fist', mult: 1.12, cd: 12, effect: 'burn', chance: 1, desc: 'Semburan api naga yang membakar musuh.' },
+      s3: { name: "Dragon Scale", icon: 'shield', mult: 0, cd: 15, guard: { block: 0.55, reflect: 0.3 }, desc: 'Sisik naga menahan 55% damage berikutnya dan memantulkan 30%.' },
+      ulti: { name: "Inferno Dragon", icon: 'dragon', mult: 2.35, cd: 0, effect: 'burn', chance: 1, desc: 'Naga api melilit dan meledak. Butuh energi 100%.' },
+    },
+  },
+  voidra: {
+    id: 'voidra', name: 'Voidra', rarity: 'MYTHIC', element: 'Void', color: '#8b3dff', glow: '#d9a8ff',
+    hp: 140, atk: 27, spd: 26, price: { gem: 260 },
+    skills: {
+      s1: { name: "Void Blade", icon: 'blade', mult: 0.64, cd: 3, drain: 0.3, desc: 'Tebasan void. Menyerap 30% damage menjadi HP.' },
+      s2: { name: "Gravity Crush", icon: 'orbit', mult: 1.05, cd: 13, effect: 'slow', chance: 1, desc: 'Gravitasi meremukkan musuh dan membuatnya lemah.' },
+      s3: { name: "Phase Shift", icon: 'shield', mult: 0, cd: 16, guard: { block: 0.75 }, desc: 'Masuk ke dimensi lain, menahan 75% damage berikutnya.' },
+      ulti: { name: "Black Hole", icon: 'hole', mult: 2.2, cd: 0, drain: 0.35, desc: 'Lubang hitam menelan musuh. Menyerap 35% damage menjadi HP. Butuh energi 100%.' },
+    },
+  },
+  frostyx: {
+    id: 'frostyx', name: 'Frostyx', rarity: 'MYTHIC', element: 'Es Abadi', color: '#3f9dff', glow: '#d2f1ff',
+    hp: 142, atk: 26, spd: 24, price: { gem: 240 },
+    skills: {
+      s1: { name: "Frost Fang", icon: 'blade', mult: 0.64, cd: 3, effect: 'freeze', chance: 0.12, desc: 'Tebasan es berputar. Peluang 12% membekukan.' },
+      s2: { name: "Glacial Spear", icon: 'crystal', mult: 1.05, cd: 13, effect: 'freeze', chance: 0.45, desc: 'Tombak es raksasa jatuh. Peluang 45% membekukan.' },
+      s3: { name: "Crystal Mirror", icon: 'shield', mult: 0, cd: 15, guard: { block: 0.5, reflect: 0.4 }, desc: 'Cermin es menahan 50% damage berikutnya dan memantulkan 40%.' },
+      ulti: { name: "Eternal Winter", icon: 'blizzard', mult: 2.15, cd: 0, effect: 'freeze', chance: 0.7, desc: 'Musim dingin abadi. Peluang 70% membekukan. Butuh energi 100%.' },
+    },
+  },
+  voltrix: {
+    id: 'voltrix', name: 'Voltrix', rarity: 'MYTHIC', element: 'Petir Gelap', color: '#7a3cff', glow: '#ffe93b',
+    hp: 136, atk: 28, spd: 29, price: { gem: 260 },
+    skills: {
+      s1: { name: "Shock Upper", icon: 'fist', mult: 0.66, cd: 3, effect: 'stun', chance: 0.12, desc: 'Pukulan ke atas berlistrik. Peluang 12% musuh pingsan.' },
+      s2: { name: "Lightning Cage", icon: 'cage', mult: 1.05, cd: 13, effect: 'stun', chance: 0.45, desc: 'Penjara petir. Peluang 45% musuh pingsan.' },
+      s3: { name: "Overdrive", icon: 'shield', mult: 0, cd: 15, guard: { block: 0.4, energy: 40 }, desc: 'Menahan 40% damage berikutnya dan langsung mengisi 40% energi.' },
+      ulti: { name: "Thunder God", icon: 'bolt', mult: 2.3, cd: 0, effect: 'stun', chance: 0.4, desc: 'Serangan kilat bertubi-tubi dari segala arah. Butuh energi 100%.' },
+    },
+  },
+  celestor: {
+    id: 'celestor', name: 'Celestor', rarity: 'MYTHIC', element: 'Surgawi', color: '#3f7dff', glow: '#ffe6a0',
+    hp: 152, atk: 26, spd: 22, price: { gem: 300 },
+    skills: {
+      s1: { name: "Holy Spear", icon: 'spear', mult: 0.66, cd: 3, effect: 'slow', chance: 0.35, desc: 'Lemparan tombak cahaya. Peluang 35% melemahkan musuh.' },
+      s2: { name: "Judgement", icon: 'swords', mult: 1.08, cd: 12, effect: 'slow', chance: 1, desc: 'Hujan pedang cahaya. Musuh jadi lemah.' },
+      s3: { name: "Divine Aegis", icon: 'shield', mult: 0, cd: 15, guard: { block: 0.6, heal: 0.1 }, desc: 'Perisai suci menahan 60% damage berikutnya dan memulihkan 10% HP.' },
+      ulti: { name: "Heaven's Gate", icon: 'gate', mult: 2.3, cd: 0, effect: 'stun', chance: 0.35, desc: 'Gerbang langit terbuka, cahaya menghukum musuh. Butuh energi 100%.' },
+    },
+  },
 };
 /** Urutan tampil di Collection & Shop (dari rarity terendah). */
-export const PET_IDS: PetId[] = ['frosty', 'pyro', 'zappy', 'shadow', 'magma', 'robot'];
+export const PET_IDS: PetId[] = ['frosty', 'pyro', 'zappy', 'shadow', 'magma', 'robot',
+  'aquaris', 'terron', 'solaris', 'ignara', 'voidra', 'frostyx', 'voltrix', 'celestor'];
 export const SKILL_KEYS: SkillKey[] = ['s1', 's2', 's3', 'ulti'];
 export const RARITIES: Rarity[] = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC'];
-export const EFFECT_NAME: Record<Effect, string> = { burn: 'Terbakar', slow: 'Lemah', stun: 'Pingsan', freeze: 'Beku' };
+export const EFFECT_NAME: Record<Effect, string> = { burn: 'Terbakar', slow: 'Lemah', stun: 'Pingsan', freeze: 'Beku', root: 'Terikat' };
 
 export const MAX_LEVEL = 30;
 export const statsAt = (id: PetId, lv: number) => {
@@ -93,8 +175,8 @@ export const trainerExpMax = (lv: number) => 100 + 50 * (lv - 1);
 export interface Realm { id: RealmId; name: string; color: string; from: number; need?: { realm: RealmId; stars: number }; guards: PetId[]; bosses: PetId[] }
 export const REALMS: Realm[] = [
   { id: 'sakura', name: 'Sakura Realm', color: '#ff5fc1', from: 1, guards: ['frosty', 'zappy', 'shadow', 'pyro'], bosses: ['zappy', 'robot', 'shadow'] },
-  { id: 'volcano', name: 'Volcano Land', color: '#ff8a3a', from: 8, need: { realm: 'sakura', stars: 20 }, guards: ['pyro', 'magma', 'robot', 'zappy'], bosses: ['pyro', 'robot', 'magma'] },
-  { id: 'frozen', name: 'Frozen Realm', color: '#4bb8ff', from: 16, need: { realm: 'volcano', stars: 20 }, guards: ['frosty', 'robot', 'zappy', 'shadow'], bosses: ['shadow', 'magma', 'frosty'] },
+  { id: 'volcano', name: 'Volcano Land', color: '#ff8a3a', from: 8, need: { realm: 'sakura', stars: 20 }, guards: ['pyro', 'magma', 'robot', 'zappy'], bosses: ['robot', 'terron', 'ignara'] },
+  { id: 'frozen', name: 'Frozen Realm', color: '#4bb8ff', from: 16, need: { realm: 'volcano', stars: 20 }, guards: ['frosty', 'aquaris', 'voidra', 'solaris'], bosses: ['voltrix', 'frostyx', 'celestor'] },
 ];
 /** Batas waktu memilih skill (detik); lewat dari ini otomatis S1. */
 export const TURN_TIME = 8;

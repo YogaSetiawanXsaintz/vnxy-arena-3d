@@ -7,8 +7,12 @@ import { Fx } from './fx';
 import { DUR, IMPACT, poseAt, Rig, type Clip } from './pose';
 import { sfx } from '../sound';
 import { COUNTER_FX, HERO_FX } from './heroFx';
+import { MYTHIC_COUNTER, MYTHIC_FX } from './mythicFx';
+const KITS = { ...HERO_FX, ...MYTHIC_FX }, COUNTERS = { ...COUNTER_FX, ...MYTHIC_COUNTER };
 
 export interface Spot { key: string; pet: PetId; el: HTMLElement; yaw: number; turnable: boolean }
+/** Karakter gelap diberi cahaya sendiri lebih kuat supaya tetap terbaca di arena. */
+const BRIGHT: Partial<Record<PetId, number>> = { voidra: 1.5, shadow: 0.6 };
 /** Gerakan tiap skill per karakter. */
 const CLIPS: Record<PetId, Record<SkillKey, Clip>> = {
   pyro: { s1: 'jab', s2: 'slam', s3: 'guard', ulti: 'sunThrow' },
@@ -16,6 +20,14 @@ const CLIPS: Record<PetId, Record<SkillKey, Clip>> = {
   frosty: { s1: 'toss', s2: 'sweep', s3: 'prism', ulti: 'blizzard' },
   zappy: { s1: 'volt', s2: 'summon', s3: 'charge', ulti: 'storm' },
   magma: { s1: 'hammer', s2: 'stomp', s3: 'guard', ulti: 'roar' },
+  aquaris: { s1: 'flow', s2: 'sweep', s3: 'pray', ulti: 'wavePush' },
+  terron: { s1: 'whip', s2: 'kneel', s3: 'guard', ulti: 'raise' },
+  solaris: { s1: 'ray', s2: 'summon', s3: 'pray', ulti: 'nova' },
+  ignara: { s1: 'claw', s2: 'breath', s3: 'guard', ulti: 'fly' },
+  voidra: { s1: 'slash', s2: 'lift', s3: 'prism', ulti: 'collapse' },
+  frostyx: { s1: 'spinBlade', s2: 'spear', s3: 'prism', ulti: 'winter' },
+  voltrix: { s1: 'uppercut', s2: 'cage', s3: 'charge', ulti: 'thunderGod' },
+  celestor: { s1: 'thrust', s2: 'summon', s3: 'pray', ulti: 'ascend' },
   robot: { s1: 'shoot', s2: 'slam', s3: 'charge', ulti: 'megaBeam' },
 };
 class Actor {
@@ -92,7 +104,7 @@ class Stage {
     const a = this.actors.get(from), d = this.actors.get(to), impact = IMPACT[clip]!, fx = this.fx, { color, glow } = PETS[pet]; a?.play(clip);
     if (a && d) {
       const h = a.h, mid = d.at.clone().setY(d.h * 0.5), src = a.at.clone().setY(h * 0.55), dir = mid.clone().sub(src).normalize(); const at = (s: number, f: () => void) => setTimeout(f, s * 1000);
-      const own = HERO_FX[pet]?.[k];
+      const own = KITS[pet]?.[k];
       if (own) own({ fx, a: a.at, d: d.at, h, src, mid, dir, impact, at, color, glow });
       else if (k === 's3') { sfx.guard(); at(0.2, () => { fx.ring(a.at, glow, h * 0.9); fx.puff(src, glow, 30, { speed: h * 0.7, up: h * 0.5, size: h * 0.16, life: 0.8 });
           if (pet === 'pyro') for (let i = 0; i < 8; i++) fx.pillar(a.at.clone().add(new THREE.Vector3(Math.cos(i * 0.785) * h * 0.5, 0, Math.sin(i * 0.785) * h * 0.5)), i % 2 ? '#ff5a10' : '#ffae2e', h * 0.6, h * 0.09, 0.8, i * 0.03);
@@ -126,7 +138,7 @@ class Stage {
   /** Perisai membalas: Pyro membakar, Shadow memantulkan kristal ke penyerang. */
   counter(def: string, atk: string, pet: PetId) {
     const d = this.actors.get(def), a = this.actors.get(atk); if (!d || !a) return; const h = d.h, p = a.at.clone().setY(a.h * 0.5), { color, glow } = PETS[pet];
-    if (COUNTER_FX[pet]) COUNTER_FX[pet]!(this.fx, d.at.clone().setY(h * 0.5), a.at, h);
+    if (COUNTERS[pet]) COUNTERS[pet]!(this.fx, d.at.clone().setY(h * 0.5), a.at, h);
     else if (pet === 'shadow') { this.fx.beam(d.at.clone().setY(h * 0.5), p, color, h * 0.05, 0.35); this.fx.crystals(a.at, color, h * 0.5, 4, h * 0.35, 0.7); } else { this.fx.pillar(a.at, '#ff7a1a', h, h * 0.2, 0.7); this.fx.puff(p, color, 40, { speed: h * 0.8, up: h, size: h * 0.18, life: 0.8 }); }
     this.fx.glow(p, glow, h); a.flash = 1;
   }
@@ -152,7 +164,7 @@ class Stage {
       const live = !a.ice || a.clip === 'hit' || a.clip === 'lose'; if (live) a.t += dt; if (a.t >= DUR[a.clip]) a.play('idle'); const p = poseAt(a.clip, a.t, this.time + (k === 'ai' ? 1.3 : 0), a.rig.rest); if (live) a.rig.apply(p, dt); const c = a.rig.cur; a.root.position.copy(a.at);
       const o = this.actors.get(k === 'me' ? 'ai' : 'me'); if (o && o !== a) a.root.position.lerp(o.at, c.dash * 0.74); else if (c.dash) a.root.position.x += c.dash * 0.3;
       a.alpha = Math.min(1, a.alpha + dt * 5); a.root.scale.setScalar(a.h * (0.7 + 0.3 * a.alpha)); a.body.position.y = c.y; a.body.rotation.set(0, a.yaw + c.yaw, 0); a.body.rotateX(c.pitch);
-      a.flash = Math.max(0, a.flash - dt * 4.5); for (const m of a.mats) m.emissiveIntensity = 0.35 + a.flash * 2.2;
+      a.flash = Math.max(0, a.flash - dt * 4.5); for (const m of a.mats) m.emissiveIntensity = (BRIGHT[a.spot.pet] ?? 0.35) + a.flash * 2.2;
       const sm = (a.shield.material as THREE.ShaderMaterial).uniforms.a; sm.value += ((a.shieldOn ? 1 : 0) - sm.value) * Math.min(1, dt * 9); a.shield.visible = sm.value > 0.02; a.shield.rotation.y += dt; a.iceU.value += ((a.ice ? 1 : 0) - a.iceU.value) * Math.min(1, dt * 8); a.ring.scale.setScalar(1 + 0.05 * Math.sin(this.time * 3));
     }
     this.fx.update(dt); const s = this.fx.shake; this.cam.position.x += (Math.random() - 0.5) * s; this.cam.position.y += (Math.random() - 0.5) * s; r.render(this.scene, this.cam);

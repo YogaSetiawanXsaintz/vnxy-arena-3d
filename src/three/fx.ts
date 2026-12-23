@@ -77,6 +77,36 @@ export class Fx {
     const m = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1, 5), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.7, roughness: 0.1, flatShading: true })); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
     this.tween(m, d, (k, o) => { o.scale.setScalar(s * Math.min(1, k * 5)); o.position.lerpVectors(a, b, k * k); if (Math.random() < 0.5) this.puff(o.position, '#dff8ff', 1, { speed: s * 0.4, size: s * 0.35, life: 0.35 }); }, delay);
   }
+  /** Sabit tebasan menghadap kamera. */
+  slash(at: THREE.Vector3, color: string, r: number, tilt: number, d = 0.4, delay = 0) {
+    for (const [c, w, k0] of [[color, 0.8, 1], ['#ffffff', 0.92, 0.975]] as const) {
+      const m = new THREE.Mesh(new THREE.RingGeometry(w, 1, 40, 1, 0, 2.5), add(c)); m.position.copy(at); m.position.z += r * 0.6;
+      this.tween(m, d, (k, o) => { o.rotation.z = tilt - 0.9 + k * 1.5; o.scale.set(r * k0 * (0.75 + k * 0.35), r * k0 * (0.55 + k * 0.25), 1); m.material.opacity = 1 - k ** 2.5; }, delay);
+    }
+  }
+  /** Aliran sepanjang kurva: kepala bergerak dulu, ekor menyusul (air, sulur, naga). */
+  stream(pts: THREE.Vector3[], color: string, w: number, d: number, o: { solid?: boolean; delay?: number; hold?: number } = {}) {
+    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, w, 8), P = g.attributes.position, c = new THREE.Vector3(), cv = new THREE.CatmullRomCurve3(pts); // meruncing di kedua ujung
+    for (let i = 0; i <= 64; i++) { cv.getPointAt(i / 64, c); const f = Math.sin(Math.PI * Math.min(1, 0.06 + (i / 64) * 0.94)) ** 0.5; for (let j = 0; j <= 8; j++) { const q = i * 9 + j; P.setXYZ(q, c.x + (P.getX(q) - c.x) * f, c.y + (P.getY(q) - c.y) * f, c.z + (P.getZ(q) - c.z) * f); } }
+    const m = new THREE.Mesh(g, o.solid ? new THREE.MeshStandardMaterial({ color, roughness: 0.7, emissive: color, emissiveIntensity: 0.25 }) : add(color)), N = 64 * 48, hold = o.hold ?? 0.35;
+    this.tween(m, d, (k) => { const h = Math.min(1, k / 0.45), t = Math.max(0, (k - 0.45 - hold * 0.4) / (0.55 - hold * 0.4)); const s = Math.floor((t * N) / 6) * 6, e = Math.floor((h * N) / 6) * 6; g.setDrawRange(s, Math.max(0, e - s)); const at = cv.getPointAt(h); if (h < 1 && Math.random() < 0.8) this.puff(at, color, 2, { speed: w * 6, size: w * 5, life: 0.4 }); }, o.delay ?? 0);
+  }
+  /** Lubang hitam: inti gelap, cincin cahaya, partikel tersedot. */
+  hole(at: THREE.Vector3, color: string, r: number, d: number) {
+    const o = new THREE.Group(), core = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), new THREE.MeshBasicMaterial({ color: '#05010d' })), R = [1.25, 1.6, 2.05].map((q, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(q, 0.05 + i * 0.025, 8, 64), add(i ? color : '#ffffff', 0.9)); m.rotation.x = 1.25; o.add(m); return m; }), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tex, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); s.scale.setScalar(5.5); s.renderOrder = 3; o.add(s, core); o.position.copy(at);
+    this.tween(o, d, (k) => { const g = k < 0.8 ? Math.min(1, k / 0.35) * (1 + 0.05 * Math.sin(k * 60)) : Math.max(0.001, 1 - (k - 0.8) / 0.2); o.scale.setScalar(r * g + 0.001); R.forEach((m, i) => { m.rotation.z = k * (14 - i * 4); }); }); this.gather(at, color, r * 2.6, d * 0.85);
+  }
+  /** Gelombang air melengkung bergerak dari a ke b. */
+  tide(a: THREE.Vector3, b: THREE.Vector3, h: number, d: number) {
+    const dir = Math.sign(b.x - a.x) || 1, o = new THREE.Group();
+    for (const [c, op, q] of [['#1676d6', 0.82, 1], ['#39b6ff', 0.6, 0.93], ['#c9f7ff', 0.55, 0.86]] as const) { const m = new THREE.Mesh(new THREE.CylinderGeometry(q, q, 1.9 - (1 - q) * 4, 32, 1, true, Math.PI - 1.15 + (1 - q) * 2, 4.05 - (1 - q) * 5), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false })); m.rotation.x = Math.PI / 2; m.position.y = 0.96; o.add(m); }
+    this.tween(o, d, (k) => { const g = Math.min(1, k * 3) * (k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1) + 0.001; o.position.lerpVectors(a, b, k ** 1.2); o.scale.set(dir * h * 0.72 * g, h * 0.62 * g, h * 0.6 * g); this.puff(o.position.clone().add(new THREE.Vector3(0, h * 0.12, 0)), '#ffffff', 3, { speed: h * 0.7, up: h * 0.4, size: h * 0.2, life: 0.5, spread: h * 0.6, grav: h }); this.puff(o.position.clone().add(new THREE.Vector3(dir * h * 0.45 * g, h * 1.1 * g, 0)), '#e9fcff', 5, { speed: h * 0.6, up: h * 0.3, size: h * 0.17, life: 0.6, spread: h * 0.7, grav: h }); });
+  }
+  /** Pedang/tombak cahaya jatuh dan menancap. */
+  drop(to: THREE.Vector3, color: string, s: number, d: number, delay = 0, tilt = 0.12) {
+    const o = new THREE.Group(), blade = new THREE.Mesh(new THREE.ConeGeometry(0.1, 1, 4), new THREE.MeshBasicMaterial({ color: '#ffffff' })), glow = new THREE.Mesh(new THREE.ConeGeometry(0.19, 1.15, 4), add(color, 0.8)), bar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.06), new THREE.MeshBasicMaterial({ color })); blade.rotation.x = glow.rotation.x = Math.PI; bar.position.y = 0.42; o.add(blade, glow, bar); o.rotation.z = tilt;
+    this.tween(o, d, (k) => { const f = Math.min(1, k / 0.35) ** 2; o.scale.setScalar(s * (k > 0.8 ? Math.max(0.001, 1 - (k - 0.8) / 0.2) : 1)); o.position.set(to.x + tilt * s * 3 * (1 - f), to.y + s * (0.42 + 3.2 * (1 - f)), to.z); }, delay);
+  }
   gather(at: THREE.Vector3, color: string, r: number, d: number) {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tex, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); s.position.copy(at);
     this.tween(s, d, (k) => {

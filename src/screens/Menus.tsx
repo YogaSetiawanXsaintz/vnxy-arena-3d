@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { DAILY_GIFT, MAX_LEVEL, PETS, PET_IDS, QUESTS, RARITIES, REALMS, SKILL_KEYS, STAGES, stageInfo, trainerExpMax, upgradeCost, type PetId, type RealmId } from '../data';
 import { Coin, Gem, Icon } from '../icons';
 import { sfx } from '../sound';
-import { buy, claimGift, claimQuest, nextStage, realmOpen, set, starTotal, upgrade, useSave } from '../store';
+import { buy, claimGift, claimQuest, nextStage, realmOpen, set, starTotal, UNLIMITED, upgrade, useSave } from '../store';
 import { stage } from '../three/stage';
 import { Art, Badge, Btn, Cover, fmt, Modal, PetSpot, Price, Stats, Top, Wallet, type Go } from '../ui';
 
@@ -14,7 +14,7 @@ const HOME_AR = 2048 / 1152, MAP_AR = 2096 / 1184;
 export function Home({ go, toast, fight, settings }: P & { settings: () => void }) {
   const s = useSave(), max = trainerExpMax(s.level), pet = PETS[s.pet];
   const nav: [string, string, string][] = [['home', 'Home', 'home'], ['adventure', 'Adventure', 'map'], ['collection', 'Collection', 'cards'], ['shop', 'Shop', 'shop'], ['upgrade', 'Upgrade', 'up'], ['battle', 'Battle', 'battle']];
-  return <main className="screen home">
+  return <main className="screen home">{UNLIMITED && <span className="uji">MODE UJI: koin dan diamond tanpa batas</span>}
     <Cover ar={HOME_AR} fy={0.75}><PetSpot pet={s.pet} style={{ left: '32.500%', top: '27.500%', width: '27%', height: '55.500%' }} /></Cover>
     <div className="logo"><svg viewBox="0 0 60 66" aria-hidden><path d="M30 1 38 20 57 8 50 38 30 65 10 38 3 8 22 20z" fill="#1d7bff" /><path d="M30 1 38 20 30 34 22 20z" fill="#bff3ff" /><path d="M57 8 50 38 30 48 38 20z" fill="#45c4ff" /><path d="M3 8 10 38 30 48 22 20z" fill="#7fdcff" /><path d="M10 38 30 48 50 38 30 65z" fill="#1560e0" /></svg><div><b>VNXY</b><i>PET ARENA</i></div></div>
     <div className="profile panel"><span className="ava" style={{ background: `radial-gradient(circle at 50% 30%, ${pet.color}, #0b1b52 75%)` }}><Art id={s.pet} /></span><div><strong>{s.name}</strong><small>Trainer Lv.{s.level}</small><div className="bar exp"><i style={{ width: `${(s.exp / max) * 100}%` }} /><span>EXP {s.exp} / {max}</span></div></div></div>
@@ -63,10 +63,10 @@ export function Collection({ go, toast }: P) {
 }
 
 export function Shop({ go, toast }: P) {
-  const s = useSave(), [tab, setTab] = useState('ALL'), [ask, setAsk] = useState<PetId | null>(null); const list = PET_IDS.filter((x) => tab === 'ALL' || PETS[x].rarity === tab);
+  const s = useSave(), [tab, setTab] = useState('ALL'), [ask, setAsk] = useState<PetId | null>(null), row = useRef<HTMLDivElement>(null), slide = (d: number) => row.current?.scrollBy({ left: d * row.current.clientWidth * 0.8, behavior: 'smooth' }); const list = PET_IDS.filter((x) => tab === 'ALL' || PETS[x].rarity === tab);
   const ok = () => { const id = ask!, r = buy(id); setAsk(null); if (r === 'ok') { sfx.up(); toast(`${PETS[id].name} masuk ke Collection!`); } else { sfx.no(); toast(r === 'coin' ? 'Koin belum cukup.' : 'Diamond belum cukup. Menangkan stage Adventure.'); } };
   return <main className="screen flat"><Top icon="shop" title="Card Shop" go={go} /><Tabs v={tab} on={setTab} />
-    <div className="shop">{list.map((id) => <button type="button" key={id} className={`card tall r-${PETS[id].rarity}`} disabled={!!s.owned[id]} onClick={() => { sfx.tap(); setAsk(id); }}><Art id={id} /><b>{PETS[id].name}</b><Badge r={PETS[id].rarity} /><span className="cost">{s.owned[id] ? <><Icon n="check" s={3} />Dimiliki</> : <Price id={id} s={3.6} />}</span></button>)}
+    {list.length > 5 && <><Btn className="sq arw l" onClick={() => slide(-1)} label="Geser kiri"><Icon n="back" s={3.4} /></Btn><Btn className="sq arw r" onClick={() => slide(1)} label="Geser kanan"><Icon n="back" s={3.4} style={{ transform: 'scaleX(-1)' }} /></Btn></>}<div className="shop" ref={row} onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY; }}>{list.map((id) => <button type="button" key={id} className={`card tall r-${PETS[id].rarity}`} disabled={!!s.owned[id]} onClick={() => { sfx.tap(); setAsk(id); }}><Art id={id} /><b>{PETS[id].name}</b><Badge r={PETS[id].rarity} /><span className="cost">{s.owned[id] ? <><Icon n="check" s={3} />Dimiliki</> : <Price id={id} s={3.6} />}</span></button>)}
       {tab === 'ALL' && [0].map((k) => <div key={k} className="card tall soon"><Icon n="lock" s={6} /><b>???</b><small>Segera hadir</small></div>)}{!list.length && <p className="empty">Belum ada karakter di rarity ini.</p>}</div>
     <p className="panel tip"><Icon n="info" s={3.4} />Kartu dengan rarity lebih tinggi memiliki kekuatan yang lebih besar!</p>
     {ask && <Modal onClose={() => setAsk(null)}><h2>Beli {PETS[ask].name}?</h2><div className="buy"><Art id={ask} /><div><Badge r={PETS[ask].rarity} /><Stats id={ask} lv={1} /><p>Harga: <Price id={ask} s={3} /></p></div></div><div className="row"><Btn kind="navy" onClick={() => setAsk(null)}>Batal</Btn><Btn kind="gold" onClick={ok}>Beli</Btn></div></Modal>}

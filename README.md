@@ -8,6 +8,7 @@ Dibuat dengan React, Three.js, dan Vite.
 npm install
 npm run dev      # coba di komputer
 npm run build    # hasil jadi di folder dist
+npm run build:uji  # mode uji: koin & diamond tanpa batas
 ```
 Cloudflare Pages: build command `npm run build`, output directory `dist`, variabel `NODE_VERSION` = `22`.
 
@@ -25,7 +26,7 @@ Cloudflare Pages: build command `npm run build`, output directory `dist`, variab
 ## Menambah karakter
 1. Simpan GLB ber-rig yang sudah dikecilkan ke `public/models/<id>.glb` dan gambarnya ke `public/art/<id>.webp`.
 2. Tambahkan `<id>` di `PetId`, `PETS`, dan `PET_IDS` pada `src/data.ts`.
-3. Pilih gerakannya di `CLIPS` (`src/three/stage.ts`) dan efek skill di `src/three/heroFx.ts`.
+3. Pilih gerakannya di `CLIPS` (`src/three/stage.ts`) dan efek skill di `src/three/heroFx.ts` atau `mythicFx.ts`.
 
 Cara menyiapkan GLB ada di `tools/karakter/README.md`.
 

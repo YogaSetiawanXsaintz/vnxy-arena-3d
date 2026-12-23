@@ -11,7 +11,7 @@ export function makeFighter(side: Side, pet: PetId, level: number, trainer: stri
 }
 export const canUse = (f: Fighter, k: SkillKey) => (k === 'ulti' ? f.energy >= 100 : f.cd[k] <= 0);
 
-export interface Hit { dmg: number; crit: boolean; blocked: boolean; effect?: Effect; reflect: number; counter?: Effect; energy: number; heal: number }
+export interface Hit { dmg: number; crit: boolean; blocked: boolean; effect?: Effect; reflect: number; counter?: Effect; energy: number; heal: number; drain: number }
 /** Bayar biaya skill (cooldown detik / energi) saat skill dimulai. */
 export function pay(f: Fighter, k: SkillKey) {
   if (k === 'ulti') f.energy = 0; else f.energy = Math.min(100, f.energy + (k === 's3' ? 15 : 25));
@@ -28,7 +28,7 @@ export function resolve(a: Fighter, d: Fighter, k: SkillKey, rnd = Math.random):
     const energy = Math.min(100 - a.energy, s.guard.energy ?? 0);
     const heal = Math.min(a.maxHp - a.hp, Math.round(a.maxHp * (s.guard.heal ?? 0)));
     a.energy += energy; a.hp += heal; a.shield = true;
-    return { dmg: 0, crit: false, blocked: false, reflect: 0, energy, heal };
+    return { dmg: 0, crit: false, blocked: false, reflect: 0, energy, heal, drain: 0 };
   }
   const crit = rnd() < 0.12, blocked = d.shield;
   let n = a.atk * s.mult * a.bonus * (0.9 + rnd() * 0.2);
@@ -44,11 +44,12 @@ export function resolve(a: Fighter, d: Fighter, k: SkillKey, rnd = Math.random):
   const dmg = Math.max(1, Math.round(n));
   d.hp = Math.max(0, d.hp - dmg);
   d.energy = Math.min(100, d.energy + 10);
+  const drain = a.hp > 0 ? Math.min(a.maxHp - a.hp, Math.round(dmg * (s.drain ?? 0))) : 0; a.hp += drain;
   let effect: Effect | undefined;
   if (s.effect && d.hp > 0 && rnd() < (s.chance ?? 0)) {
     effect = s.effect; apply(d, effect);
   }
-  return { dmg, crit, blocked, effect, reflect, counter, energy: 0, heal: 0 };
+  return { dmg, crit, blocked, effect, reflect, counter, energy: 0, heal: 0, drain };
 }
 /** Awal giliran: damage terbakar. */
 export function burnTick(f: Fighter) {

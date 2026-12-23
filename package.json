@@ -1,11 +1,12 @@
 {
   "name": "vnxy-arena-3d",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
+    "build:uji": "tsc --noEmit && VITE_UNLIMITED=1 vite build",
     "preview": "vite preview --host"
   },
   "dependencies": {

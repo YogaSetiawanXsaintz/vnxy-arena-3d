@@ -16,10 +16,18 @@ export function reweight(doc,cfg){
   let n=0;for(let i=0;i<N;i++)if(inA[i]){n++;const c=pos[i],a=ss(-cfg.bs,cfg.bs*.6,dot(sub(c,s),u)),k=ss(-cfg.be,cfg.be,dot(sub(c,e),bis));const w=new Map();for(const [q,v] of W[i])w.set(q,v*(1-a));w.set(S+'Arm',a*(1-k));w.set(S+'ForeArm',a*k);W[i]=w}
   info[S]=n;info[S+'A']=inA}
  // haluskan batas lengan-badan yang tidak memotong sendi (kulit menyatu)
+ // lengan yang menyatu dengan badan/rok (hasil AI): buang segitiga penyambungnya supaya tidak jadi selaput saat lengan diangkat
+ {const al=(i,S)=>dot(sub(pos[i],abs(S+'Arm')),nrm(sub(abs(S+'ForeArm'),abs(S+'Arm')))),L={},cutAt=cfg.cut??cfg.bs*1.7;for(const S of ['Left','Right'])L[S]=[abs(S+'Arm'),nrm(sub(abs(S+'ForeArm'),abs(S+'Arm')))];
+  const keep=[];let cut=0;for(let t=0;t<ix.length;t+=3){const q=[own[ix[t]],own[ix[t+1]],own[ix[t+2]]];let bad=false;for(const S of ['Left','Right']){const f=q.map(i=>info[S+'A'][i]);const n=f[0]+f[1]+f[2];if(n&&n<3&&q.some((i,k)=>f[k]&&dot(sub(pos[i],L[S][0]),L[S][1])>cutAt))bad=true}if(bad)cut++;else keep.push(ix[t],ix[t+1],ix[t+2])}
+  if(cut){for(const m of adj)m.length=0;for(let t=0;t<keep.length;t+=3){const [a,b,c]=[own[keep[t]],own[keep[t+1]],own[keep[t+2]]];adj[a].push(b,c);adj[b].push(a,c);adj[c].push(a,b)}p.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(keep)).setBuffer(r.listBuffers()[0]));for(const m of r.listMaterials())m.setDoubleSided(true)}
+  info.cut=cut}
  const hy=abs('Head')[1]+(cfg.hoff||0);
- for(let i=0;i<N;i++){if(info.LeftA[i]||info.RightA[i])continue;const k=ss(hy-cfg.bh,hy+cfg.bh,pos[i][1]);if(k>0){const w=new Map();for(const [q,v] of W[i])w.set(q,v*(1-k));w.set('Head',k);W[i]=w}}
- for(let it=0;it<cfg.smooth;it++){const O=W.map(w=>w);for(let i=0;i<N;i++){const w=new Map(),m=adj[i];for(const [q,v] of O[i])w.set(q,v*.5);for(const j of m)for(const [q,v] of O[j])w.set(q,(w.get(q)||0)+v*.5/m.length);W[i]=w}}
+ // rambut/telinga yang menggantung di bawah leher tetap ikut kepala: telusuri permukaan dari puncak, tidak lewat leher
+ const hx=abs('Head'),hang=new Uint8Array(N);if(cfg.hang){const st=[];for(let i=0;i<N;i++)if(pos[i][1]>hy+.05){hang[i]=1;st.push(i)}const ok=c=>c[1]>hy-cfg.hang&&Math.hypot(c[0]-hx[0],c[2]-hx[2])>(cfg.rn||.24);while(st.length){const i=st.pop();for(const j of adj[i])if(!hang[j]&&!info.LeftA[j]&&!info.RightA[j]&&ok(pos[j])){hang[j]=1;st.push(j)}}}
+ let nh=0;for(let i=0;i<N;i++)if(hang[i]&&pos[i][1]<hy-cfg.bh){nh++;W[i]=new Map([['Head',1]])}info.nh=nh;
+ for(let i=0;i<N;i++){if(info.LeftA[i]||info.RightA[i]||(hang[i]&&pos[i][1]<hy))continue;const k=ss(hy-cfg.bh,hy+cfg.bh,pos[i][1]);if(k>0){const w=new Map();for(const [q,v] of W[i])w.set(q,v*(1-k));w.set('Head',k);W[i]=w}}
+ for(let it=0;it<cfg.smooth;it++){const O=W.map(w=>w);for(let i=0;i<N;i++){const w=new Map(),m=adj[i];for(const [q,v] of O[i])w.set(q,v*.5);for(const j of m)for(const [q,v] of O[j])w.set(q,(w.get(q)||0)+v*.5/m.length);if(m.length)W[i]=w}}
  const jn=Object.fromEntries(J.map((j,i)=>[j.getName().replace('mixamorig',''),i]));
  for(let i=0;i<own.length;i++){const a=[...W[own[i]]].sort((x,y)=>y[1]-x[1]).slice(0,4),t=a.reduce((s,x)=>s+x[1],0);while(a.length<4)a.push(['Hips',0]);Q.setElement(i,a.map(x=>jn[x[0]]));V.setElement(i,a.map(x=>x[1]/t))}
- return `lengan ${info.Left}/${info.Right} dari ${N}`;
+ return `lengan ${info.Left}/${info.Right} dari ${N} gantung ${info.nh} potong ${info.cut}`;
 }

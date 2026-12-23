@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { PETS, QUESTS, START, trainerExpMax, upgradeCost, MAX_LEVEL, DAILY_GIFT, REALMS, type PetId, type QuestId, type RealmId } from './data';
 
+/** Mode uji (npm run build:uji): koin & diamond tidak berkurang. Versi rilis selalu mati. */
+export const UNLIMITED = import.meta.env.VITE_UNLIMITED === '1';
 export interface Save {
   name: string; level: number; exp: number; coins: number; gems: number;
   pet: PetId; owned: Partial<Record<PetId, number>>; // nilai = level karakter
@@ -45,15 +47,15 @@ export function claimGift() {
 }
 export function buy(id: PetId): 'ok' | 'coin' | 'gem' {
   const { coin = 0, gem = 0 } = PETS[id].price;
-  if (state.coins < coin) return 'coin';
-  if (state.gems < gem) return 'gem';
-  set({ coins: state.coins - coin, gems: state.gems - gem, owned: { ...state.owned, [id]: 1 } });
+  if (!UNLIMITED && state.coins < coin) return 'coin';
+  if (!UNLIMITED && state.gems < gem) return 'gem';
+  set({ coins: state.coins - (UNLIMITED ? 0 : coin), gems: state.gems - (UNLIMITED ? 0 : gem), owned: { ...state.owned, [id]: 1 } });
   return 'ok';
 }
 export function upgrade(id: PetId) {
   const lv = state.owned[id] || 0, cost = upgradeCost(lv);
-  if (!lv || lv >= MAX_LEVEL || state.coins < cost) return false;
-  set({ coins: state.coins - cost, owned: { ...state.owned, [id]: lv + 1 } });
+  if (!lv || lv >= MAX_LEVEL || (!UNLIMITED && state.coins < cost)) return false;
+  set({ coins: state.coins - (UNLIMITED ? 0 : cost), owned: { ...state.owned, [id]: lv + 1 } });
   questDone('upgrade');
   return true;
 }

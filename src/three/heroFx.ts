@@ -5,10 +5,10 @@ import type { Fx } from './fx';
 
 /** a/d = posisi kaki penyerang/lawan, h = tinggi karakter, src/mid = tengah badan masing-masing, at(detik, fungsi). */
 export interface Cast { fx: Fx; a: THREE.Vector3; d: THREE.Vector3; h: number; src: THREE.Vector3; mid: THREE.Vector3; dir: THREE.Vector3; impact: number; at: (s: number, f: () => void) => void; color: string; glow: string }
-type Kit = Record<SkillKey, (c: Cast) => void>;
-const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-const around = (p: THREE.Vector3, i: number, n: number, r: number) => p.clone().add(V(Math.cos((i / n) * 6.283) * r, 0, Math.sin((i / n) * 6.283) * r));
-const strike = (fx: Fx, p: THREE.Vector3, h: number, n = 3, w = 0.016) => { const top = p.clone().add(V((Math.random() - 0.5) * h, h * 2.3, 0)); fx.bolts(top, p, '#fff6b0', n, h * w, 0.45); fx.bolts(top, p, '#5cc8ff', 1, h * w * 1.6, 0.35); fx.glow(p.clone().setY(h * 0.15), '#fff3a0', h * 1.1, 0.3); fx.ring(p, '#ffe14d', h * 0.6, 0.4); };
+export type Kit = Record<SkillKey, (c: Cast) => void>;
+export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+export const around = (p: THREE.Vector3, i: number, n: number, r: number) => p.clone().add(V(Math.cos((i / n) * 6.283) * r, 0, Math.sin((i / n) * 6.283) * r));
+export const strike = (fx: Fx, p: THREE.Vector3, h: number, n = 3, w = 0.016) => { const top = p.clone().add(V((Math.random() - 0.5) * h, h * 2.3, 0)); fx.bolts(top, p, '#fff6b0', n, h * w, 0.45); fx.bolts(top, p, '#5cc8ff', 1, h * w * 1.6, 0.35); fx.glow(p.clone().setY(h * 0.15), '#fff3a0', h * 1.1, 0.3); fx.ring(p, '#ffe14d', h * 0.6, 0.4); };
 
 const zappy: Kit = {
   s1: ({ fx, a, d, h, mid, at, impact, color, glow }) => {
@@ -29,7 +29,7 @@ const zappy: Kit = {
   },
 };
 
-const lava = (fx: Fx, p: THREE.Vector3, h: number, r: number, delay = 0) => { fx.pillar(p, '#ff4a10', h, r, 0.85, delay); fx.pillar(p, '#ffb040', h * 0.7, r * 0.6, 0.8, delay); };
+export const lava = (fx: Fx, p: THREE.Vector3, h: number, r: number, delay = 0) => { fx.pillar(p, '#ff4a10', h, r, 0.85, delay); fx.pillar(p, '#ffb040', h * 0.7, r * 0.6, 0.8, delay); };
 const rocks = (fx: Fx, p: THREE.Vector3, h: number, n: number) => fx.puff(p.clone().setY(h * 0.1), '#ff7a28', n, { speed: h * 0.9, up: h * 2.3, size: h * 0.2, life: 1, grav: h * 3.2, spread: h * 0.4 });
 const magma: Kit = {
   s1: ({ fx, d, h, mid, at, impact, color, glow }) => { sfx.cast(); at(impact, () => { sfx.boom(); fx.shake = 0.1; fx.glow(mid, glow, h * 1.5); lava(fx, d, h * 0.8, h * 0.28); fx.ring(d, color, h); rocks(fx, d, h, 40); }); },

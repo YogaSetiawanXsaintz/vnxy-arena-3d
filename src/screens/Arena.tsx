@@ -19,7 +19,8 @@ const foe = (pet: PetId, lv: number, name: string, power: number, regen: boolean
 function setup(m: Match) {
   const s = get(), lv = s.owned[s.pet] || 1, me = makeFighter('me', s.pet, lv, s.name || 'Trainer');
   if (m.mode === 'stage' && m.realm !== 'cyber') { const i = stageInfo(m.realm, m.stage), r = REALMS.find((x) => x.id === m.realm)!; return { me, ai: foe(i.enemy, i.level, `${i.boss ? 'BOS' : 'PENJAGA'} ${r.name.split(' ')[0].toUpperCase()}`, i.boss ? 0.8 : 0.74, i.boss) }; }
-  const pool = PET_IDS.filter((x) => x !== s.pet); return { me, ai: makeFighter('ai', pool[Math.floor(Math.random() * pool.length)], Math.max(1, lv + Math.floor(Math.random() * 3) - 1), 'AI BOT', 0.88) };
+  const high = (x: PetId) => PETS[x].rarity === 'MYTHIC', pool = PET_IDS.filter((x) => x !== s.pet && (!high(x) || high(s.pet) || lv >= 8)); // hero Mythic baru muncul setelah level 8
+  return { me, ai: makeFighter('ai', pool[Math.floor(Math.random() * pool.length)], Math.max(1, lv + Math.floor(Math.random() * 3) - 1), 'AI BOT', 0.88) };
 }
 
 export function Arena({ match, go, again }: { match: Match; go: Go; again: (m: Match) => void }) {
@@ -50,6 +51,7 @@ export function Arena({ match, go, again }: { match: Match; go: Go; again: (m: M
       else {
         sfx.hit(); if (h.blocked) stage.setShield(other, false); stage.hit(other, k === 'ulti', d.hp <= 0); pop(other, `-${h.dmg}`, h.crit || k === 'ulti' ? 'crit' : h.blocked ? 'block' : 'dmg');
         if (h.reflect || h.counter) setTimeout(() => { if (!alive) return; stage.counter(other, side, d.pet); sfx.guard(); if (h.reflect) pop(side, `-${h.reflect}`, 'refl'); if (h.counter) pop(side, EFFECT_NAME[h.counter], h.counter); stage.setFrozen(side, a.ice); re(); }, 300);
+        if (h.drain) pop(side, `+${h.drain}`, 'heal');
         stage.setFrozen(other, d.ice);
         if (h.effect) setTimeout(() => alive && pop(other, EFFECT_NAME[h.effect!], h.effect!), 260);
         setLog(`${who}: ${sk.name}, ${h.dmg} damage.${h.crit ? ' Kritikal!' : ''}${h.blocked ? h.reflect ? ` Dipantulkan ${h.reflect}!` : h.counter ? ` Penyerang ${EFFECT_NAME[h.counter].toLowerCase()}!` : ' Sebagian ditahan perisai.' : ''}${h.effect ? ` ${PETS[d.pet].name} ${EFFECT_NAME[h.effect].toLowerCase()}.` : ''}`);
