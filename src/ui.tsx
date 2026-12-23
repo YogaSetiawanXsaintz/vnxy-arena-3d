@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { PETS, statsAt, type PetId, type Rarity } from './data';
+import { createPortal } from 'react-dom';
+import { ELEMENTS, PETS, ROLES, statsAt, type PetId, type Rarity } from './data';
 import { Coin, Gem, Icon } from './icons';
 import { sfx } from './sound';
 import { UNLIMITED, useSave } from './store';
@@ -17,7 +18,9 @@ export function Top({ icon, title, go }: { icon: string; title: string; go: Go }
 }
 export const Badge = ({ r }: { r: Rarity }) => <span className={`badge r-${r}`}>{r}</span>;
 export function Price({ id, s = 3 }: { id: PetId; s?: number }) { const p = PETS[id].price; return p.coin ? <span className="price"><Coin s={s} />{fmt(p.coin)}</span> : <span className="price gem"><Gem s={s} />{p.gem}</span>; }
-export const Art = ({ id, className = '' }: { id: PetId; className?: string }) => <img className={`art ${className}`} src={`${import.meta.env.BASE_URL}art/${id}.webp`} alt="" draggable={false} />;
+/** Geser foto wajah di lingkaran untuk hero bertanduk/berhiasan tinggi. */
+const FACE: Partial<Record<PetId, string>> = { zappy: '50% 42%', frosty: '50% 55%', celestor: '50% 45%', voltrix: '50% 40%', terron: '50% 40%', aquaris: '50% 25%', solaris: '50% 15%', ignara: '50% 20%' };
+export const Art = ({ id, className = '' }: { id: PetId; className?: string }) => <img className={`art ${className}`} style={{ ['--fy' as string]: FACE[id] ?? '50% 0' }} src={`${import.meta.env.BASE_URL}art/${id}.webp`} alt="" draggable={false} />;
 export function Stats({ id, lv, next }: { id: PetId; lv: number; next?: boolean }) {
   const a = statsAt(id, lv), b = statsAt(id, lv + 1);
   return <dl className={`stats ${next ? 'next' : ''}`}>{([['heart', 'HP', a.hp, b.hp, '#ff4d6d'], ['sword', 'ATK', a.atk, b.atk, '#ffa53d'], ['wing', 'SPD', a.spd, b.spd, '#7fd6ff']] as const).map(([i, n, x, y, c]) => <div key={n}><dt><Icon n={i} s={3.2} style={{ color: c }} />{n}</dt><dd>{x}{next && <em>{y}</em>}</dd></div>)}</dl>;
@@ -33,4 +36,9 @@ export function PetSpot({ pet, name = 'show', yaw = 0, turnable = true, style, o
     onPointerUp={() => { const d = drag.current; drag.current = null; if (d && d.m < 6) { sfx.tap(); stage.play(name, 'wave'); onTap?.(); } }} />;
 }
 export function Cover({ ar, fy, children, className = '' }: { ar: number; fy?: number; children?: ReactNode; className?: string }) { useView(); return <div className={`cover ${className}`} style={cover(ar, fy)}>{children}</div>; }
-export function Modal({ children, onClose, className = '' }: { children: ReactNode; onClose?: () => void; className?: string }) { return <div className="modal" onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}><div className={`panel box ${className}`} role="dialog">{children}</div></div>; }
+/** Jendela selalu di atas karakter 3D, jadi dipasang langsung di akar game. */
+export function Modal({ children, onClose, className = '' }: { children: ReactNode; onClose?: () => void; className?: string }) { return createPortal(<div className="modal" onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}><div className={`panel box ${className}`} role="dialog">{children}</div></div>, document.getElementById('game')!); }
+
+export const ElBadge = ({ id, s = 3.800, className = '' }: { id: PetId; s?: number; className?: string }) => { const e = ELEMENTS[PETS[id].el]; return <span className={`elb ${className}`} title={e.name} style={{ width: s + 'rem', height: s + 'rem', background: e.color }}><Icon n={e.icon} s={s * 0.68} /></span>; };
+export const Tags = ({ id }: { id: PetId }) => { const p = PETS[id], e = ELEMENTS[p.el], r = ROLES[p.role]; return <div className="tags"><span style={{ background: e.color }}><Icon n={e.icon} s={2.4} />{e.name}</span><span><Icon n={r.icon} s={2.4} />{r.name}</span></div>; };
+export const Face = ({ id, children, className = '', ...r }: { id: PetId; children?: ReactNode; className?: string } & React.HTMLAttributes<HTMLSpanElement>) => <span {...r} className={`ava ${className}`} style={{ background: `radial-gradient(circle at 50% 30%, ${PETS[id].color}, #0a1238 78%)` }}><Art id={id} />{children}</span>;

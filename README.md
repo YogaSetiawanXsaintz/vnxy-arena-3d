@@ -23,7 +23,14 @@ Cloudflare Pages: build command `npm run build`, output directory `dist`, variab
 | `public/models/` | Karakter GLB (rig 27 tulang `mixamorig` dari VNXY 3D Studio) |
 | `public/bg/` | Gambar latar |
 
+## Aturan battle
+- Elemen: Air > Api > Es > Alam > Petir > Air; Cahaya dan Gelap saling unggul (damage x1,25 / x0,8).
+- Role: Tank, Fighter, Mage, Assassin, Support, masing-masing punya pasif (`ROLES` di `src/data.ts`).
+- Tim 3 hero: satu maju, dua cadangan. Tukar hero CD 12 detik dan tidak memakai giliran.
+
 ## Menambah karakter
+Isi juga `el` (elemen) dan `role` hero di `PETS`.
+
 1. Simpan GLB ber-rig yang sudah dikecilkan ke `public/models/<id>.glb` dan gambarnya ke `public/art/<id>.webp`.
 2. Tambahkan `<id>` di `PetId`, `PETS`, dan `PET_IDS` pada `src/data.ts`.
 3. Pilih gerakannya di `CLIPS` (`src/three/stage.ts`) dan efek skill di `src/three/heroFx.ts` atau `mythicFx.ts`.

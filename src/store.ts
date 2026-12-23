@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from 'react';
-import { PETS, QUESTS, START, trainerExpMax, upgradeCost, MAX_LEVEL, DAILY_GIFT, REALMS, type PetId, type QuestId, type RealmId } from './data';
+import { PETS, PET_IDS, QUESTS, TEAM_SIZE, START, trainerExpMax, upgradeCost, MAX_LEVEL, DAILY_GIFT, REALMS, type PetId, type QuestId, type RealmId } from './data';
 
 /** Mode uji (npm run build:uji): koin & diamond tidak berkurang. Versi rilis selalu mati. */
 export const UNLIMITED = import.meta.env.VITE_UNLIMITED === '1';
 export interface Save {
   name: string; level: number; exp: number; coins: number; gems: number;
-  pet: PetId; owned: Partial<Record<PetId, number>>; // nilai = level karakter
+  pet: PetId; team: PetId[]; owned: Partial<Record<PetId, number>>; // nilai = level karakter
   stars: Record<RealmId, number[]>;
   day: string; quest: Record<QuestId, 0 | 1 | 2>; gift: boolean; // 0 belum, 1 selesai, 2 sudah diambil
   sound: boolean; hd: boolean;
@@ -13,11 +13,11 @@ export interface Save {
 const KEY = 'vnxy-arena-3d';
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const fresh = (): Save => ({
-  name: 'YOGA', level: 1, exp: 0, coins: START.coins, gems: START.gems, pet: 'pyro', owned: { pyro: 1 },
+  name: 'YOGA', level: 1, exp: 0, coins: START.coins, gems: START.gems, pet: 'pyro', team: ['pyro', 'frosty'], owned: { pyro: 1, frosty: 1 },
   stars: { sakura: [], volcano: [], frozen: [] }, day: today(), quest: { win: 0, upgrade: 0, explore: 0 }, gift: false, sound: true, hd: true,
 });
 const load = (): Save => {
-  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) return { ...fresh(), ...s, stars: { ...fresh().stars, ...s.stars } }; } catch { /* penyimpanan tidak tersedia */ }
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { const o = { ...fresh(), ...s, stars: { ...fresh().stars, ...s.stars } } as Save; o.owned = { ...s.owned }; if (!s.team) o.team = [o.pet, ...PET_IDS.filter((x) => x !== o.pet && o.owned[x]).sort((a, b) => o.owned[b]! - o.owned[a]!)].slice(0, TEAM_SIZE); o.team = o.team.filter((x) => o.owned[x]); if (!o.team.length) o.team = [o.pet]; o.pet = o.team[0]; return o; } } catch { /* penyimpanan tidak tersedia */ }
   return fresh();
 };
 let state = load();
@@ -49,9 +49,11 @@ export function buy(id: PetId): 'ok' | 'coin' | 'gem' {
   const { coin = 0, gem = 0 } = PETS[id].price;
   if (!UNLIMITED && state.coins < coin) return 'coin';
   if (!UNLIMITED && state.gems < gem) return 'gem';
-  set({ coins: state.coins - (UNLIMITED ? 0 : coin), gems: state.gems - (UNLIMITED ? 0 : gem), owned: { ...state.owned, [id]: 1 } });
+  set({ coins: state.coins - (UNLIMITED ? 0 : coin), gems: state.gems - (UNLIMITED ? 0 : gem), owned: { ...state.owned, [id]: 1 }, team: state.team.length < TEAM_SIZE ? [...state.team, id] : state.team });
   return 'ok';
 }
+/** Tim tidak boleh kosong; urutan pertama = ketua (tampil di Home, maju duluan). */
+export const setTeam = (team: PetId[]) => { if (team.length) set({ team: team.slice(0, TEAM_SIZE), pet: team[0] }); };
 export function upgrade(id: PetId) {
   const lv = state.owned[id] || 0, cost = upgradeCost(lv);
   if (!lv || lv >= MAX_LEVEL || (!UNLIMITED && state.coins < cost)) return false;

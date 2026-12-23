@@ -10,14 +10,39 @@ export type Effect = 'burn' | 'slow' | 'stun' | 'freeze' | 'root';
 export interface Guard { block: number; reflect?: number; counter?: Effect; chance?: number; energy?: number; heal?: number }
 /** cd = cooldown dalam detik (Ulti memakai energi 100%), drain = bagian damage yang jadi HP. */
 export interface Skill { name: string; icon: string; mult: number; cd: number; guard?: Guard; drain?: number; effect?: Effect; chance?: number; desc: string }
+export type El = 'air' | 'api' | 'es' | 'alam' | 'petir' | 'cahaya' | 'gelap';
+export type Role = 'tank' | 'fighter' | 'mage' | 'assassin' | 'support';
+/** Lingkaran elemen: Air > Api > Es > Alam > Petir > Air. Cahaya dan Gelap saling unggul. */
+export const ELEMENTS: Record<El, { name: string; icon: string; color: string; beats: El }> = {
+  air: { name: 'Air', icon: 'drop', color: '#2f9bff', beats: 'api' },
+  api: { name: 'Api', icon: 'flame', color: '#ff6426', beats: 'es' },
+  es: { name: 'Es', icon: 'snow', color: '#56c8f5', beats: 'alam' },
+  alam: { name: 'Alam', icon: 'leaf', color: '#3fae3a', beats: 'petir' },
+  petir: { name: 'Petir', icon: 'bolt', color: '#e8b400', beats: 'air' },
+  cahaya: { name: 'Cahaya', icon: 'sun', color: '#e59a1c', beats: 'gelap' },
+  gelap: { name: 'Gelap', icon: 'moon', color: '#8a3ff0', beats: 'cahaya' },
+};
+export const EL_WIN = 1.25, EL_LOSE = 0.8;
+/** 1 = penyerang unggul elemen, -1 = kalah elemen, 0 = biasa. */
+export const elEdge = (a: El, d: El) => (ELEMENTS[a].beats === d ? 1 : ELEMENTS[d].beats === a ? -1 : 0);
+export const ROLES: Record<Role, { name: string; icon: string; desc: string }> = {
+  tank: { name: 'Tank', icon: 'shield', desc: 'Damage yang diterima berkurang 10%.' },
+  fighter: { name: 'Fighter', icon: 'sword', desc: 'Damage +15% saat HP di bawah 50%.' },
+  mage: { name: 'Mage', icon: 'star', desc: 'Damage S2 dan Ulti +12%.' },
+  assassin: { name: 'Assassin', icon: 'blade', desc: 'Peluang kritikal 25% (hero lain 12%).' },
+  support: { name: 'Support', icon: 'heart', desc: 'Setiap memakai S3, seluruh tim pulih 8% HP.' },
+};
+export const TEAM_SIZE = 3;
+/** Tukar hero tidak memakai giliran; cd dalam detik. */
+export const SWAP_CD = 12;
 export interface Pet {
-  id: PetId; name: string; rarity: Rarity; element: string; color: string; glow: string;
+  id: PetId; name: string; rarity: Rarity; el: El; role: Role; element: string; color: string; glow: string;
   hp: number; atk: number; spd: number; price: { coin?: number; gem?: number }; skills: Record<SkillKey, Skill>;
 }
 
 export const PETS: Record<PetId, Pet> = {
   frosty: {
-    id: 'frosty', name: 'Frosty', rarity: 'RARE', element: 'Es', color: '#4fc3f7', glow: '#c4f3ff',
+    id: 'frosty', name: 'Frosty', rarity: 'RARE', el: 'es', role: 'support', element: 'Es', color: '#4fc3f7', glow: '#c4f3ff',
     hp: 138, atk: 20, spd: 17, price: { coin: 3000 },
     skills: {
       s1: { name: 'Ice Shard', icon: 'crystal', mult: 0.62, cd: 3, effect: 'slow', chance: 0.4, desc: 'Melempar tiga pecahan es. Peluang 40% melemahkan musuh.' },
@@ -27,7 +52,7 @@ export const PETS: Record<PetId, Pet> = {
     },
   },
   zappy: {
-    id: 'zappy', name: 'Zappy', rarity: 'EPIC', element: 'Petir', color: '#ffd21f', glow: '#fff3a0',
+    id: 'zappy', name: 'Zappy', rarity: 'EPIC', el: 'petir', role: 'assassin', element: 'Petir', color: '#ffd21f', glow: '#fff3a0',
     hp: 116, atk: 24, spd: 28, price: { coin: 8000 },
     skills: {
       s1: { name: 'Volt Kick', icon: 'dash', mult: 0.64, cd: 3, effect: 'stun', chance: 0.12, desc: 'Tendangan kilat. Peluang 12% membuat musuh pingsan.' },
@@ -37,7 +62,7 @@ export const PETS: Record<PetId, Pet> = {
     },
   },
   magma: {
-    id: 'magma', name: 'Magma', rarity: 'LEGENDARY', element: 'Lava', color: '#ff4a1c', glow: '#ffa24d',
+    id: 'magma', name: 'Magma', rarity: 'LEGENDARY', el: 'api', role: 'tank', element: 'Lava', color: '#ff4a1c', glow: '#ffa24d',
     hp: 150, atk: 24, spd: 14, price: { gem: 150 },
     skills: {
       s1: { name: 'Lava Hammer', icon: 'hammer', mult: 0.66, cd: 3, effect: 'burn', chance: 0.4, desc: 'Hantaman dua tangan. Peluang 40% membakar musuh.' },
@@ -47,7 +72,7 @@ export const PETS: Record<PetId, Pet> = {
     },
   },
   pyro: {
-    id: 'pyro', name: 'Pyro', rarity: 'EPIC', element: 'Api', color: '#ff7a1f', glow: '#ffb13d',
+    id: 'pyro', name: 'Pyro', rarity: 'EPIC', el: 'api', role: 'fighter', element: 'Api', color: '#ff7a1f', glow: '#ffb13d',
     hp: 136, atk: 26, spd: 21, price: { coin: 6000 },
     skills: {
       s1: { name: 'Blazing Jab', icon: 'fist', mult: 0.62, cd: 3, effect: 'burn', chance: 0.35, desc: 'Pukulan api. Peluang 35% membakar musuh.' },
@@ -57,7 +82,7 @@ export const PETS: Record<PetId, Pet> = {
     },
   },
   shadow: {
-    id: 'shadow', name: 'Shadow', rarity: 'LEGENDARY', element: 'Bayangan', color: '#9a4dff', glow: '#d08bff',
+    id: 'shadow', name: 'Shadow', rarity: 'LEGENDARY', el: 'gelap', role: 'assassin', element: 'Bayangan', color: '#9a4dff', glow: '#d08bff',
     hp: 125, atk: 24, spd: 24, price: { gem: 120 },
     skills: {
       s1: { name: 'Crystal Jab', icon: 'crystal', mult: 0.62, cd: 3, effect: 'slow', chance: 0.35, desc: 'Tebasan kristal berputar. Peluang 35% melemahkan musuh.' },
@@ -67,7 +92,7 @@ export const PETS: Record<PetId, Pet> = {
     },
   },
   robot: {
-    id: 'robot', name: 'Robot', rarity: 'MYTHIC', element: 'Teknologi', color: '#22c8ff', glow: '#8af0ff',
+    id: 'robot', name: 'Robot', rarity: 'MYTHIC', el: 'petir', role: 'mage', element: 'Teknologi', color: '#22c8ff', glow: '#8af0ff',
     hp: 135, atk: 26, spd: 18, price: { gem: 200 },
     skills: {
       s1: { name: 'Thunder Laser', icon: 'laser', mult: 0.62, cd: 3, effect: 'stun', chance: 0.12, desc: 'Tembakan laser. Peluang 12% membuat musuh pingsan.' },
@@ -77,7 +102,7 @@ export const PETS: Record<PetId, Pet> = {
     },
   },
   aquaris: {
-    id: 'aquaris', name: 'Aquaris', rarity: 'MYTHIC', element: 'Air', color: '#22b8f0', glow: '#a9f1ff',
+    id: 'aquaris', name: 'Aquaris', rarity: 'MYTHIC', el: 'air', role: 'support', element: 'Air', color: '#22b8f0', glow: '#a9f1ff',
     hp: 150, atk: 25, spd: 22, price: { gem: 220 },
     skills: {
       s1: { name: "Tidal Jet", icon: 'drop', mult: 0.64, cd: 3, effect: 'slow', chance: 0.35, desc: 'Semburan air. Peluang 35% melemahkan musuh.' },
@@ -87,7 +112,7 @@ export const PETS: Record<PetId, Pet> = {
     },
   },
   terron: {
-    id: 'terron', name: 'Terron', rarity: 'MYTHIC', element: 'Alam', color: '#4fbf4a', glow: '#c8ff9a',
+    id: 'terron', name: 'Terron', rarity: 'MYTHIC', el: 'alam', role: 'tank', element: 'Alam', color: '#4fbf4a', glow: '#c8ff9a',
     hp: 166, atk: 24, spd: 15, price: { gem: 220 },
     skills: {
       s1: { name: "Vine Whip", icon: 'vine', mult: 0.66, cd: 3, effect: 'slow', chance: 0.35, desc: 'Cambukan sulur. Peluang 35% melemahkan musuh.' },
@@ -97,7 +122,7 @@ export const PETS: Record<PetId, Pet> = {
     },
   },
   solaris: {
-    id: 'solaris', name: 'Solaris', rarity: 'MYTHIC', element: 'Cahaya', color: '#ffb81f', glow: '#fff0b0',
+    id: 'solaris', name: 'Solaris', rarity: 'MYTHIC', el: 'cahaya', role: 'mage', element: 'Cahaya', color: '#ffb81f', glow: '#fff0b0',
     hp: 140, atk: 27, spd: 23, price: { gem: 240 },
     skills: {
       s1: { name: "Sun Ray", icon: 'laser', mult: 0.66, cd: 3, effect: 'burn', chance: 0.4, desc: 'Sinar matahari. Peluang 40% membakar musuh.' },
@@ -107,7 +132,7 @@ export const PETS: Record<PetId, Pet> = {
     },
   },
   ignara: {
-    id: 'ignara', name: 'Ignara', rarity: 'MYTHIC', element: 'Naga Api', color: '#ff3b1f', glow: '#ffc04a',
+    id: 'ignara', name: 'Ignara', rarity: 'MYTHIC', el: 'api', role: 'fighter', element: 'Naga Api', color: '#ff3b1f', glow: '#ffc04a',
     hp: 148, atk: 28, spd: 21, price: { gem: 260 },
     skills: {
       s1: { name: "Dragon Claw", icon: 'claw', mult: 0.68, cd: 3, effect: 'burn', chance: 0.4, desc: 'Cakaran ganda. Peluang 40% membakar musuh.' },
@@ -117,7 +142,7 @@ export const PETS: Record<PetId, Pet> = {
     },
   },
   voidra: {
-    id: 'voidra', name: 'Voidra', rarity: 'MYTHIC', element: 'Void', color: '#8b3dff', glow: '#d9a8ff',
+    id: 'voidra', name: 'Voidra', rarity: 'MYTHIC', el: 'gelap', role: 'fighter', element: 'Void', color: '#8b3dff', glow: '#d9a8ff',
     hp: 140, atk: 27, spd: 26, price: { gem: 260 },
     skills: {
       s1: { name: "Void Blade", icon: 'blade', mult: 0.64, cd: 3, drain: 0.3, desc: 'Tebasan void. Menyerap 30% damage menjadi HP.' },
@@ -127,7 +152,7 @@ export const PETS: Record<PetId, Pet> = {
     },
   },
   frostyx: {
-    id: 'frostyx', name: 'Frostyx', rarity: 'MYTHIC', element: 'Es Abadi', color: '#3f9dff', glow: '#d2f1ff',
+    id: 'frostyx', name: 'Frostyx', rarity: 'MYTHIC', el: 'es', role: 'mage', element: 'Es Abadi', color: '#3f9dff', glow: '#d2f1ff',
     hp: 142, atk: 26, spd: 24, price: { gem: 240 },
     skills: {
       s1: { name: "Frost Fang", icon: 'blade', mult: 0.64, cd: 3, effect: 'freeze', chance: 0.12, desc: 'Tebasan es berputar. Peluang 12% membekukan.' },
@@ -137,7 +162,7 @@ export const PETS: Record<PetId, Pet> = {
     },
   },
   voltrix: {
-    id: 'voltrix', name: 'Voltrix', rarity: 'MYTHIC', element: 'Petir Gelap', color: '#7a3cff', glow: '#ffe93b',
+    id: 'voltrix', name: 'Voltrix', rarity: 'MYTHIC', el: 'petir', role: 'assassin', element: 'Petir Gelap', color: '#7a3cff', glow: '#ffe93b',
     hp: 136, atk: 28, spd: 29, price: { gem: 260 },
     skills: {
       s1: { name: "Shock Upper", icon: 'fist', mult: 0.66, cd: 3, effect: 'stun', chance: 0.12, desc: 'Pukulan ke atas berlistrik. Peluang 12% musuh pingsan.' },
@@ -147,7 +172,7 @@ export const PETS: Record<PetId, Pet> = {
     },
   },
   celestor: {
-    id: 'celestor', name: 'Celestor', rarity: 'MYTHIC', element: 'Surgawi', color: '#3f7dff', glow: '#ffe6a0',
+    id: 'celestor', name: 'Celestor', rarity: 'MYTHIC', el: 'cahaya', role: 'support', element: 'Surgawi', color: '#3f7dff', glow: '#ffe6a0',
     hp: 152, atk: 26, spd: 22, price: { gem: 300 },
     skills: {
       s1: { name: "Holy Spear", icon: 'spear', mult: 0.66, cd: 3, effect: 'slow', chance: 0.35, desc: 'Lemparan tombak cahaya. Peluang 35% melemahkan musuh.' },
@@ -184,13 +209,15 @@ export const TURN_TIME = 8;
 export const REGEN = { heal: 0.2, cd: 30 };
 export const STAGES = 15;
 export const stageInfo = (realm: RealmId, stage: number) => {
-  const r = REALMS.find((x) => x.id === realm)!;
-  const boss = stage % 5 === 0;
+  const r = REALMS.find((x) => x.id === realm)!, boss = stage % 5 === 0;
+  const size = realm === 'sakura' ? (stage <= 3 ? 1 : stage <= 9 ? 2 : 3) : stage <= 5 ? 2 : 3;
+  const lead = boss ? r.bosses[stage / 5 - 1] : r.guards[(stage - 1) % r.guards.length], rest = [1, 2, 3, 4].map((k) => r.guards[(stage - 1 + k) % r.guards.length]).filter((x) => x !== lead);
+  const weak = [0.78, 0.84, 0.81][size - 1]; // makin banyak lawan, tiap lawan makin ringan
   return {
-    boss,
-    enemy: boss ? r.bosses[stage / 5 - 1] : r.guards[(stage - 1) % r.guards.length],
+    boss, enemies: [...rest.slice(0, size - 1), lead], // pemimpin/bos maju terakhir
+    power: (i: number) => (boss && i === size - 1 ? weak + 0.14 : weak),
     level: r.from + Math.floor((stage - 1) * 0.6) + (boss ? 1 : 0),
-    coin: 400 + 100 * stage + (r.from - 1) * 60,
+    coin: Math.round((400 + 100 * stage + (r.from - 1) * 60) * (1 + 0.5 * (size - 1))),
     gem: boss ? 50 : 10,
   };
 };

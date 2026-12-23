@@ -1,9 +1,9 @@
-import { PETS, REGEN, SKILL_KEYS, statsAt, type Effect, type PetId, type SkillKey } from './data';
+import { EL_LOSE, EL_WIN, elEdge, PETS, REGEN, SKILL_KEYS, statsAt, SWAP_CD, type Effect, type PetId, type SkillKey } from './data';
 
 export type Side = 'me' | 'ai';
 export interface Fighter {
   side: Side; pet: PetId; trainer: string; level: number; maxHp: number; hp: number; atk: number; spd: number; bonus: number;
-  energy: number; cd: Record<SkillKey, number>; regen: number; canRegen: boolean; shield: boolean; burn: number; slow: number; stun: boolean; ice: boolean;
+  energy: number; cd: Record<SkillKey, number>; regen: number; canRegen: boolean; shield: boolean; burn: number; slow: number; stun: boolean; ice: boolean; held?: Effect;
 }
 export function makeFighter(side: Side, pet: PetId, level: number, trainer: string, power = 1): Fighter {
   const s = statsAt(pet, level), hp = Math.round(s.hp * power);
@@ -11,7 +11,7 @@ export function makeFighter(side: Side, pet: PetId, level: number, trainer: stri
 }
 export const canUse = (f: Fighter, k: SkillKey) => (k === 'ulti' ? f.energy >= 100 : f.cd[k] <= 0);
 
-export interface Hit { dmg: number; crit: boolean; blocked: boolean; effect?: Effect; reflect: number; counter?: Effect; energy: number; heal: number; drain: number }
+export interface Hit { dmg: number; crit: boolean; blocked: boolean; effect?: Effect; reflect: number; counter?: Effect; energy: number; heal: number; drain: number; edge: number }
 /** Bayar biaya skill (cooldown detik / energi) saat skill dimulai. */
 export function pay(f: Fighter, k: SkillKey) {
   if (k === 'ulti') f.energy = 0; else f.energy = Math.min(100, f.energy + (k === 's3' ? 15 : 25));
@@ -19,7 +19,7 @@ export function pay(f: Fighter, k: SkillKey) {
 }
 function apply(f: Fighter, e: Effect) {
   if (e === 'burn') { f.burn = 2; if (f.ice) f.ice = f.stun = false; } // api mencairkan es
-  else if (e === 'slow') f.slow = 2; else { f.stun = true; f.ice = e === 'freeze'; if (f.ice) f.burn = 0; }
+  else if (e === 'slow') f.slow = 2; else { f.stun = true; f.held = e; f.ice = e === 'freeze'; if (f.ice) f.burn = 0; }
 }
 /** Terapkan hasil skill saat serangan mengenai lawan. */
 export function resolve(a: Fighter, d: Fighter, k: SkillKey, rnd = Math.random): Hit {
@@ -28,10 +28,14 @@ export function resolve(a: Fighter, d: Fighter, k: SkillKey, rnd = Math.random):
     const energy = Math.min(100 - a.energy, s.guard.energy ?? 0);
     const heal = Math.min(a.maxHp - a.hp, Math.round(a.maxHp * (s.guard.heal ?? 0)));
     a.energy += energy; a.hp += heal; a.shield = true;
-    return { dmg: 0, crit: false, blocked: false, reflect: 0, energy, heal, drain: 0 };
+    return { dmg: 0, crit: false, blocked: false, reflect: 0, energy, heal, drain: 0, edge: 0 };
   }
-  const crit = rnd() < 0.12, blocked = d.shield;
+  const A = PETS[a.pet], D = PETS[d.pet], edge = elEdge(A.el, D.el), crit = rnd() < (A.role === 'assassin' ? 0.25 : 0.12), blocked = d.shield;
   let n = a.atk * s.mult * a.bonus * (0.9 + rnd() * 0.2);
+  if (edge) n *= edge > 0 ? EL_WIN : EL_LOSE;
+  if (A.role === 'fighter' && a.hp < a.maxHp * 0.5) n *= 1.15;
+  if (A.role === 'mage' && k !== 's1') n *= 1.12;
+  if (D.role === 'tank') n *= 0.9;
   if (crit) n *= 1.5;
   if (a.slow > 0) n *= 0.7;
   let reflect = 0, counter: Effect | undefined;
@@ -49,7 +53,7 @@ export function resolve(a: Fighter, d: Fighter, k: SkillKey, rnd = Math.random):
   if (s.effect && d.hp > 0 && rnd() < (s.chance ?? 0)) {
     effect = s.effect; apply(d, effect);
   }
-  return { dmg, crit, blocked, effect, reflect, counter, energy: 0, heal: 0, drain };
+  return { dmg, crit, blocked, effect, reflect, counter, energy: 0, heal: 0, drain, edge };
 }
 /** Awal giliran: damage terbakar. */
 export function burnTick(f: Fighter) {
@@ -71,4 +75,30 @@ export function aiPick(f: Fighter, rnd = Math.random): SkillKey {
   if (canUse(f, 's2') && rnd() < 0.6) return 's2';
   return 's1';
 }
-export const starsFor = (f: Fighter) => (f.hp >= f.maxHp * 0.45 ? 3 : f.hp >= f.maxHp * 0.2 ? 2 : 1);
+
+// ---- tim ----
+export interface Team { list: Fighter[]; i: number; swap: number }
+export const active = (t: Team) => t.list[t.i];
+export const makeTeam = (list: Fighter[]): Team => ({ list, i: 0, swap: 0 });
+export const reserves = (t: Team) => t.list.map((_, i) => i).filter((i) => i !== t.i && t.list[i].hp > 0);
+export function tickTeam(t: Team, dt: number) { t.list.forEach((f) => tick(f, dt)); t.swap = Math.max(0, t.swap - dt); }
+/** Ganti hero yang maju. Regen dipakai bersama satu tim. */
+export function swapTo(t: Team, i: number, free = false) {
+  const a = active(t), b = t.list[i]; b.regen = a.regen; b.canRegen = a.canRegen; t.i = i; if (!free) t.swap = SWAP_CD; return b;
+}
+const score = (f: Fighter, foe: Fighter) => elEdge(PETS[f.pet].el, PETS[foe.pet].el) + f.hp / f.maxHp;
+/** Cadangan terbaik melawan musuh ini; -1 bila habis. */
+export function bestReserve(t: Team, foe: Fighter) { const r = reserves(t); return r.length ? r.reduce((x, y) => (score(t.list[y], foe) > score(t.list[x], foe) ? y : x)) : -1; }
+export function aiSwap(t: Team, foe: Fighter, rnd = Math.random) {
+  const i = bestReserve(t, foe); if (i < 0 || t.swap > 0) return -1;
+  const now = score(active(t), foe), next = score(t.list[i], foe); return next - now > 0.9 && rnd() < 0.55 ? i : -1;
+}
+/** Pasif Support: memakai S3 memulihkan seluruh tim. Hasil = HP yang pulih di hero aktif. */
+export function supportHeal(t: Team) {
+  const a = active(t); if (PETS[a.pet].role !== 'support') return 0; let mine = 0;
+  for (const f of t.list) if (f.hp > 0) { const n = Math.min(f.maxHp - f.hp, Math.round(f.maxHp * 0.08)); f.hp += n; if (f === a) mine = n; } return mine;
+}
+export function starsFor(t: Team) {
+  if (t.list.length === 1) { const f = t.list[0]; return f.hp >= f.maxHp * 0.45 ? 3 : f.hp >= f.maxHp * 0.2 ? 2 : 1; }
+  return Math.max(1, 3 - t.list.filter((f) => f.hp <= 0).length);
+}
