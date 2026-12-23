@@ -31,13 +31,20 @@ class Stage {
     const key = new THREE.DirectionalLight('#fff4e4', 1.9), rimA = new THREE.DirectionalLight('#5fb4ff', 2.2), rimB = new THREE.DirectionalLight('#c07bff', 1.5); key.position.set(3, 6, 8); rimA.position.set(-6, 3, -4); rimB.position.set(6, 3, -4);
     this.scene.add(new THREE.HemisphereLight('#dcecff', '#4a4a8a', 1.15), key, rimA, rimB, this.fx.g); requestAnimationFrame(this.loop);
   }
+  /** File GLB; bila hosting preview tidak melayani .glb, pakai salinan .json (base64) kalau ada. */
+  private async bytes(id: PetId): Promise<ArrayBuffer> {
+    const url = `${import.meta.env.BASE_URL}models/${id}`;
+    try { const r = await fetch(url + '.glb'); if (r.ok) { const b = await r.arrayBuffer(); if (new DataView(b).getUint32(0, true) === 0x46546c67) return b; } } catch { /* coba cadangan */ }
+    const r = await fetch(url + '.json'); if (!r.ok) throw new Error('Model tidak bisa dimuat: ' + id);
+    const s = atob(((await r.json()) as { glb: string }[])[0].glb), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer;
+  }
   load(id: PetId) {
     let p = this.cache.get(id);
     if (!p) {
       const l = new GLTFLoader();
       // gambar tekstur dimuat lewat <img> (lebih aman di WebView & halaman ber-CSP daripada fetch blob)
       l.register((parser) => { (parser as unknown as { textureLoader: THREE.Loader }).textureLoader = new THREE.TextureLoader(); return { name: 'img-texture' }; });
-      p = l.loadAsync(`${import.meta.env.BASE_URL}models/${id}.glb`).then((g) => {
+      p = this.bytes(id).then((buf) => l.parseAsync(buf, '')).then((g) => {
         const o = g.scene; o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o, true), h = b.max.y - b.min.y, w = new THREE.Group(); // tinggi dinormalkan = 1, telapak di y=0
         o.scale.multiplyScalar(1 / h); o.position.set(-(b.min.x + b.max.x) / 2 / h, -b.min.y / h, -(b.min.z + b.max.z) / 2 / h); w.add(o); return w as THREE.Object3D;
       });
