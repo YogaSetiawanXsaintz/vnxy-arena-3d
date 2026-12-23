@@ -1,12 +1,12 @@
 // Semua angka & nama yang mudah diubah ada di file ini.
-export type PetId = 'pyro' | 'shadow' | 'robot';
+export type PetId = 'frosty' | 'pyro' | 'zappy' | 'shadow' | 'magma' | 'robot';
 export type Rarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY' | 'MYTHIC';
 export type SkillKey = 's1' | 's2' | 's3' | 'ulti';
 export type RealmId = 'sakura' | 'volcano' | 'frozen';
-export type Effect = 'burn' | 'slow' | 'stun';
+export type Effect = 'burn' | 'slow' | 'stun' | 'freeze';
 
-/** Efek perisai S3: block = bagian damage yang ditahan, reflect = dipantulkan, burn = penyerang terbakar, energy = isi energi. */
-export interface Guard { block: number; reflect?: number; burn?: boolean; energy?: number }
+/** Efek perisai S3: block = bagian damage yang ditahan, reflect = dipantulkan, counter = efek ke penyerang (chance = peluang), energy = isi energi, heal = pulih HP. */
+export interface Guard { block: number; reflect?: number; counter?: Effect; chance?: number; energy?: number; heal?: number }
 /** cd = cooldown dalam detik (Ulti memakai energi 100%). */
 export interface Skill { name: string; icon: string; mult: number; cd: number; guard?: Guard; effect?: Effect; chance?: number; desc: string }
 export interface Pet {
@@ -15,13 +15,43 @@ export interface Pet {
 }
 
 export const PETS: Record<PetId, Pet> = {
+  frosty: {
+    id: 'frosty', name: 'Frosty', rarity: 'RARE', element: 'Es', color: '#4fc3f7', glow: '#c4f3ff',
+    hp: 138, atk: 20, spd: 17, price: { coin: 3000 },
+    skills: {
+      s1: { name: 'Ice Shard', icon: 'crystal', mult: 0.62, cd: 3, effect: 'slow', chance: 0.4, desc: 'Melempar tiga pecahan es. Peluang 40% melemahkan musuh.' },
+      s2: { name: 'Frost Path', icon: 'snow', mult: 0.95, cd: 13, effect: 'freeze', chance: 0.5, desc: 'Jalur es merambat ke musuh. Peluang 50% membekukan.' },
+      s3: { name: 'Ice Wall', icon: 'shield', mult: 0, cd: 15, guard: { block: 0.6, counter: 'slow' }, desc: 'Dinding es menahan 60% damage berikutnya. Penyerang jadi lemah.' },
+      ulti: { name: 'Absolute Zero', icon: 'blizzard', mult: 2, cd: 0, effect: 'freeze', chance: 0.75, desc: 'Badai salju. Peluang 75% membekukan. Butuh energi 100%.' },
+    },
+  },
+  zappy: {
+    id: 'zappy', name: 'Zappy', rarity: 'EPIC', element: 'Petir', color: '#ffd21f', glow: '#fff3a0',
+    hp: 116, atk: 24, spd: 28, price: { coin: 8000 },
+    skills: {
+      s1: { name: 'Volt Kick', icon: 'dash', mult: 0.64, cd: 3, effect: 'stun', chance: 0.12, desc: 'Tendangan kilat. Peluang 12% membuat musuh pingsan.' },
+      s2: { name: 'Thunder Strike', icon: 'storm', mult: 1.05, cd: 12, effect: 'stun', chance: 0.35, desc: 'Memanggil petir dari langit. Peluang 35% musuh pingsan.' },
+      s3: { name: 'Static Field', icon: 'shield', mult: 0, cd: 15, guard: { block: 0.4, counter: 'stun', chance: 0.5 }, desc: 'Menahan 40% damage berikutnya. Penyerang 50% pingsan.' },
+      ulti: { name: 'Storm Overload', icon: 'bolt', mult: 2.2, cd: 0, effect: 'stun', chance: 0.4, desc: 'Hujan petir beruntun. Butuh energi 100%.' },
+    },
+  },
+  magma: {
+    id: 'magma', name: 'Magma', rarity: 'LEGENDARY', element: 'Lava', color: '#ff4a1c', glow: '#ffa24d',
+    hp: 150, atk: 24, spd: 14, price: { gem: 150 },
+    skills: {
+      s1: { name: 'Lava Hammer', icon: 'hammer', mult: 0.66, cd: 3, effect: 'burn', chance: 0.4, desc: 'Hantaman dua tangan. Peluang 40% membakar musuh.' },
+      s2: { name: 'Magma Quake', icon: 'erupt', mult: 1.05, cd: 13, effect: 'burn', chance: 1, desc: 'Hentakan kaki, lava merambat di tanah dan membakar musuh.' },
+      s3: { name: 'Molten Armor', icon: 'shield', mult: 0, cd: 16, guard: { block: 0.65, heal: 0.08 }, desc: 'Zirah batu menahan 65% damage berikutnya dan memulihkan 8% HP.' },
+      ulti: { name: 'Meteor Rain', icon: 'meteor', mult: 2.2, cd: 0, effect: 'burn', chance: 1, desc: 'Hujan meteor lava membakar musuh. Butuh energi 100%.' },
+    },
+  },
   pyro: {
     id: 'pyro', name: 'Pyro', rarity: 'EPIC', element: 'Api', color: '#ff7a1f', glow: '#ffb13d',
-    hp: 130, atk: 23, spd: 20, price: { coin: 6000 },
+    hp: 136, atk: 26, spd: 21, price: { coin: 6000 },
     skills: {
       s1: { name: 'Blazing Jab', icon: 'fist', mult: 0.62, cd: 3, effect: 'burn', chance: 0.35, desc: 'Pukulan api. Peluang 35% membakar musuh.' },
       s2: { name: 'Eruption Stomp', icon: 'erupt', mult: 1, cd: 12, effect: 'burn', chance: 1, desc: 'Lava menyembur dari tanah dan membakar musuh.' },
-      s3: { name: 'Ember Block', icon: 'shield', mult: 0, cd: 15, guard: { block: 0.5, burn: true }, desc: 'Menahan 50% damage berikutnya. Musuh yang menyerang ikut terbakar.' },
+      s3: { name: 'Ember Block', icon: 'shield', mult: 0, cd: 15, guard: { block: 0.5, counter: 'burn' }, desc: 'Menahan 50% damage berikutnya. Musuh yang menyerang ikut terbakar.' },
       ulti: { name: 'Solar Detonation', icon: 'sun', mult: 2.1, cd: 0, effect: 'burn', chance: 1, desc: 'Melempar matahari kecil ke musuh. Butuh energi 100%.' },
     },
   },
@@ -46,10 +76,11 @@ export const PETS: Record<PetId, Pet> = {
     },
   },
 };
-export const PET_IDS = Object.keys(PETS) as PetId[];
+/** Urutan tampil di Collection & Shop (dari rarity terendah). */
+export const PET_IDS: PetId[] = ['frosty', 'pyro', 'zappy', 'shadow', 'magma', 'robot'];
 export const SKILL_KEYS: SkillKey[] = ['s1', 's2', 's3', 'ulti'];
 export const RARITIES: Rarity[] = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC'];
-export const EFFECT_NAME: Record<Effect, string> = { burn: 'Terbakar', slow: 'Lemah', stun: 'Pingsan' };
+export const EFFECT_NAME: Record<Effect, string> = { burn: 'Terbakar', slow: 'Lemah', stun: 'Pingsan', freeze: 'Beku' };
 
 export const MAX_LEVEL = 30;
 export const statsAt = (id: PetId, lv: number) => {
@@ -59,11 +90,11 @@ export const statsAt = (id: PetId, lv: number) => {
 export const upgradeCost = (lv: number) => 400 * lv;
 export const trainerExpMax = (lv: number) => 100 + 50 * (lv - 1);
 
-export interface Realm { id: RealmId; name: string; color: string; from: number; need?: { realm: RealmId; stars: number }; guards: PetId[] }
+export interface Realm { id: RealmId; name: string; color: string; from: number; need?: { realm: RealmId; stars: number }; guards: PetId[]; bosses: PetId[] }
 export const REALMS: Realm[] = [
-  { id: 'sakura', name: 'Sakura Realm', color: '#ff5fc1', from: 1, guards: ['shadow', 'pyro', 'robot'] },
-  { id: 'volcano', name: 'Volcano Land', color: '#ff8a3a', from: 8, need: { realm: 'sakura', stars: 20 }, guards: ['pyro', 'robot', 'shadow'] },
-  { id: 'frozen', name: 'Frozen Realm', color: '#4bb8ff', from: 16, need: { realm: 'volcano', stars: 20 }, guards: ['robot', 'shadow', 'pyro'] },
+  { id: 'sakura', name: 'Sakura Realm', color: '#ff5fc1', from: 1, guards: ['frosty', 'zappy', 'shadow', 'pyro'], bosses: ['zappy', 'robot', 'shadow'] },
+  { id: 'volcano', name: 'Volcano Land', color: '#ff8a3a', from: 8, need: { realm: 'sakura', stars: 20 }, guards: ['pyro', 'magma', 'robot', 'zappy'], bosses: ['pyro', 'robot', 'magma'] },
+  { id: 'frozen', name: 'Frozen Realm', color: '#4bb8ff', from: 16, need: { realm: 'volcano', stars: 20 }, guards: ['frosty', 'robot', 'zappy', 'shadow'], bosses: ['shadow', 'magma', 'frosty'] },
 ];
 /** Batas waktu memilih skill (detik); lewat dari ini otomatis S1. */
 export const TURN_TIME = 8;
@@ -75,7 +106,7 @@ export const stageInfo = (realm: RealmId, stage: number) => {
   const boss = stage % 5 === 0;
   return {
     boss,
-    enemy: r.guards[(stage - 1) % 3],
+    enemy: boss ? r.bosses[stage / 5 - 1] : r.guards[(stage - 1) % r.guards.length],
     level: r.from + Math.floor((stage - 1) * 0.6) + (boss ? 1 : 0),
     coin: 400 + 100 * stage + (r.from - 1) * 60,
     gem: boss ? 50 : 10,

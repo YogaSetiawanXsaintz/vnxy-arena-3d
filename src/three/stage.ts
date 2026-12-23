@@ -6,18 +6,29 @@ import { view } from '../view';
 import { Fx } from './fx';
 import { DUR, IMPACT, poseAt, Rig, type Clip } from './pose';
 import { sfx } from '../sound';
+import { COUNTER_FX, HERO_FX } from './heroFx';
 
 export interface Spot { key: string; pet: PetId; el: HTMLElement; yaw: number; turnable: boolean }
 /** Gerakan tiap skill per karakter. */
 const CLIPS: Record<PetId, Record<SkillKey, Clip>> = {
   pyro: { s1: 'jab', s2: 'slam', s3: 'guard', ulti: 'sunThrow' },
   shadow: { s1: 'slash', s2: 'slam', s3: 'prism', ulti: 'voidSpin' },
+  frosty: { s1: 'toss', s2: 'sweep', s3: 'prism', ulti: 'blizzard' },
+  zappy: { s1: 'volt', s2: 'summon', s3: 'charge', ulti: 'storm' },
+  magma: { s1: 'hammer', s2: 'stomp', s3: 'guard', ulti: 'roar' },
   robot: { s1: 'shoot', s2: 'slam', s3: 'charge', ulti: 'megaBeam' },
 };
 class Actor {
-  root = new THREE.Group(); body = new THREE.Group(); rig: Rig; mats: THREE.MeshStandardMaterial[] = []; clip: Clip = 'idle'; t = 0; at = new THREE.Vector3(); h = 1; flash = 0; alpha = 0; yaw = 0; shield: THREE.Mesh; shieldOn = false; ring: THREE.Mesh;
+  root = new THREE.Group(); body = new THREE.Group(); rig: Rig; mats: THREE.MeshStandardMaterial[] = []; clip: Clip = 'idle'; t = 0; at = new THREE.Vector3(); h = 1; flash = 0; alpha = 0; yaw = 0; shield: THREE.Mesh; shieldOn = false; ice = false; iceU = { value: 0 }; ring: THREE.Mesh;
   constructor(src: THREE.Object3D, public spot: Spot, fx: Fx) {
-    const m = clone(src); m.traverse((o) => { const x = o as THREE.Mesh; if (x.isMesh) { x.frustumCulled = false; x.material = (x.material as THREE.MeshStandardMaterial).clone(); this.mats.push(x.material as THREE.MeshStandardMaterial); } });
+    const m = clone(src); m.traverse((o) => { const x = o as THREE.Mesh; if (x.isMesh) { x.frustumCulled = false; x.material = (x.material as THREE.MeshStandardMaterial).clone(); const m = x.material as THREE.MeshStandardMaterial; this.mats.push(m);
+      // sisi samping diwarnai lewat COLOR_0; cahaya emisi harus ikut warnanya
+      m.onBeforeCompile = (s) => {
+        s.uniforms.uIce = this.iceU;
+        s.fragmentShader = 'uniform float uIce;\n' + s.fragmentShader
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#if defined( USE_COLOR_ALPHA ) || defined( USE_COLOR )\ntotalEmissiveRadiance *= vColor.rgb;\n#endif')
+          .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vec3(.16, .6, 1.) * (.4 + 1.3 * dot(outgoingLight, vec3(.36))), uIce * .82);\n#include <opaque_fragment>');
+      }; } });
     this.body.add(m); this.root.add(this.body); this.rig = new Rig(m); const col = PETS[spot.pet].color;
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), new THREE.MeshBasicMaterial({ map: fx.tex, color: '#000', transparent: true, opacity: 0.6, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.004; this.root.add(sh);
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.46, 56), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); this.ring.rotation.x = -Math.PI / 2; this.ring.position.y = 0.006; if (!spot.turnable) this.root.add(this.ring);
@@ -67,6 +78,11 @@ class Stage {
   actor(k: string) { return this.actors.get(k); }
   turn(k: string, d: number) { const a = this.actors.get(k); if (a) a.yaw += d; }
   play(k: string, c: Clip) { this.actors.get(k)?.play(c); }
+  /** Beku: karakter diam, membiru, dan terkurung kristal es. */
+  setFrozen(k: string, on: boolean) {
+    const a = this.actors.get(k); if (!a || a.ice === on) return; a.ice = on;
+    if (on) sfx.freeze(); this.fx.puff(a.at.clone().setY(a.h * 0.5), '#d8f7ff', 40, { speed: a.h, size: a.h * 0.13, life: 0.7 }); this.fx.crystals(a.at, '#8fe4ff', a.h * 0.6, 7, a.h * 0.42, on ? 1.6 : 0.5);
+  }
   setShield(k: string, on: boolean) { const a = this.actors.get(k); if (a) a.shieldOn = on; }
   hit(k: string, big: boolean, fall: boolean) { const a = this.actors.get(k); if (!a) return; a.flash = 1; a.play(fall ? 'lose' : 'hit'); this.fx.shake = Math.max(this.fx.shake, big ? 0.16 : 0.05); }
 
@@ -76,7 +92,9 @@ class Stage {
     const a = this.actors.get(from), d = this.actors.get(to), impact = IMPACT[clip]!, fx = this.fx, { color, glow } = PETS[pet]; a?.play(clip);
     if (a && d) {
       const h = a.h, mid = d.at.clone().setY(d.h * 0.5), src = a.at.clone().setY(h * 0.55), dir = mid.clone().sub(src).normalize(); const at = (s: number, f: () => void) => setTimeout(f, s * 1000);
-      if (k === 's3') { sfx.guard(); at(0.2, () => { fx.ring(a.at, glow, h * 0.9); fx.puff(src, glow, 30, { speed: h * 0.7, up: h * 0.5, size: h * 0.16, life: 0.8 });
+      const own = HERO_FX[pet]?.[k];
+      if (own) own({ fx, a: a.at, d: d.at, h, src, mid, dir, impact, at, color, glow });
+      else if (k === 's3') { sfx.guard(); at(0.2, () => { fx.ring(a.at, glow, h * 0.9); fx.puff(src, glow, 30, { speed: h * 0.7, up: h * 0.5, size: h * 0.16, life: 0.8 });
           if (pet === 'pyro') for (let i = 0; i < 8; i++) fx.pillar(a.at.clone().add(new THREE.Vector3(Math.cos(i * 0.785) * h * 0.5, 0, Math.sin(i * 0.785) * h * 0.5)), i % 2 ? '#ff5a10' : '#ffae2e', h * 0.6, h * 0.09, 0.8, i * 0.03);
           if (pet === 'shadow') fx.crystals(a.at.clone().addScaledVector(dir.clone().setY(0), h * 0.35), color, h * 0.7, 6, h * 0.35, 0.9); }); if (pet === 'robot') { fx.gather(src, color, h * 0.45, 0.45); at(0.42, () => { fx.bolts(a.at.clone(), a.at.clone().setY(h * 1.1), glow, 4, h * 0.011, 0.5); fx.glow(src, color, h * 1.5); }); } }
       else if (k === 's1') {
@@ -108,7 +126,8 @@ class Stage {
   /** Perisai membalas: Pyro membakar, Shadow memantulkan kristal ke penyerang. */
   counter(def: string, atk: string, pet: PetId) {
     const d = this.actors.get(def), a = this.actors.get(atk); if (!d || !a) return; const h = d.h, p = a.at.clone().setY(a.h * 0.5), { color, glow } = PETS[pet];
-    if (pet === 'shadow') { this.fx.beam(d.at.clone().setY(h * 0.5), p, color, h * 0.05, 0.35); this.fx.crystals(a.at, color, h * 0.5, 4, h * 0.35, 0.7); } else { this.fx.pillar(a.at, '#ff7a1a', h, h * 0.2, 0.7); this.fx.puff(p, color, 40, { speed: h * 0.8, up: h, size: h * 0.18, life: 0.8 }); }
+    if (COUNTER_FX[pet]) COUNTER_FX[pet]!(this.fx, d.at.clone().setY(h * 0.5), a.at, h);
+    else if (pet === 'shadow') { this.fx.beam(d.at.clone().setY(h * 0.5), p, color, h * 0.05, 0.35); this.fx.crystals(a.at, color, h * 0.5, 4, h * 0.35, 0.7); } else { this.fx.pillar(a.at, '#ff7a1a', h, h * 0.2, 0.7); this.fx.puff(p, color, 40, { speed: h * 0.8, up: h, size: h * 0.18, life: 0.8 }); }
     this.fx.glow(p, glow, h); a.flash = 1;
   }
   heal(k: string) {
@@ -130,11 +149,11 @@ class Stage {
       const dist = this.b.copy(this.a).sub(this.cam.position).dot(this.cam.getWorldDirection(new THREE.Vector3())); a.h = (q.h * 0.9 * 2 * dist * Math.tan(THREE.MathUtils.degToRad(14))) / this.hh;
     }
     for (const [k, a] of this.actors) {
-      a.t += dt; if (a.t >= DUR[a.clip]) a.play('idle'); const p = poseAt(a.clip, a.t, this.time + (k === 'ai' ? 1.3 : 0), a.rig.rest); a.rig.apply(p, dt); const c = a.rig.cur; a.root.position.copy(a.at);
+      const live = !a.ice || a.clip === 'hit' || a.clip === 'lose'; if (live) a.t += dt; if (a.t >= DUR[a.clip]) a.play('idle'); const p = poseAt(a.clip, a.t, this.time + (k === 'ai' ? 1.3 : 0), a.rig.rest); if (live) a.rig.apply(p, dt); const c = a.rig.cur; a.root.position.copy(a.at);
       const o = this.actors.get(k === 'me' ? 'ai' : 'me'); if (o && o !== a) a.root.position.lerp(o.at, c.dash * 0.74); else if (c.dash) a.root.position.x += c.dash * 0.3;
       a.alpha = Math.min(1, a.alpha + dt * 5); a.root.scale.setScalar(a.h * (0.7 + 0.3 * a.alpha)); a.body.position.y = c.y; a.body.rotation.set(0, a.yaw + c.yaw, 0); a.body.rotateX(c.pitch);
       a.flash = Math.max(0, a.flash - dt * 4.5); for (const m of a.mats) m.emissiveIntensity = 0.35 + a.flash * 2.2;
-      const sm = (a.shield.material as THREE.ShaderMaterial).uniforms.a; sm.value += ((a.shieldOn ? 1 : 0) - sm.value) * Math.min(1, dt * 9); a.shield.visible = sm.value > 0.02; a.shield.rotation.y += dt; a.ring.scale.setScalar(1 + 0.05 * Math.sin(this.time * 3));
+      const sm = (a.shield.material as THREE.ShaderMaterial).uniforms.a; sm.value += ((a.shieldOn ? 1 : 0) - sm.value) * Math.min(1, dt * 9); a.shield.visible = sm.value > 0.02; a.shield.rotation.y += dt; a.iceU.value += ((a.ice ? 1 : 0) - a.iceU.value) * Math.min(1, dt * 8); a.ring.scale.setScalar(1 + 0.05 * Math.sin(this.time * 3));
     }
     this.fx.update(dt); const s = this.fx.shake; this.cam.position.x += (Math.random() - 0.5) * s; this.cam.position.y += (Math.random() - 0.5) * s; r.render(this.scene, this.cam);
   }

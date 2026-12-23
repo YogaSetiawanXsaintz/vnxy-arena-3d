@@ -24,6 +24,8 @@ export const sfx = {
   guard: () => { tone(440, 880, 0.35, 'sine', 0.14); tone(660, 1320, 0.45, 'sine', 0.08, 0.06); },
   ready: () => { tone(880, 1320, 0.12, 'sine', 0.07); },
   heal: () => [659, 880, 1175].forEach((f, i) => tone(f, f * 1.02, 0.35, 'sine', 0.11, i * 0.09)),
+  thunder: () => { noise(0.5, 3500, 0.5); noise(1, 400, 0.6, 0.05); tone(1800, 90, 0.18, 'sawtooth', 0.08); },
+  freeze: () => [1568, 2093, 2637].forEach((f, i) => tone(f, f * 0.98, 0.3, 'triangle', 0.07, i * 0.05)),
   win: () => [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, f, 0.28, 'triangle', 0.15, i * 0.13)),
   lose: () => [440, 392, 330, 262].forEach((f, i) => tone(f, f * 0.97, 0.38, 'triangle', 0.13, i * 0.2)),
 };

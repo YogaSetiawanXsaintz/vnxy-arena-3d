@@ -7,4 +7,7 @@ yang menghitung ulang bobot tulang lengan dan kepala supaya kulit tidak melar sa
 2. Taruh `<id>-rigged.glb` (27 tulang `mixamorig`) di `masukan/`, lalu tambahkan `<id>` dan ukurannya di `C`.
    - `rU`/`rF`/`rH`: jari-jari lengan atas / lengan bawah / tangan. `gx`: batas |x| antara tangan dan kaki bila keduanya menempel.
    - Jumlah titik lengan kiri dan kanan yang dicetak harus hampir sama. Bila jauh berbeda, naikkan `gx`.
-3. `node kecilkan.mjs`
+   - `rc.t`: batas sisi depan/belakang yang tetap memakai tekstur. Naikkan bila tepinya masih belang.
+3. `node kecilkan.mjs <id>`
+
+`recolor.mjs` mengganti warna samping hasil proyeksi yang belang dengan warna halus dari sisi depan dan belakang (COLOR_0).

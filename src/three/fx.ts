@@ -73,6 +73,10 @@ export class Fx {
       }, j * 0.06);
     }
   }
+  shard(a: THREE.Vector3, b: THREE.Vector3, color: string, s: number, d: number, delay = 0) {
+    const m = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1, 5), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.7, roughness: 0.1, flatShading: true })); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    this.tween(m, d, (k, o) => { o.scale.setScalar(s * Math.min(1, k * 5)); o.position.lerpVectors(a, b, k * k); if (Math.random() < 0.5) this.puff(o.position, '#dff8ff', 1, { speed: s * 0.4, size: s * 0.35, life: 0.35 }); }, delay);
+  }
   gather(at: THREE.Vector3, color: string, r: number, d: number) {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tex, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); s.position.copy(at);
     this.tween(s, d, (k) => {

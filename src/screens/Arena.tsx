@@ -46,12 +46,13 @@ export function Arena({ match, go, again }: { match: Match; go: Go; again: (m: M
       pay(a, k); re(); setLog(`${who} memakai ${sk.name}!`); if (k === 'ulti') setDark(PETS[a.pet].color);
       const { impact, total } = stage.skill(side, other, a.pet, k); await hold(impact * 1000); if (!alive) return;
       const h = resolve(a, d, k); setDark('');
-      if (sk.guard) { const g = sk.guard; stage.setShield(side, true); if (h.energy) pop(side, `+${h.energy}% Energi`, 'nrg'); setLog(`${who}: ${sk.name}. Tahan ${g.block * 100}% damage${g.reflect ? ' dan pantulkan sebagian' : g.burn ? ', penyerang terbakar' : ''}.`); }
+      if (sk.guard) { const g = sk.guard; stage.setShield(side, true); if (h.heal) pop(side, `+${h.heal}`, 'heal'); if (h.energy) pop(side, `+${h.energy}% Energi`, 'nrg'); setLog(`${who}: ${sk.name}. Tahan ${g.block * 100}% damage${g.reflect ? ' dan pantulkan sebagian' : g.heal ? ' dan pulihkan HP' : g.counter ? `, penyerang ${g.chance ? 'bisa ' : ''}${EFFECT_NAME[g.counter].toLowerCase()}` : ''}.`); }
       else {
         sfx.hit(); if (h.blocked) stage.setShield(other, false); stage.hit(other, k === 'ulti', d.hp <= 0); pop(other, `-${h.dmg}`, h.crit || k === 'ulti' ? 'crit' : h.blocked ? 'block' : 'dmg');
-        if (h.reflect || h.counterBurn) setTimeout(() => { if (!alive) return; stage.counter(other, side, d.pet); sfx.guard(); if (h.reflect) pop(side, `-${h.reflect}`, 'refl'); if (h.counterBurn) pop(side, EFFECT_NAME.burn, 'burn'); re(); }, 300);
+        if (h.reflect || h.counter) setTimeout(() => { if (!alive) return; stage.counter(other, side, d.pet); sfx.guard(); if (h.reflect) pop(side, `-${h.reflect}`, 'refl'); if (h.counter) pop(side, EFFECT_NAME[h.counter], h.counter); stage.setFrozen(side, a.ice); re(); }, 300);
+        stage.setFrozen(other, d.ice);
         if (h.effect) setTimeout(() => alive && pop(other, EFFECT_NAME[h.effect!], h.effect!), 260);
-        setLog(`${who}: ${sk.name}, ${h.dmg} damage.${h.crit ? ' Kritikal!' : ''}${h.blocked ? h.reflect ? ` Dipantulkan ${h.reflect}!` : h.counterBurn ? ' Penyerang terbakar!' : ' Sebagian ditahan perisai.' : ''}${h.effect ? ` ${PETS[d.pet].name} ${EFFECT_NAME[h.effect].toLowerCase()}.` : ''}`);
+        setLog(`${who}: ${sk.name}, ${h.dmg} damage.${h.crit ? ' Kritikal!' : ''}${h.blocked ? h.reflect ? ` Dipantulkan ${h.reflect}!` : h.counter ? ` Penyerang ${EFFECT_NAME[h.counter].toLowerCase()}!` : ' Sebagian ditahan perisai.' : ''}${h.effect ? ` ${PETS[d.pet].name} ${EFFECT_NAME[h.effect].toLowerCase()}.` : ''}`);
       }
       re(); await hold(Math.max(500, (total - impact) * 1000)); endTurn(a); re();
     };
@@ -68,7 +69,7 @@ export function Arena({ match, go, again }: { match: Match; go: Go; again: (m: M
       while (alive) {
         const a = F[side]; setTurn(side); setRound(Math.floor(n / 2) + 1); const b = burnTick(a);
         if (b) { pop(side, `-${b}`, 'burn'); re(); if (a.hp <= 0) return finish(side !== 'me'); await hold(450); }
-        if (a.stun) { a.stun = false; setLog(`${PETS[a.pet].name} pingsan dan kehilangan giliran.`); re(); await hold(1100); endTurn(a); re(); }
+        if (a.stun) { setLog(`${PETS[a.pet].name} ${a.ice ? 'membeku' : 'pingsan'} dan kehilangan giliran.`); await hold(1100); a.stun = a.ice = false; stage.setFrozen(side, false); endTurn(a); re(); }
         else {
           let k: SkillKey; if (side === 'me') { setLog('Giliranmu. Pilih skill!'); limit.current = TURN_TIME; setLeft(TURN_TIME); k = await new Promise<SkillKey>((r) => { pick.current = r; re(); }); pick.current = null; limit.current = 0; setLeft(0); } else { await hold(700); if (!alive) return; if (a.hp < a.maxHp * 0.45 && regen.current(side)) await hold(600); k = aiPick(a); }
           if (!alive) return; await act(side, k); if (!alive) return; if (F.ai.hp <= 0) return finish(true); if (F.me.hp <= 0) return finish(false);
@@ -80,7 +81,7 @@ export function Arena({ match, go, again }: { match: Match; go: Go; again: (m: M
   }, [match, re]);
 
   const my = turn === 'me' && !!pick.current;
-  const hud = (x: Fighter) => { const p = PETS[x.pet], pc = (x.hp / x.maxHp) * 100; return <div className={`hud ${x.side} ${turn === x.side ? 'on' : ''}`} style={{ ['--c' as string]: x.side === 'me' ? p.color : '#ff4d5e' }}><span className="ava" style={{ background: `radial-gradient(circle at 50% 30%, ${p.color}, #0a1238 78%)` }}><Art id={x.pet} /></span><div className="hb"><small>{x.trainer}</small><b>{p.name} <i>Lv.{x.level}</i></b><div className={`bar hp ${pc < 30 ? 'low' : ''}`}><i style={{ width: pc + '%' }} /><span>{x.hp}/{x.maxHp}</span></div><div className="bar en"><i style={{ width: x.energy + '%' }} /><span>ENERGI {x.energy}%</span></div></div><div className="fxs">{x.burn > 0 && <em className="burn">Terbakar</em>}{x.slow > 0 && <em className="slow">Lemah</em>}{x.stun && <em className="stun">Pingsan</em>}{x.shield && <em className="shd">Perisai</em>}</div></div>; };
+  const hud = (x: Fighter) => { const p = PETS[x.pet], pc = (x.hp / x.maxHp) * 100; return <div className={`hud ${x.side} ${turn === x.side ? 'on' : ''}`} style={{ ['--c' as string]: x.side === 'me' ? p.color : '#ff4d5e' }}><span className="ava" style={{ background: `radial-gradient(circle at 50% 30%, ${p.color}, #0a1238 78%)` }}><Art id={x.pet} /></span><div className="hb"><small>{x.trainer}</small><b>{p.name} <i>Lv.{x.level}</i></b><div className={`bar hp ${pc < 30 ? 'low' : ''}`}><i style={{ width: pc + '%' }} /><span>{x.hp}/{x.maxHp}</span></div><div className="bar en"><i style={{ width: x.energy + '%' }} /><span>ENERGI {x.energy}%</span></div></div><div className="fxs">{x.burn > 0 && <em className="burn">Terbakar</em>}{x.slow > 0 && <em className="slow">Lemah</em>}{x.stun && <em className="stun">{x.ice ? 'Beku' : 'Pingsan'}</em>}{x.shield && <em className="shd">Perisai</em>}</div></div>; };
   return <>
     <main className="screen arena"><Cover ar={AR}><PetSpot name="me" pet={me.pet} yaw={0.85} turnable={false} style={SPOT.me} /><PetSpot name="ai" pet={ai.pet} yaw={-0.85} turnable={false} style={SPOT.ai} /></Cover><div className="dim" style={{ opacity: dark ? 1 : 0, ['--c' as string]: dark || '#000' }} /></main>
     <div className="over">

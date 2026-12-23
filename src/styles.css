@@ -83,3 +83,6 @@ aside .big{width:100%;font-weight:800;min-height:12.500rem;font-size:6rem}
 .sklist{display:grid;gap:1.200rem;margin-top:1.500rem;text-align:left;width:86rem}.sklist div{display:flex;align-items:center;gap:1.800rem;padding:.8rem 1.500rem;background:#040d33b0;border-radius:1.400rem}.sklist p{color:#c4d6ff;font-size:2.200rem;line-height:1.2}.sklist b{font-size:2.700rem}.sklist em{margin-left:auto;white-space:nowrap;font-style:normal;font-weight:700;color:#ffe08a}.dh .mini{min-height:4rem}
 .regen{--d:11rem;--c:#2fd77c;--g:#a6ffc8;right:4rem;bottom:2.500rem}
 #game,.bg,.screen,.over{overflow:clip}html,body{position:fixed;inset:0;width:100%}
+.grid{grid-template-columns:repeat(4,1fr);overflow-y:auto;scrollbar-width:none;touch-action:pan-x pan-y;padding:.4rem;margin:-.4rem}.grid .card>.art{left:9%;width:82%;height:135%}.grid .card::after{inset:58% 0 0}.grid .card>b{font-size:2.800rem}
+.shop{display:flex;overflow-x:auto;overflow-y:clip;scrollbar-width:none;touch-action:pan-x pan-y;padding:1.500rem 2rem;margin:-1.500rem -2rem}.shop .card{flex:1 0 21.500rem}
+.picker{max-height:57rem;overflow-y:auto;scrollbar-width:none;touch-action:pan-x pan-y}.picker.wide2{grid-template-columns:1fr 1fr}.pop.freeze{color:#9fefff;font-size:4.400rem;margin-top:6.500rem}

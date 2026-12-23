@@ -24,7 +24,10 @@ Cloudflare Pages: build command `npm run build`, output directory `dist`, variab
 
 ## Menambah karakter
 1. Simpan GLB ber-rig yang sudah dikecilkan ke `public/models/<id>.glb` dan gambarnya ke `public/art/<id>.webp`.
-2. Tambahkan `<id>` di `PetId` dan `PETS` pada `src/data.ts`.
+2. Tambahkan `<id>` di `PetId`, `PETS`, dan `PET_IDS` pada `src/data.ts`.
+3. Pilih gerakannya di `CLIPS` (`src/three/stage.ts`) dan efek skill di `src/three/heroFx.ts`.
+
+Cara menyiapkan GLB ada di `tools/karakter/README.md`.
 
 ## Rencana
 - [x] Tahap 1: semua menu, Adventure, battle melawan AI
