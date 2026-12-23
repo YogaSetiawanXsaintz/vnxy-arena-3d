@@ -13,7 +13,7 @@ export interface Save {
 const KEY = 'vnxy-arena-3d';
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const fresh = (): Save => ({
-  name: 'YOGA', level: 1, exp: 0, coins: START.coins, gems: START.gems, pet: 'pyro', team: ['pyro', 'frosty'], owned: { pyro: 1, frosty: 1 },
+  name: UNLIMITED ? 'YOGA' : 'TRAINER', level: 1, exp: 0, coins: START.coins, gems: START.gems, pet: 'pyro', team: ['pyro', 'frosty'], owned: { pyro: 1, frosty: 1 },
   stars: { sakura: [], volcano: [], frozen: [] }, day: today(), quest: { win: 0, upgrade: 0, explore: 0 }, gift: false, sound: true, hd: true,
 });
 const load = (): Save => {

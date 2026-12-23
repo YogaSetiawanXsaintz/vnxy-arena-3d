@@ -1,0 +1,9 @@
+// Mirror Maven Central milik Google dipakai dulu: menghindari error 429 saat build di GitHub Actions
+pluginManagement {
+    repositories { google(); maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }; mavenCentral(); gradlePluginPortal() }
+}
+dependencyResolutionManagement {
+    repositories { google(); maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }; mavenCentral() }
+}
+rootProject.name = "VNXYPetArena"
+include ':app'

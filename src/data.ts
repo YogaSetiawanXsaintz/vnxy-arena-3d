@@ -229,4 +229,4 @@ export const QUESTS = [
 ] as const;
 export type QuestId = (typeof QUESTS)[number]['id'];
 export const DAILY_GIFT = { coin: 1000, gem: 20 };
-export const START = { coins: 12450, gems: 280 };
+export const START = { coins: 3000, gems: 100 };

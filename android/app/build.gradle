@@ -1,0 +1,33 @@
+plugins { id 'com.android.application' }
+
+// Nomor versi: nama dari package.json, kode dari nomor build GitHub (selalu naik)
+def pkg = new groovy.json.JsonSlurper().parse(file("$rootDir/../package.json"))
+def code = (System.getenv("VERSION_CODE") ?: "1").toInteger()
+def keyFile = System.getenv("SIGNING_KEYSTORE_FILE")
+
+android {
+    namespace 'com.vnxy.petarena'
+    compileSdk 34
+    defaultConfig {
+        applicationId "com.vnxy.petarena"   // JANGAN diubah: menentukan apakah update bisa menimpa versi lama
+        minSdk 24
+        targetSdk 34
+        versionCode code
+        versionName "${pkg.version}.${code}"
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        // Kunci versi TEST memang ikut di repo; kunci resmi hanya dari GitHub Secrets
+        uji { storeFile file("kunci-uji.bin"); storeType "pkcs12"; storePassword "petarena-uji"; keyAlias "uji"; keyPassword "petarena-uji" }
+        if (keyFile) resmi { storeFile file(keyFile); storeType "pkcs12"; storePassword System.getenv("SIGNING_PASSWORD"); keyAlias "petarena"; keyPassword System.getenv("SIGNING_PASSWORD") }
+    }
+    flavorDimensions "saluran"
+    productFlavors {
+        resmi { dimension "saluran"; resValue "string", "app_name", "VNXY Pet Arena"; buildConfigField "boolean", "UJI", "false"; if (keyFile) signingConfig signingConfigs.resmi }
+        uji { dimension "saluran"; applicationIdSuffix ".test"; resValue "string", "app_name", "Pet Arena TEST"; buildConfigField "boolean", "UJI", "true"; signingConfig signingConfigs.uji }
+    }
+    buildTypes { release { minifyEnabled false } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    androidResources { noCompress 'glb', 'webp', 'woff2' }
+}
+dependencies { implementation 'androidx.core:core:1.12.0' }
