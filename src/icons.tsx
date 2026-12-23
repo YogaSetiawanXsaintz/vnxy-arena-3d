@@ -29,6 +29,7 @@ const P: Record<string, ReactNode> = {
   laser: <path d="M2 10.500h9l-1.500-4L16 11h6v2h-6l-6.500 4.500 1.500-4H2z" />,
   bolt: <path d="M14 1 4 13.500h6.500L9 23l11-13.500h-7z" />,
   star: <path d="m12 1.500 3.200 7 7.600.8-5.700 5.100 1.700 7.500L12 18l-6.800 3.900 1.700-7.500L1.200 9.300l7.600-.8z" />,
+  regen: <path d="M12 21S2.500 15 2.500 8.500A5.200 5.200 0 0 1 12 5.700a5.200 5.200 0 0 1 9.500 2.800C21.500 15 12 21 12 21M10.600 8v2.600H8v2.800h2.600V16h2.800v-2.600H16v-2.800h-2.600V8z" fillRule="evenodd" />,
   info: <path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20m-1.200 8.500v7h2.400v-7zm0-4V9h2.400V6.500z" />,
 };
 export const Icon = ({ n, s = 3, style }: { n: string; s?: number; style?: CSSProperties }) => <svg className="ic" viewBox="0 0 24 24" aria-hidden style={{ width: s + 'rem', height: s + 'rem', ...style }}>{P[n]}</svg>;

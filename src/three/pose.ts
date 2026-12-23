@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 // Karakter memakai rig 27 tulang "mixamorig…" dari VNXY 3D Studio. Rotasi istirahat semua tulang = identitas,
 // jadi sumbu lokal = sumbu dunia: x+ menunduk ke depan, lengan/kaki x- = terayun ke depan.
-export type Clip = 'idle' | 'wave' | 'jab' | 'shoot' | 'slam' | 'guard' | 'ulti' | 'hit' | 'win' | 'lose';
-export const DUR: Record<Clip, number> = { idle: Infinity, wave: 1.9, jab: 1.05, shoot: 1.1, slam: 1.35, guard: 1, ulti: 2.5, hit: 0.55, win: Infinity, lose: Infinity };
+export type Clip = 'idle' | 'wave' | 'jab' | 'shoot' | 'slam' | 'slash' | 'guard' | 'prism' | 'charge' | 'sunThrow' | 'voidSpin' | 'megaBeam' | 'hit' | 'win' | 'lose';
+export const DUR: Record<Clip, number> = { idle: Infinity, wave: 1.9, jab: 1.05, shoot: 1.1, slam: 1.35, slash: 1.1, guard: 1, prism: 1, charge: 1.15, sunThrow: 2.5, voidSpin: 2.5, megaBeam: 2.7, hit: 0.55, win: Infinity, lose: Infinity };
 /** Detik saat serangan mengenai lawan. */
-export const IMPACT: Partial<Record<Clip, number>> = { jab: 0.5, shoot: 0.55, slam: 0.75, guard: 0.35, ulti: 1.75 };
+export const IMPACT: Partial<Record<Clip, number>> = { jab: 0.5, shoot: 0.55, slam: 0.75, slash: 0.52, guard: 0.35, prism: 0.35, charge: 0.45, sunThrow: 1.75, voidSpin: 1.75, megaBeam: 1.75 };
 
 type V = [number, number, number];
 /** Arah lengan [ke luar, ke atas, ke depan] relatif badan, jadi pose sama untuk semua karakter apa pun posisi lengan awalnya. */
 interface Arm { u: V; f: V }
-export interface Pose { b: Record<string, V>; L: Arm; R: Arm; y: number; pitch: number; dash: number }
+export interface Pose { b: Record<string, V>; L: Arm; R: Arm; y: number; pitch: number; dash: number; yaw: number }
 const ez = (a: number, b: number, t: number) => { const k = Math.min(1, Math.max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
 const bump = (a: number, b: number, c: number, d: number, t: number) => ez(a, b, t) * (1 - ez(c, d, t));
 const mix = (a: V, b: V, k: number) => { for (let i = 0; i < 3; i++) a[i] += (b[i] - a[i]) * k; };
@@ -25,7 +25,7 @@ export function poseAt(clip: Clip, t: number, time: number, rest: { L: Arm; R: A
     LeftUpLeg: [0, 0, 0], RightUpLeg: [0, 0, 0], LeftLeg: [0, 0, 0], RightLeg: [0, 0, 0],
   };
   const relax = (r: Arm, q: number): Arm => ({ u: [r.u[0] + 0.05 * s, r.u[1], r.u[2] + 0.07 * q], f: [r.f[0] + 0.03 * s, r.f[1], r.f[2] + 0.22 + 0.06 * q] });
-  const p: Pose = { b, L: relax(rest.L, s2), R: relax(rest.R, -s2), y: 0.008 * s, pitch: 0, dash: 0 };
+  const p: Pose = { b, L: relax(rest.L, s2), R: relax(rest.R, -s2), y: 0.008 * s, pitch: 0, dash: 0, yaw: 0 };
   const add = (n: string, x: number, y = 0, z = 0) => { const v = b[n] || (b[n] = [0, 0, 0]); v[0] += x; v[1] += y; v[2] += z; };
   const arm = (a: Arm, to: Arm, k: number) => { if (k > 0) { mix(a.u, to.u, k); mix(a.f, to.f, k); } };
   const both = (to: Arm, k: number) => { arm(p.L, to, k); arm(p.R, to, k); };
@@ -50,10 +50,27 @@ export function poseAt(clip: Clip, t: number, time: number, rest: { L: Arm; R: A
     case 'guard': {
       const k = bump(0, 0.22, 0.75, 1, t); both(BLOCK, k); add('Spine', 0.1 * k); add('LeftUpLeg', -0.32 * k); add('RightUpLeg', -0.32 * k); add('LeftLeg', 0.6 * k); add('RightLeg', 0.6 * k); p.y -= 0.03 * k; break;
     }
-    case 'ulti': {
-      const u = bump(0, 0.7, 1.45, 1.75, t), h = bump(1.45, 1.7, 2.05, 2.45, t);
-      p.y += 0.2 * u + 0.08 * h + 0.03 * Math.sin(t * 9) * u; both(OPEN, u); both(AIM, h); add('Spine', -0.2 * u + 0.22 * h); add('Head', -0.12 * u);
-      add('LeftUpLeg', 0.2 * u); add('RightUpLeg', -0.3 * u); add('LeftLeg', 0.5 * u); add('RightLeg', 0.65 * u); break;
+    case 'slash': { // Shadow S1: melesat sambil berputar, lengan jadi bilah
+      const h = bump(0.14, 0.4, 0.62, 1.05, t); p.dash = bump(0.1, 0.46, 0.66, 1.06, t); p.yaw = Math.PI * 2 * ez(0.16, 0.6, t); both(OPEN, h);
+      p.y += 0.12 * h; add('Spine', 0.12 * h); add('LeftUpLeg', -0.4 * h); add('LeftLeg', 0.6 * h); add('RightUpLeg', 0.25 * h); break;
+    }
+    case 'prism': { // Shadow S3: satu telapak menahan ke depan
+      const k = bump(0, 0.2, 0.75, 1, t); arm(p.R, AIM, k); arm(p.L, BACK, k); add('Spine', 0.04 * k, 0.3 * k); add('LeftUpLeg', 0.3 * k); add('RightUpLeg', -0.3 * k); break;
+    }
+    case 'charge': { // Robot S3: merendah lalu membuka lengan, inti dada menyala
+      const u = bump(0, 0.25, 0.32, 0.45, t), h = bump(0.34, 0.5, 0.85, 1.15, t); both(FIST, u); both(OPEN, h); add('Spine', 0.25 * u - 0.15 * h); add('LeftUpLeg', -0.35 * u); add('RightUpLeg', -0.35 * u); add('LeftLeg', 0.65 * u); add('RightLeg', 0.65 * u); p.y += 0.08 * h; break;
+    }
+    case 'sunThrow': { // Pyro Ulti: mengangkat matahari dengan dua tangan lalu melemparnya
+      const u = bump(0, 0.45, 1.15, 1.4, t), h = bump(1.2, 1.42, 1.9, 2.4, t); both(UP, u); both(DOWN, h); p.y += 0.05 * u + 0.16 * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 1.05) / 0.5))) + 0.012 * Math.sin(t * 30) * u;
+      add('Spine', -0.22 * u + 0.42 * h); add('Head', -0.14 * u - 0.1 * h); add('LeftUpLeg', -0.1 * u - 0.55 * h); add('LeftLeg', 0.2 * u + 0.6 * h); add('RightUpLeg', 0.1 * u + 0.35 * h); add('RightLeg', 0.2 * u + 0.35 * h); break;
+    }
+    case 'voidSpin': { // Shadow Ulti: melayang berputar makin cepat, lalu menghempas kegelapan
+      const u = bump(0, 0.5, 1.4, 1.7, t), h = bump(1.45, 1.7, 2.05, 2.45, t); p.yaw = Math.PI * 6 * ez(0.15, 1.6, t) ** 1.6; p.y += 0.24 * u + 0.06 * h; both(OPEN, u); both(AIM, h);
+      add('Spine', -0.1 * u + 0.25 * h); add('LeftUpLeg', 0.15 * u); add('RightUpLeg', -0.25 * u); add('LeftLeg', 0.45 * u); add('RightLeg', 0.6 * u); break;
+    }
+    case 'megaBeam': { // Robot Ulti: kuda-kuda rendah, membidik, bergetar, lalu terdorong mundur saat menembak
+      const g = bump(0, 0.35, 0.5, 0.75, t), h = bump(0.5, 0.85, 2.3, 2.65, t), r = bump(1.7, 1.8, 2.25, 2.6, t), sh = Math.sin(t * 70) * 0.014 * h; both(FIST, g); both(AIM, h);
+      add('Spine', 0.12 * h - 0.2 * r + sh, sh); add('LeftUpLeg', -0.42 * h); add('LeftLeg', 0.5 * h); add('RightUpLeg', 0.38 * h); add('RightLeg', 0.35 * h); p.y -= 0.05 * h; p.dash = -0.1 * r; break;
     }
     case 'hit': { const k = bump(0, 0.08, 0.2, 0.55, t); both(FLINCH, k); add('Spine', -0.32 * k); add('Head', -0.12 * k); add('LeftUpLeg', -0.3 * k); p.dash = -0.09 * k; break; }
     case 'win': { const j = Math.abs(Math.sin(t * 4.2)), k = ez(0, 0.25, t); p.y += j * 0.13 * k; both(UP, k); p.L.f[1] += 0.12 * s; p.R.f[1] += 0.12 * s; add('Head', -0.06 * k); add('LeftLeg', 0.45 * j * k); add('LeftUpLeg', -0.32 * j * k); break; }
@@ -65,7 +82,7 @@ export function poseAt(clip: Clip, t: number, time: number, rest: { L: Arm; R: A
 const NAMES = ['Spine', 'Spine1', 'Head', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'];
 const A = new THREE.Vector3(), B = new THREE.Vector3(), qU = new THREE.Quaternion(), qF = new THREE.Quaternion();
 export class Rig {
-  bones: Record<string, THREE.Object3D> = {}; rest: { L: Arm; R: Arm }; cur: { b: Record<string, V>; L?: Arm; R?: Arm; y: number; pitch: number; dash: number } = { b: {}, y: 0, pitch: 0, dash: 0 };
+  bones: Record<string, THREE.Object3D> = {}; rest: { L: Arm; R: Arm }; cur: { b: Record<string, V>; L?: Arm; R?: Arm; y: number; pitch: number; dash: number; yaw: number } = { b: {}, y: 0, pitch: 0, dash: 0, yaw: 0 };
   constructor(root: THREE.Object3D) {
     root.traverse((o) => { if ((o as THREE.Bone).isBone) this.bones[o.name.replace(/^mixamorig:?/, '')] = o; });
     // posisi tulang anak = arah tulang saat istirahat
@@ -80,6 +97,6 @@ export class Rig {
       const rot = (from: V, to: V, q: THREE.Quaternion) => q.setFromUnitVectors(A.set(from[0] * sx, from[1], from[2]).normalize(), B.set(to[0] * sx, to[1], to[2]).normalize());
       rot(r.u, a.u, qU); rot(r.f, a.f, qF); this.bones[name + 'Arm']?.quaternion.copy(qU); this.bones[name + 'ForeArm']?.quaternion.copy(qU.invert().multiply(qF));
     }
-    c.y += (p.y - c.y) * k; c.pitch += (p.pitch - c.pitch) * k; c.dash += (p.dash - c.dash) * k;
+    c.y += (p.y - c.y) * k; c.pitch += (p.pitch - c.pitch) * k; c.dash += (p.dash - c.dash) * k; c.yaw = p.yaw;
   }
 }

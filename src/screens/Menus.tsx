@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DAILY_GIFT, MAX_LEVEL, PETS, PET_IDS, QUESTS, RARITIES, REALMS, STAGES, stageInfo, trainerExpMax, upgradeCost, type PetId, type RealmId } from '../data';
+import { DAILY_GIFT, MAX_LEVEL, PETS, PET_IDS, QUESTS, RARITIES, REALMS, SKILL_KEYS, STAGES, stageInfo, trainerExpMax, upgradeCost, type PetId, type RealmId } from '../data';
 import { Coin, Gem, Icon } from '../icons';
 import { sfx } from '../sound';
 import { buy, claimGift, claimQuest, nextStage, realmOpen, set, starTotal, upgrade, useSave } from '../store';
@@ -47,7 +47,7 @@ export function Adventure({ go, fight }: P) {
 function Tabs({ v, on }: { v: string; on: (s: string) => void }) { return <div className="tabs">{['ALL', ...RARITIES].map((r) => <button type="button" key={r} className={`tab r-${r} ${v === r ? 'on' : ''}`} onClick={() => { sfx.tap(); on(r); }}>{r === 'ALL' ? 'Semua' : r[0] + r.slice(1).toLowerCase()}</button>)}</div>; }
 
 export function Collection({ go, toast }: P) {
-  const s = useSave(), [tab, setTab] = useState('ALL'), [sel, setSel] = useState<PetId>(s.pet), p = PETS[sel], lv = s.owned[sel]; const list = PET_IDS.filter((x) => tab === 'ALL' || PETS[x].rarity === tab);
+  const s = useSave(), [tab, setTab] = useState('ALL'), [sel, setSel] = useState<PetId>(s.pet), [info, setInfo] = useState(false), p = PETS[sel], lv = s.owned[sel]; const list = PET_IDS.filter((x) => tab === 'ALL' || PETS[x].rarity === tab);
   return <main className="screen flat"><Top icon="cards" title="Collection" go={go} />
     <div className="two"><div className="left"><Tabs v={tab} on={setTab} /><div className="grid">
       {list.map((id) => <button type="button" key={id} className={`card r-${PETS[id].rarity} ${sel === id ? 'on' : ''} ${s.owned[id] ? '' : 'no'}`} onClick={() => { sfx.tap(); setSel(id); }}><Art id={id} />{s.pet === id && <span className="act"><Icon n="check" s={2.6} /></span>}{!s.owned[id] && <span className="lk"><Icon n="lock" s={5} /></span>}<b>{PETS[id].name}</b><Badge r={PETS[id].rarity} /><small>{s.owned[id] ? `Lv.${s.owned[id]}` : 'Belum punya'}</small></button>)}
@@ -57,7 +57,8 @@ export function Collection({ go, toast }: P) {
     <section className="panel detail" style={{ ['--c' as string]: p.color }}><div className="dh"><h2>{p.name}</h2><Badge r={p.rarity} /><span>Lv.{lv || 1}</span></div><div className="show"><i className="plate" /><PetSpot pet={sel} yaw={0.25} style={{ inset: '0 20% 7% 20%' }} /></div>
       <Stats id={sel} lv={lv || 1} />
       {!lv ? <Btn kind="gold" className="wide" onClick={() => go('shop')}><Icon n="shop" s={3.4} />Beli di Shop</Btn> : s.pet === sel ? <Btn kind="green" className="wide" disabled><Icon n="check" s={3.4} />Sedang dipakai</Btn> : <Btn kind="gold" className="wide" onClick={() => { set({ pet: sel }); stage.play('show', 'win'); setTimeout(() => stage.play('show', 'idle'), 1400); sfx.up(); toast(`${p.name} dipakai!`); }}>Pakai Karakter</Btn>}
-      <p className="note">Elemen {p.element}. Karakter aktif tampil di Home dan Battle.</p></section></div>
+      <Btn kind="navy" className="wide mini" onClick={() => setInfo(true)}><Icon n={p.skills.s1.icon} s={2.6} />Lihat skill</Btn></section></div>
+    {info && <Modal onClose={() => setInfo(false)}><h2>Skill {p.name}</h2><div className="sklist">{SKILL_KEYS.map((k) => { const x = p.skills[k]; return <div key={k}><Icon n={x.icon} s={4.6} style={{ color: p.glow }} /><span><b>{k === 'ulti' ? 'Ulti' : k.toUpperCase()} · {x.name}</b><p>{x.desc}</p></span><em>{k === 'ulti' ? 'Energi 100%' : `CD ${x.cd} dtk`}</em></div>; })}</div><div className="row"><Btn kind="gold" onClick={() => setInfo(false)}>Tutup</Btn></div></Modal>}
   </main>;
 }
 
