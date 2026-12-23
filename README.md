@@ -50,5 +50,5 @@ Folder `android/` membungkus hasil `npm run build` menjadi APK. APK dibuat oleh 
 
 ## Rencana
 - [x] Tahap 1: semua menu, Adventure, battle melawan AI
-- [ ] Tahap 2: APK Android dengan kunci tetap dan update di dalam aplikasi
+- [x] Tahap 2: APK Android dengan kunci tetap dan update di dalam aplikasi
 - [ ] Tahap 3: main online lewat kode room
