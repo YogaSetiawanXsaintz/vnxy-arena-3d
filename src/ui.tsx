@@ -1,0 +1,36 @@
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { PETS, statsAt, type PetId, type Rarity } from './data';
+import { Coin, Gem, Icon } from './icons';
+import { sfx } from './sound';
+import { useSave } from './store';
+import { stage } from './three/stage';
+import { cover, useView, view } from './view';
+
+export type Go = (s: string) => void;
+export const fmt = (n: number) => n.toLocaleString('id-ID');
+export function Btn({ children, onClick, kind = 'blue', className = '', disabled, style, label }: { children: ReactNode; onClick?: () => void; kind?: string; className?: string; disabled?: boolean; style?: CSSProperties; label?: string }) {
+  return <button type="button" aria-label={label} className={`btn ${kind} ${className}`} disabled={disabled} style={style} onClick={() => { sfx.tap(); onClick?.(); }}>{children}</button>;
+}
+export function Wallet() { const s = useSave(); return <div className="wallet"><span className="pill"><Coin s={4.4} /><b>{fmt(s.coins)}</b></span><span className="pill"><Gem s={4.2} /><b>{fmt(s.gems)}</b></span></div>; }
+export function Top({ icon, title, go }: { icon: string; title: string; go: Go }) {
+  return <header className="top"><div className="ttl"><span className="orb"><Icon n={icon} s={4} /></span><h1>{title}</h1></div><Wallet /><Btn className="sq" onClick={() => go('home')} label="Kembali ke Home"><Icon n="home" s={4} /></Btn></header>;
+}
+export const Badge = ({ r }: { r: Rarity }) => <span className={`badge r-${r}`}>{r}</span>;
+export function Price({ id, s = 3 }: { id: PetId; s?: number }) { const p = PETS[id].price; return p.coin ? <span className="price"><Coin s={s} />{fmt(p.coin)}</span> : <span className="price gem"><Gem s={s} />{p.gem}</span>; }
+export const Art = ({ id, className = '' }: { id: PetId; className?: string }) => <img className={`art ${className}`} src={`${import.meta.env.BASE_URL}art/${id}.webp`} alt="" draggable={false} />;
+export function Stats({ id, lv, next }: { id: PetId; lv: number; next?: boolean }) {
+  const a = statsAt(id, lv), b = statsAt(id, lv + 1);
+  return <dl className={`stats ${next ? 'next' : ''}`}>{([['heart', 'HP', a.hp, b.hp, '#ff4d6d'], ['sword', 'ATK', a.atk, b.atk, '#ffa53d'], ['wing', 'SPD', a.spd, b.spd, '#7fd6ff']] as const).map(([i, n, x, y, c]) => <div key={n}><dt><Icon n={i} s={3.2} style={{ color: c }} />{n}</dt><dd>{x}{next && <em>{y}</em>}</dd></div>)}</dl>;
+}
+/** Tempat karakter 3D berdiri: telapak kaki di tepi bawah kotak, tinggi mengikuti kotak. */
+export function PetSpot({ pet, name = 'show', yaw = 0, turnable = true, style, onTap }: { pet: PetId; name?: string; yaw?: number; turnable?: boolean; style?: CSSProperties; onTap?: () => void }) {
+  const el = useRef<HTMLDivElement>(null), drag = useRef<{ p: number; m: number } | null>(null);
+  useEffect(() => { const s = { key: name, pet, el: el.current!, yaw, turnable }; stage.add(s); return () => stage.remove(s); }, [pet, name, yaw, turnable]);
+  const pos = (e: React.PointerEvent) => (view().rotated ? e.clientY : e.clientX);
+  return <div ref={el} className="spot" style={style}
+    onPointerDown={(e) => { if (!turnable) return; drag.current = { p: pos(e), m: 0 }; e.currentTarget.setPointerCapture(e.pointerId); }}
+    onPointerMove={(e) => { const d = drag.current; if (!d) return; const x = pos(e) - d.p; d.p += x; d.m += Math.abs(x); stage.turn(name, x * 0.012); }}
+    onPointerUp={() => { const d = drag.current; drag.current = null; if (d && d.m < 6) { sfx.tap(); stage.play(name, 'wave'); onTap?.(); } }} />;
+}
+export function Cover({ ar, fy, children, className = '' }: { ar: number; fy?: number; children?: ReactNode; className?: string }) { useView(); return <div className={`cover ${className}`} style={cover(ar, fy)}>{children}</div>; }
+export function Modal({ children, onClose, className = '' }: { children: ReactNode; onClose?: () => void; className?: string }) { return <div className="modal" onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}><div className={`panel box ${className}`} role="dialog">{children}</div></div>; }

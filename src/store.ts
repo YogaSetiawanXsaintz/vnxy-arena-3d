@@ -1,0 +1,71 @@
+import { useSyncExternalStore } from 'react';
+import { PETS, QUESTS, START, trainerExpMax, upgradeCost, MAX_LEVEL, DAILY_GIFT, REALMS, type PetId, type QuestId, type RealmId } from './data';
+
+export interface Save {
+  name: string; level: number; exp: number; coins: number; gems: number;
+  pet: PetId; owned: Partial<Record<PetId, number>>; // nilai = level karakter
+  stars: Record<RealmId, number[]>;
+  day: string; quest: Record<QuestId, 0 | 1 | 2>; gift: boolean; // 0 belum, 1 selesai, 2 sudah diambil
+  sound: boolean; hd: boolean;
+}
+const KEY = 'vnxy-arena-3d';
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const fresh = (): Save => ({
+  name: 'YOGA', level: 1, exp: 0, coins: START.coins, gems: START.gems, pet: 'pyro', owned: { pyro: 1 },
+  stars: { sakura: [], volcano: [], frozen: [] }, day: today(), quest: { win: 0, upgrade: 0, explore: 0 }, gift: false, sound: true, hd: true,
+});
+const load = (): Save => {
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) return { ...fresh(), ...s, stars: { ...fresh().stars, ...s.stars } }; } catch { /* penyimpanan tidak tersedia */ }
+  return fresh();
+};
+let state = load();
+const subs = new Set<() => void>();
+export const get = () => state;
+export function set(p: Partial<Save>) {
+  state = { ...state, ...p };
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* abaikan */ }
+  subs.forEach((f) => f());
+}
+export function rollDay() { if (state.day !== today()) set({ day: today(), quest: { win: 0, upgrade: 0, explore: 0 }, gift: false }); }
+rollDay();
+export const useSave = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, get);
+
+export const resetSave = () => set(fresh());
+export const questDone = (id: QuestId) => { rollDay(); if (state.quest[id] === 0) set({ quest: { ...state.quest, [id]: 1 } }); };
+export function claimQuest(id: QuestId) {
+  if (state.quest[id] !== 1) return false;
+  const r = QUESTS.find((q) => q.id === id)!.reward as { coin?: number; gem?: number };
+  set({ quest: { ...state.quest, [id]: 2 }, coins: state.coins + (r.coin || 0), gems: state.gems + (r.gem || 0) });
+  return true;
+}
+export function claimGift() {
+  if (state.gift) return false;
+  set({ gift: true, coins: state.coins + DAILY_GIFT.coin, gems: state.gems + DAILY_GIFT.gem });
+  return true;
+}
+export function buy(id: PetId): 'ok' | 'coin' | 'gem' {
+  const { coin = 0, gem = 0 } = PETS[id].price;
+  if (state.coins < coin) return 'coin';
+  if (state.gems < gem) return 'gem';
+  set({ coins: state.coins - coin, gems: state.gems - gem, owned: { ...state.owned, [id]: 1 } });
+  return 'ok';
+}
+export function upgrade(id: PetId) {
+  const lv = state.owned[id] || 0, cost = upgradeCost(lv);
+  if (!lv || lv >= MAX_LEVEL || state.coins < cost) return false;
+  set({ coins: state.coins - cost, owned: { ...state.owned, [id]: lv + 1 } });
+  questDone('upgrade');
+  return true;
+}
+export function addReward(coins: number, gems: number, exp: number) {
+  let { level, exp: e } = state; e += exp;
+  while (e >= trainerExpMax(level)) { e -= trainerExpMax(level); level++; }
+  set({ coins: state.coins + coins, gems: state.gems + gems, level, exp: e });
+}
+export function setStars(realm: RealmId, stage: number, n: number) {
+  const a = [...state.stars[realm]]; for (let i = 0; i < stage; i++) a[i] ??= 0;
+  a[stage - 1] = Math.max(a[stage - 1], n); set({ stars: { ...state.stars, [realm]: a } });
+}
+export const starTotal = (s: Save, r: RealmId) => s.stars[r].reduce((a, b) => a + (b || 0), 0);
+export const realmOpen = (s: Save, r: RealmId) => { const n = REALMS.find((x) => x.id === r)!.need; return !n || starTotal(s, n.realm) >= n.stars; };
+export const nextStage = (s: Save, r: RealmId) => { const a = s.stars[r]; const i = a.findIndex((x) => !x); return Math.min(15, (i < 0 ? a.length : i) + 1); };

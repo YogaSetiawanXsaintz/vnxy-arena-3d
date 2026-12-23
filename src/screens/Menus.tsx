@@ -1,0 +1,96 @@
+import { useState } from 'react';
+import { DAILY_GIFT, MAX_LEVEL, PETS, PET_IDS, QUESTS, RARITIES, REALMS, STAGES, stageInfo, trainerExpMax, upgradeCost, type PetId, type RealmId } from '../data';
+import { Coin, Gem, Icon } from '../icons';
+import { sfx } from '../sound';
+import { buy, claimGift, claimQuest, nextStage, realmOpen, set, starTotal, upgrade, useSave } from '../store';
+import { stage } from '../three/stage';
+import { Art, Badge, Btn, Cover, fmt, Modal, PetSpot, Price, Stats, Top, Wallet, type Go } from '../ui';
+
+export type Toast = (t: string) => void;
+interface P { go: Go; toast: Toast; fight: (m: Match) => void }
+export interface Match { mode: 'ai' | 'stage'; realm: RealmId | 'cyber'; stage: number }
+const HOME_AR = 2048 / 1152, MAP_AR = 2096 / 1184;
+
+export function Home({ go, toast, fight, settings }: P & { settings: () => void }) {
+  const s = useSave(), max = trainerExpMax(s.level), pet = PETS[s.pet];
+  const nav: [string, string, string][] = [['home', 'Home', 'home'], ['adventure', 'Adventure', 'map'], ['collection', 'Collection', 'cards'], ['shop', 'Shop', 'shop'], ['upgrade', 'Upgrade', 'up'], ['battle', 'Battle', 'battle']];
+  return <main className="screen home">
+    <Cover ar={HOME_AR} fy={0.75}><PetSpot pet={s.pet} style={{ left: '32.500%', top: '27.500%', width: '27%', height: '55.500%' }} /></Cover>
+    <div className="logo"><svg viewBox="0 0 60 66" aria-hidden><path d="M30 1 38 20 57 8 50 38 30 65 10 38 3 8 22 20z" fill="#1d7bff" /><path d="M30 1 38 20 30 34 22 20z" fill="#bff3ff" /><path d="M57 8 50 38 30 48 38 20z" fill="#45c4ff" /><path d="M3 8 10 38 30 48 22 20z" fill="#7fdcff" /><path d="M10 38 30 48 50 38 30 65z" fill="#1560e0" /></svg><div><b>VNXY</b><i>PET ARENA</i></div></div>
+    <div className="profile panel"><span className="ava" style={{ background: `radial-gradient(circle at 50% 30%, ${pet.color}, #0b1b52 75%)` }}><Art id={s.pet} /></span><div><strong>{s.name}</strong><small>Trainer Lv.{s.level}</small><div className="bar exp"><i style={{ width: `${(s.exp / max) * 100}%` }} /><span>EXP {s.exp} / {max}</span></div></div></div>
+    <div className="topright"><Wallet /><Btn className="sq" onClick={settings} label="Pengaturan"><Icon n="gear" s={4} /></Btn></div>
+    <nav>{nav.map(([k, t, i]) => <Btn key={k} kind={k === 'home' ? 'gold' : 'navy'} className="nav" onClick={() => go(k)}><Icon n={i} s={4.4} /><span>{t}</span></Btn>)}</nav>
+    <div className="petname"><b>{pet.name}</b><Badge r={pet.rarity} /><span>Lv.{s.owned[s.pet]}</span></div>
+    <aside>
+      <section className="panel quests"><h2>Daily Quest</h2>{QUESTS.map((q) => { const st = s.quest[q.id], r = q.reward as { coin?: number; gem?: number }; return <div key={q.id} className={`q st${st}`}><span className="tick">{st > 0 && <Icon n="check" s={2.4} />}</span><span className="qt">{q.text}</span>{st === 1 ? <Btn kind="green" className="mini" onClick={() => { if (claimQuest(q.id)) { sfx.coin(); toast('Hadiah quest diterima!'); } }}>Ambil</Btn> : <span className="rw">{r.gem ? <Gem s={2.800} /> : <Coin s={2.800} />}{fmt(r.gem || r.coin || 0)}</span>}</div>; })}</section>
+      <section className="panel gift"><div><h2>Hadiah Harian</h2><p><Coin s={2.6} />{fmt(DAILY_GIFT.coin)} <Gem s={2.6} />{DAILY_GIFT.gem}</p></div><Btn kind="pink" disabled={s.gift} onClick={() => { if (claimGift()) { sfx.coin(); toast('Hadiah harian diterima!'); } }}><Icon n={s.gift ? 'check' : 'gift'} s={2.6} />{s.gift ? 'Sudah' : 'Ambil'}</Btn></section>
+      <Btn kind="gold" className="big" onClick={() => fight({ mode: 'ai', realm: 'cyber', stage: 0 })}><Icon n="battle" s={6.5} />BATTLE</Btn>
+    </aside>
+  </main>;
+}
+
+const MAPPOS: Record<RealmId, [number, number]> = { sakura: [16.800, 52], volcano: [52, 44], frozen: [84.200, 46.500] };
+export function Adventure({ go, fight }: P) {
+  const s = useSave(), [r, setR] = useState<RealmId>(() => [...REALMS].reverse().find((x) => realmOpen(s, x.id))!.id), [n, setN] = useState(() => nextStage(s, r));
+  const realm = REALMS.find((x) => x.id === r)!, open = realmOpen(s, r), i = stageInfo(r, n), last = nextStage(s, r), got = s.stars[r][n - 1] || 0;
+  return <main className="screen adv">
+    <Cover ar={MAP_AR} fy={0.3}>{REALMS.map((x) => { const o = realmOpen(s, x.id), [l, t] = MAPPOS[x.id]; return <button type="button" key={x.id} className={`realm ${r === x.id ? 'on' : ''}`} style={{ left: l + '%', top: t + '%', ['--c' as string]: x.color }} onClick={() => { sfx.tap(); setR(x.id); setN(nextStage(s, x.id)); }}>{!o && <span className="lk"><Icon n="lock" s={3.6} /></span>}<b>{x.name}</b><span className="st"><Icon n="star" s={2.6} />{starTotal(s, x.id)}/{STAGES * 3}</span></button>; })}</Cover>
+    <Top icon="map" title="Adventure" go={go} />
+    <section className="panel stagebar" style={{ ['--c' as string]: realm.color }}>
+      <div className="stages">{Array.from({ length: STAGES }, (_, k) => k + 1).map((k) => { const st = s.stars[r][k - 1] || 0, lock = !open || k > last; return <button type="button" key={k} disabled={lock} className={`stg ${k === n ? 'on' : ''} ${k % 5 === 0 ? 'boss' : ''}`} onClick={() => { sfx.tap(); setN(k); }}>{lock ? <Icon n="lock" s={2.2} /> : k}<span>{[1, 2, 3].map((z) => <i key={z} className={st >= z ? 'y' : ''}>★</i>)}</span></button>; })}</div>
+      <div className="sinfo"><Art id={i.enemy} /><div><h2>{realm.name} · Stage {n}</h2>{open ? <><p>{i.boss ? 'Bos penjaga' : 'Lawan'}: <b>{PETS[i.enemy].name} Lv.{i.level}</b></p><p className="rwd">{got ? 'Hadiah ulang' : 'Hadiah'}: <Coin s={2.6} />{fmt(got ? Math.round(i.coin * 0.4) : i.coin)}{!got && <><Gem s={2.6} />{i.gem}</>}</p></> : <p>Kumpulkan <b>{realm.need!.stars} bintang</b> di {REALMS.find((x) => x.id === realm.need!.realm)!.name} untuk membuka.</p>}</div></div>
+      <Btn kind="cyan" className="big enter" disabled={!open} onClick={() => fight({ mode: 'stage', realm: r, stage: n })}>{open ? 'Enter Stage' : 'Terkunci'}<Icon n={open ? 'play' : 'lock'} s={3.4} /></Btn>
+    </section>
+  </main>;
+}
+
+function Tabs({ v, on }: { v: string; on: (s: string) => void }) { return <div className="tabs">{['ALL', ...RARITIES].map((r) => <button type="button" key={r} className={`tab r-${r} ${v === r ? 'on' : ''}`} onClick={() => { sfx.tap(); on(r); }}>{r === 'ALL' ? 'Semua' : r[0] + r.slice(1).toLowerCase()}</button>)}</div>; }
+
+export function Collection({ go, toast }: P) {
+  const s = useSave(), [tab, setTab] = useState('ALL'), [sel, setSel] = useState<PetId>(s.pet), p = PETS[sel], lv = s.owned[sel]; const list = PET_IDS.filter((x) => tab === 'ALL' || PETS[x].rarity === tab);
+  return <main className="screen flat"><Top icon="cards" title="Collection" go={go} />
+    <div className="two"><div className="left"><Tabs v={tab} on={setTab} /><div className="grid">
+      {list.map((id) => <button type="button" key={id} className={`card r-${PETS[id].rarity} ${sel === id ? 'on' : ''} ${s.owned[id] ? '' : 'no'}`} onClick={() => { sfx.tap(); setSel(id); }}><Art id={id} />{s.pet === id && <span className="act"><Icon n="check" s={2.6} /></span>}{!s.owned[id] && <span className="lk"><Icon n="lock" s={5} /></span>}<b>{PETS[id].name}</b><Badge r={PETS[id].rarity} /><small>{s.owned[id] ? `Lv.${s.owned[id]}` : 'Belum punya'}</small></button>)}
+      {tab === 'ALL' && [0, 1, 2].map((k) => <div key={k} className="card soon"><Icon n="lock" s={5} /><b>???</b><small>Segera hadir</small></div>)}
+      {!list.length && <p className="empty">Belum ada karakter di rarity ini.</p>}
+    </div></div>
+    <section className="panel detail" style={{ ['--c' as string]: p.color }}><div className="dh"><h2>{p.name}</h2><Badge r={p.rarity} /><span>Lv.{lv || 1}</span></div><div className="show"><i className="plate" /><PetSpot pet={sel} yaw={0.25} style={{ inset: '0 20% 7% 20%' }} /></div>
+      <Stats id={sel} lv={lv || 1} />
+      {!lv ? <Btn kind="gold" className="wide" onClick={() => go('shop')}><Icon n="shop" s={3.4} />Beli di Shop</Btn> : s.pet === sel ? <Btn kind="green" className="wide" disabled><Icon n="check" s={3.4} />Sedang dipakai</Btn> : <Btn kind="gold" className="wide" onClick={() => { set({ pet: sel }); stage.play('show', 'win'); setTimeout(() => stage.play('show', 'idle'), 1400); sfx.up(); toast(`${p.name} dipakai!`); }}>Pakai Karakter</Btn>}
+      <p className="note">Elemen {p.element}. Karakter aktif tampil di Home dan Battle.</p></section></div>
+  </main>;
+}
+
+export function Shop({ go, toast }: P) {
+  const s = useSave(), [tab, setTab] = useState('ALL'), [ask, setAsk] = useState<PetId | null>(null); const list = PET_IDS.filter((x) => tab === 'ALL' || PETS[x].rarity === tab);
+  const ok = () => { const id = ask!, r = buy(id); setAsk(null); if (r === 'ok') { sfx.up(); toast(`${PETS[id].name} masuk ke Collection!`); } else { sfx.no(); toast(r === 'coin' ? 'Koin belum cukup.' : 'Diamond belum cukup. Menangkan stage Adventure.'); } };
+  return <main className="screen flat"><Top icon="shop" title="Card Shop" go={go} /><Tabs v={tab} on={setTab} />
+    <div className="shop">{list.map((id) => <button type="button" key={id} className={`card tall r-${PETS[id].rarity}`} disabled={!!s.owned[id]} onClick={() => { sfx.tap(); setAsk(id); }}><Art id={id} /><b>{PETS[id].name}</b><Badge r={PETS[id].rarity} /><span className="cost">{s.owned[id] ? <><Icon n="check" s={3} />Dimiliki</> : <Price id={id} s={3.6} />}</span></button>)}
+      {tab === 'ALL' && [0, 1].map((k) => <div key={k} className="card tall soon"><Icon n="lock" s={6} /><b>???</b><small>Segera hadir</small></div>)}{!list.length && <p className="empty">Belum ada karakter di rarity ini.</p>}</div>
+    <p className="panel tip"><Icon n="info" s={3.4} />Kartu dengan rarity lebih tinggi memiliki kekuatan yang lebih besar!</p>
+    {ask && <Modal onClose={() => setAsk(null)}><h2>Beli {PETS[ask].name}?</h2><div className="buy"><Art id={ask} /><div><Badge r={PETS[ask].rarity} /><Stats id={ask} lv={1} /><p>Harga: <Price id={ask} s={3} /></p></div></div><div className="row"><Btn kind="navy" onClick={() => setAsk(null)}>Batal</Btn><Btn kind="gold" onClick={ok}>Beli</Btn></div></Modal>}
+  </main>;
+}
+
+export function Upgrade({ go, toast }: P) {
+  const s = useSave(), mine = PET_IDS.filter((x) => s.owned[x]), [sel, setSel] = useState<PetId>(s.pet), p = PETS[sel], lv = s.owned[sel]!, cost = upgradeCost(lv), top = lv >= MAX_LEVEL;
+  return <main className="screen upg"><Cover ar={HOME_AR} fy={0.75}><PetSpot pet={sel} style={{ left: '31%', top: '24%', width: '29%', height: '59%' }} /></Cover><Top icon="up" title="Upgrade" go={go} />
+    <div className="panel picker">{mine.map((id) => <button type="button" key={id} aria-label={PETS[id].name} className={sel === id ? 'on' : ''} style={{ ['--c' as string]: PETS[id].color }} onClick={() => { sfx.tap(); setSel(id); }}><Art id={id} /></button>)}</div>
+    <section className="panel upinfo"><div className="dh"><h2>{p.name}</h2><Badge r={p.rarity} /></div><div className="lv"><b>Lv. {lv}</b>{!top && <><Icon n="play" s={2.6} /><b className="g">Lv. {lv + 1}</b></>}</div><div className="bar"><i style={{ width: `${(lv / MAX_LEVEL) * 100}%` }} /><span>{lv} / {MAX_LEVEL}</span></div><Stats id={sel} lv={lv} next={!top} />
+      <div className="skl"><span className="si" style={{ color: p.glow }}><Icon n={p.skills.s2.icon} s={4.6} /></span><div><small>Bonus damage skill</small><b>+{lv - 1}%{!top && <><Icon n="play" s={2} /><em>+{lv}%</em></>}</b></div></div></section>
+    <Btn kind="gold" className="big upbtn" disabled={top} onClick={() => { if (upgrade(sel)) { sfx.up(); stage.play('show', 'win'); setTimeout(() => stage.play('show', 'idle'), 1200); const a = stage.actor('show'); if (a) { stage.fx.ring(a.at, p.glow, a.h); stage.fx.pillar(a.at, p.color, a.h * 1.3, a.h * 0.4, 0.9); stage.fx.puff(a.at, p.glow, 60, { speed: a.h * 0.6, up: a.h * 1.6, size: a.h * 0.13, life: 1.1 }); } toast(`${p.name} naik ke Lv.${lv + 1}!`); } else { sfx.no(); toast('Koin belum cukup.'); } }}><Icon n="up" s={5.4} /><span>{top ? 'Level maksimal' : <>Upgrade<small><Coin s={2.800} />{fmt(cost)}</small></>}</span></Btn>
+  </main>;
+}
+
+export function BattleMenu({ go, fight }: P) {
+  const s = useSave(), p = PETS[s.pet], lv = s.owned[s.pet]!;
+  return <main className="screen bm"><Top icon="battle" title="Battle" go={go} />
+    <section className="panel mypet" style={{ ['--c' as string]: p.color }}><div className="show"><i className="plate" /><PetSpot pet={s.pet} yaw={0.25} style={{ inset: '0 15% 7% 15%' }} /></div><div className="dh"><h2>{p.name}</h2><Badge r={p.rarity} /><span>Lv.{lv}</span></div><Stats id={s.pet} lv={lv} /><label>Nama Trainer<input value={s.name} maxLength={12} onChange={(e) => set({ name: e.target.value })} onBlur={() => !s.name.trim() && set({ name: 'Trainer' })} /></label></section>
+    <div className="modes">
+      <section className="panel mode m1"><span className="mi"><Icon n="bot" s={7} /></span><div><h2>Main Solo vs AI</h2><p>Lawan AI, kumpulkan koin dan EXP.</p></div><Btn kind="cyan" onClick={() => fight({ mode: 'ai', realm: 'cyber', stage: 0 })}>MULAI<Icon n="play" s={2.800} /></Btn></section>
+      <section className="panel mode m2 off"><span className="mi"><Icon n="door" s={7} /></span><div><h2>Buat Room</h2><p>Buat room dan undang teman.</p></div><span className="soonb">Segera hadir</span></section>
+      <section className="panel mode m3 off"><span className="mi"><Icon n="users" s={7} /></span><div><h2>Gabung Room</h2><p>Masukkan kode untuk bergabung.</p></div><span className="soonb">Segera hadir</span></section>
+      <section className="panel mode m4"><span className="mi"><Icon n="map" s={7} /></span><div><h2>Adventure</h2><p>Kalahkan penjaga tiap realm.</p></div><Btn kind="gold" onClick={() => go('adventure')}>PETA<Icon n="play" s={2.800} /></Btn></section>
+    </div>
+  </main>;
+}

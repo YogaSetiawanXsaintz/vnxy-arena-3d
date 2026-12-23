@@ -1,0 +1,116 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { PETS, type PetId, type SkillKey } from '../data';
+import { view } from '../view';
+import { Fx } from './fx';
+import { DUR, IMPACT, poseAt, Rig, type Clip } from './pose';
+import { sfx } from '../sound';
+
+export interface Spot { key: string; pet: PetId; el: HTMLElement; yaw: number; turnable: boolean }
+class Actor {
+  root = new THREE.Group(); body = new THREE.Group(); rig: Rig; mats: THREE.MeshStandardMaterial[] = []; clip: Clip = 'idle'; t = 0; at = new THREE.Vector3(); h = 1; flash = 0; alpha = 0; yaw = 0; shield: THREE.Mesh; shieldOn = false; ring: THREE.Mesh;
+  constructor(src: THREE.Object3D, public spot: Spot, fx: Fx) {
+    const m = clone(src); m.traverse((o) => { const x = o as THREE.Mesh; if (x.isMesh) { x.frustumCulled = false; x.material = (x.material as THREE.MeshStandardMaterial).clone(); this.mats.push(x.material as THREE.MeshStandardMaterial); } });
+    this.body.add(m); this.root.add(this.body); this.rig = new Rig(m); const col = PETS[spot.pet].color;
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), new THREE.MeshBasicMaterial({ map: fx.tex, color: '#000', transparent: true, opacity: 0.6, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.004; this.root.add(sh);
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.46, 56), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); this.ring.rotation.x = -Math.PI / 2; this.ring.position.y = 0.006; if (!spot.turnable) this.root.add(this.ring);
+    this.shield = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 3), new THREE.ShaderMaterial({ uniforms: { c: { value: new THREE.Color(PETS[spot.pet].glow) }, a: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying float f;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*normal);f=pow(1.-abs(dot(n,normalize(-p.xyz))),2.2);gl_Position=projectionMatrix*p;}', fragmentShader: 'uniform vec3 c;uniform float a;varying float f;void main(){gl_FragColor=vec4(c*(f*1.3+.08)*a,1.);}' })); this.shield.position.y = 0.5; this.root.add(this.shield);
+  }
+  play(c: Clip) { this.clip = c; this.t = 0; }
+}
+
+class Stage {
+  private r?: THREE.WebGLRenderer; private scene = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(28, 16 / 9, 0.1, 200); fx = new Fx();
+  private cache = new Map<PetId, Promise<THREE.Object3D>>(); private spots = new Map<string, Spot>(); private actors = new Map<string, Actor>(); private last = 0; private time = 0; private w = 0; private hh = 0; hd = true; failed = false; frozen = false;
+  attach(canvas: HTMLCanvasElement) {
+    if (this.r) return;
+    try { this.r = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' }); } catch { this.failed = true; return; }
+    this.r.setClearColor(0, 0); this.r.toneMapping = THREE.NoToneMapping;
+    this.cam.position.set(0, 3.6, 11); this.cam.lookAt(0, 0.9, 0);
+    const key = new THREE.DirectionalLight('#fff4e4', 1.9), rimA = new THREE.DirectionalLight('#5fb4ff', 2.2), rimB = new THREE.DirectionalLight('#c07bff', 1.5); key.position.set(3, 6, 8); rimA.position.set(-6, 3, -4); rimB.position.set(6, 3, -4);
+    this.scene.add(new THREE.HemisphereLight('#dcecff', '#4a4a8a', 1.15), key, rimA, rimB, this.fx.g); requestAnimationFrame(this.loop);
+  }
+  load(id: PetId) {
+    let p = this.cache.get(id);
+    if (!p) {
+      const l = new GLTFLoader();
+      // gambar tekstur dimuat lewat <img> (lebih aman di WebView & halaman ber-CSP daripada fetch blob)
+      l.register((parser) => { (parser as unknown as { textureLoader: THREE.Loader }).textureLoader = new THREE.TextureLoader(); return { name: 'img-texture' }; });
+      p = l.loadAsync(`${import.meta.env.BASE_URL}models/${id}.glb`).then((g) => {
+        const o = g.scene; o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o, true), h = b.max.y - b.min.y, w = new THREE.Group(); // tinggi dinormalkan = 1, telapak di y=0
+        o.scale.multiplyScalar(1 / h); o.position.set(-(b.min.x + b.max.x) / 2 / h, -b.min.y / h, -(b.min.z + b.max.z) / 2 / h); w.add(o); return w as THREE.Object3D;
+      });
+      p.catch(() => this.cache.delete(id)); this.cache.set(id, p);
+    }
+    return p;
+  }
+  add(s: Spot) {
+    this.spots.set(s.key, s); if (this.failed) return;
+    void this.load(s.pet).then((src) => { if (this.spots.get(s.key) !== s) return; this.drop(s.key); const a = new Actor(src, s, this.fx); a.yaw = s.yaw; this.actors.set(s.key, a); this.scene.add(a.root); }).catch(() => undefined);
+  }
+  remove(s: Spot) { if (this.spots.get(s.key) !== s) return; this.spots.delete(s.key); this.drop(s.key); }
+  private drop(k: string) { const a = this.actors.get(k); if (!a) return; this.scene.remove(a.root); a.mats.forEach((m) => m.dispose()); this.actors.delete(k); }
+  actor(k: string) { return this.actors.get(k); }
+  turn(k: string, d: number) { const a = this.actors.get(k); if (a) a.yaw += d; }
+  play(k: string, c: Clip) { this.actors.get(k)?.play(c); }
+  setShield(k: string, on: boolean) { const a = this.actors.get(k); if (a) a.shieldOn = on; }
+  hit(k: string, big: boolean, fall: boolean) { const a = this.actors.get(k); if (!a) return; a.flash = 1; a.play(fall ? 'lose' : 'hit'); this.fx.shake = Math.max(this.fx.shake, big ? 0.16 : 0.05); }
+
+  /** Mainkan skill; kembalikan detik saat mengenai & lama total. */
+  skill(from: string, to: string, pet: PetId, k: SkillKey) {
+    const clip: Clip = k === 's3' ? 'guard' : k === 'ulti' ? 'ulti' : k === 's2' ? 'slam' : pet === 'robot' ? 'shoot' : 'jab';
+    const a = this.actors.get(from), d = this.actors.get(to), impact = IMPACT[clip]!, fx = this.fx, { color, glow } = PETS[pet]; a?.play(clip);
+    if (a && d) {
+      const h = a.h, mid = d.at.clone().setY(d.h * 0.5), src = a.at.clone().setY(h * 0.55), dir = mid.clone().sub(src).normalize(); const at = (s: number, f: () => void) => setTimeout(f, s * 1000);
+      if (k === 's3') { sfx.guard(); at(0.2, () => { fx.ring(a.at, glow, h * 0.9); fx.puff(src, glow, 30, { speed: h * 0.7, up: h * 0.5, size: h * 0.16, life: 0.8 }); }); }
+      else if (k === 's1') {
+        if (pet === 'robot') { fx.gather(src.clone().addScaledVector(dir, h * 0.45), glow, h * 0.22, 0.5); at(impact - 0.06, () => { sfx.laser(); fx.beam(src.clone().addScaledVector(dir, h * 0.45), mid, color, h * 0.06); }); } else sfx.cast();
+        at(impact, () => { fx.glow(mid, glow, h * 1.2); fx.puff(mid, color, 34, { speed: h * 1.9, size: h * 0.2, life: 0.55 }); if (pet === 'shadow') fx.crystals(d.at, color, h * 0.55, 4, h * 0.4, 0.7); });
+      } else if (k === 's2') {
+        sfx.cast(); at(impact, () => {
+          sfx.boom(); fx.ring(a.at, color, h * 0.8, 0.5); fx.ring(d.at, glow, h * 1.3); fx.glow(mid, color, h * 2);
+          if (pet === 'pyro') { for (let i = 0; i < 5; i++) { const q = d.at.clone().add(new THREE.Vector3(Math.cos(i * 1.26) * h * 0.42 * (i ? 1 : 0), 0, Math.sin(i * 1.26) * h * 0.42 * (i ? 1 : 0))); fx.pillar(q, i % 2 ? '#ff5a10' : '#ffae2e', h * (i ? 0.95 : 1.5), h * (i ? 0.12 : 0.24), 0.85, i * 0.05); } fx.puff(d.at, '#ff8a20', 90, { speed: h * 0.9, up: h * 2.2, size: h * 0.24, life: 1, grav: h * 2.4, spread: h * 0.4 }); }
+          else if (pet === 'shadow') { fx.crystals(d.at, '#a453ff', h * 1.15, 11, h * 0.6); fx.puff(mid, glow, 60, { speed: h * 1.6, size: h * 0.16, life: 0.9 }); }
+          else { fx.bolts(d.at.clone().setY(d.h * 1.9), d.at, glow, 4, h * 0.014, 0.7); fx.bolts(d.at.clone().add(new THREE.Vector3(-h * 0.5, 0.1, 0)), d.at.clone().add(new THREE.Vector3(h * 0.5, d.h, 0)), '#fff', 3, h * 0.009, 0.7); fx.puff(mid, color, 60, { speed: h * 1.6, size: h * 0.17, life: 0.8 }); }
+        });
+      } else {
+        sfx.charge(); fx.ring(a.at, color, h, 0.9); fx.ring(a.at, glow, h * 1.2, 0.9, 0.5); fx.gather(src.clone().setY(h * 0.95), color, h * 0.75, 1.4);
+        if (pet === 'pyro') fx.orbFall(mid.clone().setY(d.h * 1.6), mid, '#ff6a10', '#fff0b8', h * 0.3, impact);
+        at(impact, () => {
+          sfx.boom(); fx.glow(mid, '#ffffff', h * 3, 0.4); fx.glow(mid, color, h * 4.4, 0.8); fx.ring(d.at, glow, h * 2, 0.9); fx.ring(d.at, color, h * 1.4, 0.9, 0.12);
+          if (pet === 'robot') { fx.beam(src.clone().addScaledVector(dir, h * 0.4), mid.clone().addScaledVector(dir, h * 0.4), color, h * 0.2, 0.75); fx.bolts(src, mid, glow, 5, h * 0.013, 0.8); }
+          if (pet === 'shadow') { fx.crystals(d.at, '#8a35ff', h * 1.6, 18, h * 0.85, 1.4); }
+          if (pet === 'pyro') for (let i = 0; i < 4; i++) fx.pillar(d.at, i % 2 ? '#ff4a08' : '#ffc046', h * (1.9 - i * 0.3), h * (0.25 + i * 0.13), 0.9, i * 0.06);
+          fx.puff(mid, color, 150, { speed: h * 2.8, size: h * 0.26, life: 1.1 }); fx.puff(mid, glow, 70, { speed: h * 1.6, up: h, size: h * 0.18, life: 1.3 });
+        });
+      }
+    }
+    return { impact, total: DUR[clip] };
+  }
+  private ray = new THREE.Raycaster(); private ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); private n = new THREE.Vector2(); private a = new THREE.Vector3(); private b = new THREE.Vector3();
+  private place(x: number, y: number, out: THREE.Vector3) { this.n.set((x / this.w) * 2 - 1, 1 - (y / this.hh) * 2); this.ray.setFromCamera(this.n, this.cam); return this.ray.ray.intersectPlane(this.ground, out); }
+  loop = (now: number) => {
+    if (!this.frozen) requestAnimationFrame(this.loop); this.step(Math.min(0.05, (now - this.last) / 1000 || 0.016)); this.last = now;
+  };
+  step(dt: number) {
+    const r = this.r!; this.time += dt; const { w, h } = view(); const pr = Math.min(devicePixelRatio || 1, this.hd ? 2 : 1);
+    if (w !== this.w || h !== this.hh || r.getPixelRatio() !== pr) { this.w = w; this.hh = h; r.setPixelRatio(pr); r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.fx.mat.uniforms.k.value = (h * pr) / (2 * Math.tan(THREE.MathUtils.degToRad(14))); }
+    if (!this.actors.size) { r.clear(); return; }
+    this.cam.position.set(0, 3.6, 11); this.cam.updateMatrixWorld();
+    for (const a of this.actors.values()) {
+      const q = view().local(a.spot.el.getBoundingClientRect()); if (!q.h || !this.place(q.x + q.w / 2, q.y + q.h * 0.96, this.a)) { a.root.visible = false; continue; } a.root.visible = true; a.at.copy(this.a);
+      const dist = this.b.copy(this.a).sub(this.cam.position).dot(this.cam.getWorldDirection(new THREE.Vector3())); a.h = (q.h * 0.9 * 2 * dist * Math.tan(THREE.MathUtils.degToRad(14))) / this.hh;
+    }
+    for (const [k, a] of this.actors) {
+      a.t += dt; if (a.t >= DUR[a.clip]) a.play('idle'); const p = poseAt(a.clip, a.t, this.time + (k === 'ai' ? 1.3 : 0)); a.rig.apply(p, dt); const c = a.rig.cur; a.root.position.copy(a.at);
+      const o = this.actors.get(k === 'me' ? 'ai' : 'me'); if (o && o !== a) a.root.position.lerp(o.at, c.dash * 0.74); else if (c.dash) a.root.position.x += c.dash * 0.3;
+      a.alpha = Math.min(1, a.alpha + dt * 5); a.root.scale.setScalar(a.h * (0.7 + 0.3 * a.alpha)); a.body.position.y = c.y; a.body.rotation.set(0, a.yaw, 0); a.body.rotateX(c.pitch);
+      a.flash = Math.max(0, a.flash - dt * 4.5); for (const m of a.mats) m.emissiveIntensity = 0.35 + a.flash * 2.2;
+      const sm = (a.shield.material as THREE.ShaderMaterial).uniforms.a; sm.value += ((a.shieldOn ? 1 : 0) - sm.value) * Math.min(1, dt * 9); a.shield.visible = sm.value > 0.02; a.shield.rotation.y += dt; a.ring.scale.setScalar(1 + 0.05 * Math.sin(this.time * 3));
+    }
+    this.fx.update(dt); const s = this.fx.shake; this.cam.position.x += (Math.random() - 0.5) * s; this.cam.position.y += (Math.random() - 0.5) * s; r.render(this.scene, this.cam);
+  }
+}
+export const stage = new Stage();
+if (import.meta.env.DEV || location.hash === '#uji') (window as unknown as { stage: Stage }).stage = stage;

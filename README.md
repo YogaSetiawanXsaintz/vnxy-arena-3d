@@ -1,0 +1,32 @@
+# VNXY Pet Arena 3D
+
+Game arena pet 3D: pilih karakter, jelajahi peta, upgrade, lalu bertarung giliran melawan AI.
+Dibuat dengan React, Three.js, dan Vite.
+
+## Menjalankan
+```
+npm install
+npm run dev      # coba di komputer
+npm run build    # hasil jadi di folder dist
+```
+Cloudflare Pages: build command `npm run build`, output directory `dist`, variabel `NODE_VERSION` = `22`.
+
+## Isi proyek
+| Lokasi | Isi |
+|---|---|
+| `src/data.ts` | Statistik, skill, harga, realm, hadiah. Ubah angka di sini |
+| `src/battle.ts` | Aturan battle dan AI |
+| `src/store.ts` | Koin, level, bintang, quest (tersimpan di perangkat) |
+| `src/three/` | Tampilan 3D, animasi, efek skill |
+| `src/screens/` | Layar menu dan arena |
+| `public/models/` | Karakter GLB (rig 27 tulang `mixamorig` dari VNXY 3D Studio) |
+| `public/bg/` | Gambar latar |
+
+## Menambah karakter
+1. Simpan GLB ber-rig yang sudah dikecilkan ke `public/models/<id>.glb` dan gambarnya ke `public/art/<id>.webp`.
+2. Tambahkan `<id>` di `PetId` dan `PETS` pada `src/data.ts`.
+
+## Rencana
+- [x] Tahap 1: semua menu, Adventure, battle melawan AI
+- [ ] Tahap 2: APK Android dengan kunci tetap dan update di dalam aplikasi
+- [ ] Tahap 3: main online lewat kode room
