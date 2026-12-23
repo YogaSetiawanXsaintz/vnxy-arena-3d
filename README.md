@@ -1,4 +1,4 @@
-# VNXY Pet Arena 3D
+# VNXY Arena 3D
 
 Game arena pet 3D: pilih karakter, jelajahi peta, upgrade, lalu bertarung giliran melawan AI.
 Dibuat dengan React, Three.js, dan Vite.
@@ -41,7 +41,7 @@ Cara menyiapkan GLB ada di `tools/karakter/README.md`.
 
 Folder `android/` membungkus hasil `npm run build` menjadi APK. APK dibuat oleh GitHub Actions (`.github/workflows/apk.yml`), tidak perlu Android Studio.
 
-- **APK TEST** ("Pet Arena TEST"): terbit otomatis setiap push ke `main` sebagai prerelease `uji-<versi>.<nomor>`. Terpasang berdampingan dengan versi resmi dan progresnya terpisah.
+- **APK TEST** ("VNXY Arena TEST"): terbit otomatis setiap push ke `main` sebagai prerelease `uji-<versi>.<nomor>`. Terpasang berdampingan dengan versi resmi dan progresnya terpisah.
 - **APK resmi**: terbit sebagai `v<versi>.<nomor>` bila isi `android/rilis.txt` sama dengan `version` di `package.json`. Perlu Secrets `SIGNING_KEYSTORE_BASE64` dan `SIGNING_PASSWORD`.
 - Update: game membaca `uji.json` / `resmi.json` di cabang `info` (ditulis otomatis oleh Actions) saat dibuka (atau lewat Pengaturan > Cek update), mengunduh, lalu membuka layar pasang Android. Progres tetap ada.
 - Jangan pernah mengubah `applicationId`, kunci tanda tangan, atau `HOST` di `MainActivity.java`: update jadi gagal atau progres hilang.

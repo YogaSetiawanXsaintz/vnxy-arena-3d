@@ -1,7 +1,7 @@
 name: Build APK
 run-name: "APK ${{ github.run_number }}: ${{ github.event.head_commit.message || 'manual' }}"
 
-# - Setiap push ke main: APK TEST ("Pet Arena TEST", bisa dipasang berdampingan) + prerelease "uji-<versi>.<nomor>"
+# - Setiap push ke main: APK TEST ("VNXY Arena TEST", bisa dipasang berdampingan) + prerelease "uji-<versi>.<nomor>"
 # - Bila isi android/rilis.txt sama dengan versi di package.json: APK resmi + Release "v<versi>.<nomor>"
 #   (butuh Secrets SIGNING_KEYSTORE_BASE64 dan SIGNING_PASSWORD)
 on:
@@ -62,7 +62,7 @@ jobs:
       run: |
         chmod +x gradlew
         env -u SIGNING_KEYSTORE_FILE ./gradlew --no-daemon assembleUjiRelease
-        cp app/build/outputs/apk/uji/release/app-uji-release.apk ../PetArena-TEST.apk
+        cp app/build/outputs/apk/uji/release/app-uji-release.apk ../VNXY-Arena-TEST.apk
 
     - name: Build APK resmi
       if: env.RESMI == '1'
@@ -71,12 +71,12 @@ jobs:
         SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
       run: |
         ./gradlew --no-daemon assembleResmiRelease
-        cp app/build/outputs/apk/resmi/release/app-resmi-release.apk ../PetArena.apk
+        cp app/build/outputs/apk/resmi/release/app-resmi-release.apk ../VNXY-Arena.apk
 
     - name: Periksa APK
       run: |
         T=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-        for f in PetArena*.apk; do
+        for f in VNXY-Arena*.apk; do
           echo "== $f"; "$T/apksigner" verify --print-certs "$f" | grep -E "DN|SHA-256"
           "$T/aapt2" dump badging "$f" | grep -E "^package|^application-label:|dkVersion"
           unzip -l "$f" | grep -E "www/(index.html|assets/|models/)" ; ls -l "$f"
@@ -84,11 +84,11 @@ jobs:
 
     - name: Terbitkan APK TEST
       if: github.ref == 'refs/heads/main'
-      run: gh release create "uji-$V.$VERSION_CODE" PetArena-TEST.apk --target "$GITHUB_SHA" --prerelease --title "TEST $V.$VERSION_CODE" --notes-file notes.txt
+      run: gh release create "uji-$V.$VERSION_CODE" VNXY-Arena-TEST.apk --target "$GITHUB_SHA" --prerelease --title "TEST $V.$VERSION_CODE" --notes-file notes.txt
 
     - name: Terbitkan rilis resmi
       if: env.RESMI == '1' && github.ref == 'refs/heads/main'
-      run: gh release create "v$V.$VERSION_CODE" PetArena.apk --target "$GITHUB_SHA" --latest --title "VNXY Pet Arena $V.$VERSION_CODE" --notes-file notes.txt
+      run: gh release create "v$V.$VERSION_CODE" VNXY-Arena.apk --target "$GITHUB_SHA" --latest --title "VNXY Arena $V.$VERSION_CODE" --notes-file notes.txt
 
     # Info versi terbaru untuk cek update di dalam game (cabang "info": uji.json dan resmi.json)
     - name: Perbarui info update
@@ -100,6 +100,6 @@ jobs:
         git clone -q --depth 1 -b info "$B" "$RUNNER_TEMP/info" 2>/dev/null || { git init -q -b info "$RUNNER_TEMP/info"; git -C "$RUNNER_TEMP/info" remote add origin "$B"; }
         tulis() { jq -n --argjson code "$VERSION_CODE" --arg name "$V.$VERSION_CODE" --rawfile notes notes.txt --argjson size "$(stat -c %s "$2")" \
           --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/$3/$2" '{code:$code,name:$name,size:$size,url:$url,notes:$notes}' > "$RUNNER_TEMP/info/$1.json"; }
-        tulis uji PetArena-TEST.apk "uji-$V.$VERSION_CODE"
-        if [ "$RESMI" = 1 ]; then tulis resmi PetArena.apk "v$V.$VERSION_CODE"; fi
+        tulis uji VNXY-Arena-TEST.apk "uji-$V.$VERSION_CODE"
+        if [ "$RESMI" = 1 ]; then tulis resmi VNXY-Arena.apk "v$V.$VERSION_CODE"; fi
         cd "$RUNNER_TEMP/info"; git add -A; git commit -qm "Info $V.$VERSION_CODE"; git push -q origin info

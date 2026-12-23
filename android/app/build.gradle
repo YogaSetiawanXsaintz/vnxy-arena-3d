@@ -23,8 +23,8 @@ android {
     }
     flavorDimensions "saluran"
     productFlavors {
-        resmi { dimension "saluran"; resValue "string", "app_name", "VNXY Pet Arena"; buildConfigField "boolean", "UJI", "false"; if (keyFile) signingConfig signingConfigs.resmi }
-        uji { dimension "saluran"; applicationIdSuffix ".test"; resValue "string", "app_name", "Pet Arena TEST"; buildConfigField "boolean", "UJI", "true"; signingConfig signingConfigs.uji }
+        resmi { dimension "saluran"; resValue "string", "app_name", "VNXY Arena"; buildConfigField "boolean", "UJI", "false"; if (keyFile) signingConfig signingConfigs.resmi }
+        uji { dimension "saluran"; applicationIdSuffix ".test"; resValue "string", "app_name", "VNXY Arena TEST"; buildConfigField "boolean", "UJI", "true"; signingConfig signingConfigs.uji }
     }
     buildTypes { release { minifyEnabled false } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }

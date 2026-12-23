@@ -55,7 +55,7 @@ public class Updater {
         dir.mkdirs();
         File[] old = dir.listFiles();
         if (old != null) for (File f : old) f.delete();
-        File part = new File(dir, "update.part"), apk = new File(dir, "PetArena.apk");
+        File part = new File(dir, "update.part"), apk = new File(dir, "VNXY-Arena.apk");
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(url).openConnection();
