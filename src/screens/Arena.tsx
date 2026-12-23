@@ -108,7 +108,7 @@ export function Arena({ match, go, again }: { match: Match; go: Go; again: (m: M
     <main className="screen arena"><Cover ar={AR}><PetSpot name="me" pet={me.pet} yaw={0.85} turnable={false} style={SPOT.me} /><PetSpot name="ai" pet={ai.pet} yaw={-0.85} turnable={false} style={SPOT.ai} /></Cover><div className="dim" style={{ opacity: dark ? 1 : 0, ['--c' as string]: dark || '#000' }} /></main>
     <div className="over">
       <Cover ar={AR}><div className="hudpos" style={{ left: '32%' }}>{hud(me)}</div><div className="hudpos" style={{ left: '69.800%' }}>{hud(ai)}</div>{pops.map((p) => <span key={p.id} className={`pop ${p.cls}`} style={{ left: p.side === 'me' ? '34.500%' : '69.500%' }}>{p.text}</span>)}</Cover>
-      <div className="alogo"><b>VNXY</b><i>PET ARENA</i></div>
+      <div className="alogo"><b>VNXY</b><i>ARENA</i></div>
       <div className="abar panel"><div><b>{match.mode === 'stage' ? `Stage ${match.stage}` : 'VS AI'}</b>{realm && <small style={{ color: realm.color }}>{realm.name}</small>}</div><span>Round {round}</span><strong className={turn === 'ai' ? 'foe' : ''}>{turn === 'ai' ? 'Giliran Lawan' : turn === 'me' ? <>Giliran Kamu{left > 0 && <em className={left <= 3 ? 'hurry' : ''}>{left}</em>}</> : 'Bersiap'}</strong></div>
       <Btn kind="red" className="pz" onClick={() => setPause(true)} label="Jeda"><Icon n="pause" s={3} />Pause</Btn>
       <SkillPad me={me} my={my} key={me.pet} onPick={(k) => !swapping.current && pick.current?.(k)} onInfo={setLog} onRegen={() => regen.current('me')} />
