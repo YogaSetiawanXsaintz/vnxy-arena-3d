@@ -1,7 +1,7 @@
 {
-  "code": 9,
-  "name": "0.8.0.9",
-  "size": 22865197,
-  "url": "https://github.com/YogaSetiawanXsaintz/vnxy-arena-3d/releases/download/uji-0.8.0.9/VNXY-Arena-TEST.apk",
-  "notes": "v0.8.0: musik, peti bintang, dan login 7 hari\n\n- Musik berbeda di menu, VS AI, dan tiap realm Adventure\n- Login 7 hari: hari ke-7 dapat hero Mythic acak\n- Peti Bintang: hadiah di 15, 30, dan 45 bintang tiap realm\n- Gerakan S2 baru untuk Pyro, Shadow, dan Robot\n\n"
+  "code": 10,
+  "name": "0.8.1.10",
+  "size": 23432118,
+  "url": "https://github.com/YogaSetiawanXsaintz/vnxy-arena-3d/releases/download/uji-0.8.1.10/VNXY-Arena-TEST.apk",
+  "notes": "v0.8.1: popup Pilih Mode\n\n- Tombol besar di Home sekarang MODE: pilih Adventure atau Main Solo vs AI\n\n"
 }
