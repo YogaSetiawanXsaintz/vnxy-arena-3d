@@ -1,7 +1,7 @@
 {
-  "code": 14,
-  "name": "0.10.0.14",
-  "size": 35007931,
-  "url": "https://github.com/YogaSetiawanXsaintz/vnxy-arena-3d/releases/download/uji-0.10.0.14/VNXY-Arena-TEST.apk",
-  "notes": "v0.10.0: halaman Profil dan layar Memuat Pertandingan\n\n- Halaman Profil: avatar, frame, banner, gelar, bio, karakter favorit, statistik\n- 35 achievement, 14 frame, dan 15 gelar\n- Layar Memuat Pertandingan baru, mengikuti hero yang bertanding\n- Ubah nama pindah dari Pengaturan ke Profil\n\n"
+  "code": 15,
+  "name": "0.10.1.15",
+  "size": 36040495,
+  "url": "https://github.com/YogaSetiawanXsaintz/vnxy-arena-3d/releases/download/uji-0.10.1.15/VNXY-Arena-TEST.apk",
+  "notes": "v0.10.1: tampilan lobby baru yang lebih lega\n\n- Profil dan logo menyatu di kiri atas, menu samping jadi ikon melayang\n- Quest, hadiah, login, dan latar bisa ditutup ke tepi kanan\n- Nama hero pindah ke bawah podium\n- Gambar latar lobby lebih tajam\n\n"
 }
