@@ -1,7 +1,7 @@
 {
-  "code": 15,
-  "name": "0.10.1.15",
-  "size": 36040495,
-  "url": "https://github.com/YogaSetiawanXsaintz/vnxy-arena-3d/releases/download/uji-0.10.1.15/VNXY-Arena-TEST.apk",
-  "notes": "v0.10.1: tampilan lobby baru yang lebih lega\n\n- Profil dan logo menyatu di kiri atas, menu samping jadi ikon melayang\n- Quest, hadiah, login, dan latar bisa ditutup ke tepi kanan\n- Nama hero pindah ke bawah podium\n- Gambar latar lobby lebih tajam\n\n"
+  "code": 16,
+  "name": "0.10.2.16",
+  "size": 36041479,
+  "url": "https://github.com/YogaSetiawanXsaintz/vnxy-arena-3d/releases/download/uji-0.10.2.16/VNXY-Arena-TEST.apk",
+  "notes": "v0.10.2: layar Memuat Pertandingan lebih ringan\n\n- Layar Memuat Pertandingan jauh lebih ringan, tampilannya tetap sama\n- Battle baru mulai setelah bar benar-benar 100%\n- Suara petir di layar memuat dihapus\n\n"
 }
