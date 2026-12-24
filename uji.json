@@ -1,7 +1,7 @@
 {
-  "code": 10,
-  "name": "0.8.1.10",
-  "size": 23432118,
-  "url": "https://github.com/YogaSetiawanXsaintz/vnxy-arena-3d/releases/download/uji-0.8.1.10/VNXY-Arena-TEST.apk",
-  "notes": "v0.8.1: popup Pilih Mode\n\n- Tombol besar di Home sekarang MODE: pilih Adventure atau Main Solo vs AI\n\n"
+  "code": 11,
+  "name": "0.9.0.11",
+  "size": 33402686,
+  "url": "https://github.com/YogaSetiawanXsaintz/vnxy-arena-3d/releases/download/uji-0.9.0.11/VNXY-Arena-TEST.apk",
+  "notes": "v0.9.0: 8 hero Legendary baru\n\n- 8 hero Legendary: Astrion, Sylvara, Frostbane, Thunderion, Pyrax, Nyxar, Aurelion, Pinkara\n- Tiap hero punya 4 skill, gerakan dan efek sendiri\n- Efek baru: Terpesona, curi energi, tembus perisai, eksekusi, pulihkan tim\n- Bos Emerald, Thunder dan Astral memakai hero aslinya\n\n"
 }
