@@ -2,6 +2,7 @@ package com.vnxy.petarena;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
@@ -35,6 +36,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        watchBars();
         start();
     }
 
@@ -50,7 +52,9 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setTextZoom(100); // ukuran huruf HP tidak merusak tata letak
+        if (updater != null) updater.cancel();
         updater = new Updater(this, web);
+        updater.front = true;
         web.addJavascriptInterface(updater, "VNXY");
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -96,6 +100,37 @@ public class MainActivity extends Activity {
                 | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     }
 
+    private final Runnable hideBars = () -> { if (!keyboardOpen()) fullscreen(); };
+
+    /** Keyboard memunculkan bar tombol HP dan Android tidak menyembunyikannya lagi. Pulihkan layar penuh setelah keyboard tertutup. */
+    @SuppressWarnings("deprecation")
+    private void watchBars() {
+        View d = getWindow().getDecorView();
+        d.setOnSystemUiVisibilityChangeListener(v -> { if ((v & View.SYSTEM_UI_FLAG_HIDE_NAVIGATION) == 0 || (v & View.SYSTEM_UI_FLAG_FULLSCREEN) == 0) hideSoon(); });
+        d.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            boolean open = keyboardOpen();
+            if (keyboard && !open) hideSoon();
+            keyboard = open;
+        });
+    }
+
+    private boolean keyboard;
+
+    private boolean keyboardOpen() {
+        View d = getWindow().getDecorView();
+        Rect r = new Rect();
+        d.getWindowVisibleDisplayFrame(r);
+        return d.getHeight() - r.bottom > d.getHeight() / 4;
+    }
+
+    /** Sekali segera dan sekali lagi setelah animasi keyboard selesai. */
+    void hideSoon() {
+        View d = getWindow().getDecorView();
+        d.removeCallbacks(hideBars);
+        d.postDelayed(hideBars, 150);
+        d.postDelayed(hideBars, 700);
+    }
+
     @Override
     public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
@@ -117,6 +152,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        updater.front = false;
         web.onPause();
     }
 

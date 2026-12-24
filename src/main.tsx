@@ -45,7 +45,12 @@ function App() {
     const f = () => { if (document.hidden && !document.querySelector('#game .modal')) document.querySelector<HTMLElement>('.pz')?.click(); };
     document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f);
   }, [inMatch, scr, go]);
-  useEffect(() => { findUpdate().then((u) => { if (u) setUpd(u); }, () => { /* tanpa internet: tidak apa-apa */ }); }, []);
+  // Cek update saat dibuka dan setiap kembali ke game (game bisa lama tersimpan di daftar aplikasi). "Nanti" = tidak ditawari lagi untuk versi itu sampai game dibuka ulang
+  const later = useRef(0);
+  useEffect(() => {
+    let last = 0; const f = () => { if (document.hidden || Date.now() - last < 60000) return; last = Date.now(); findUpdate().then((u) => { if (u && u.code > later.current) setUpd((c) => (c && c.code >= u.code ? c : u)); }, () => { last = 0; /* tanpa internet: coba lagi nanti */ }); };
+    f(); document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f);
+  }, []);
   const song = match?.realm ?? 'menu'; useEffect(() => music(song), [song]);
   const p = { go, toast, fight: (m: Match) => setMatch({ ...m }) }, realm = REALMS.find((x) => x.id === match?.realm), bg = match ? [realm?.bg ?? match.realm, 2096 / 1184, 0.5] as [string, number, number] : BG[scr], lobby = !match && (scr === 'home' || scr === 'profil');
   return <div id="game" className={v.rotated ? 'rot' : ''} style={{ width: v.w, height: v.h }}>
@@ -55,7 +60,7 @@ function App() {
     <canvas ref={cv} />
     {flat && <p className="nogl">HP atau browser ini tidak mendukung tampilan 3D (WebGL).</p>}
     {cfg && <Settings close={() => setCfg(false)} found={(u) => { setCfg(false); setUpd(u); }} />}
-    {upd && !match && <UpdateBox u={upd} close={() => setUpd(null)} />}
+    {upd && !match && <UpdateBox u={upd} close={() => { later.current = upd.code; setUpd(null); }} />}
     {msg && <div className="toast" key={msg.k}>{msg.t}</div>}
   </div>;
 }
