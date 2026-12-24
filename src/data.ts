@@ -338,3 +338,19 @@ export const chestReward = (id: RealmId, k: number) => { const n = REALMS.findIn
 export const LOGIN: { coin?: number; gem?: number; mythic?: true }[] = [{ coin: 2000 }, { gem: 30 }, { coin: 4000 }, { gem: 50 }, { coin: 6000 }, { gem: 80 }, { mythic: true }];
 export const LOGIN_FULL = 300;
 export const START = { coins: 3000, gems: 100 };
+
+/** Latar lobby (Home). ar = lebar/tinggi gambar, spot = tempat hero berdiri (% gambar: tengah, telapak kaki). Tanpa price = gratis. */
+export interface Lobby { name: string; desc: string; color: string; file: string; ar: number; spot: [number, number]; price?: { gem: number } }
+const LB = (id: string, name: string, desc: string, color: string, ar = 1920 / 865, spot: [number, number] = [46.4, 83.5]): Lobby => ({ name, desc, color, file: `lobby/${id}`, ar, spot, price: { gem: 200 } });
+export const LOBBIES = {
+  biasa: { name: 'Biasa', desc: 'Lobby awal VNXY Arena.', color: '#3d8bff', file: 'bg/home', ar: 2048 / 1152, spot: [46, 83] } as Lobby,
+  api: LB('api', 'Api', 'Pulau vulkanik dengan air terjun lava.', '#ff6a2b'),
+  es: LB('es', 'Es', 'Kastil kristal es di bawah aurora.', '#5fd0ff'),
+  petir: LB('petir', 'Petir', 'Kastil kristal di tengah badai petir ungu.', '#9a6bff'),
+  alam: LB('alam', 'Alam', 'Pulau hijau dengan pohon raksasa kuno.', '#3ecf6b'),
+  cahaya: LB('cahaya', 'Cahaya', 'Kastil putih emas dan kelopak sakura.', '#ffd76a'),
+  gelap: LB('gelap', 'Kegelapan', 'Kastil gelap di bawah bulan ungu.', '#7a3dff'),
+  pinkara: LB('pinkara', 'Pinkara', 'Dunia kristal pink milik Pinkara.', '#ff6fb5', 1920 / 819, [49.4, 83.5]),
+};
+export type LobbyId = keyof typeof LOBBIES;
+export const LOBBY_IDS = Object.keys(LOBBIES) as LobbyId[];

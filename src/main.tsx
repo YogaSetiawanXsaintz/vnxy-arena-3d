@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Adventure, BattleMenu, Collection, Home, Shop, Upgrade, type Match } from './screens/Menus';
 import { Arena } from './screens/Arena';
-import { REALMS } from './data';
+import { LOBBIES, REALMS } from './data';
 import { get, resetSave, rollDay, set, testClearRealm, testNextDay, UNLIMITED, useSave } from './store';
 import { stage } from './three/stage';
 import { Btn, Cover, Modal } from './ui';
@@ -33,7 +33,7 @@ function Settings({ close, found }: { close: () => void; found: (u: Update) => v
 }
 
 function App() {
-  const v = useView(), [scr, setScr] = useState('home'), [match, setMatch] = useState<Match | null>(null), [cfg, setCfg] = useState(false), [msg, setMsg] = useState<{ t: string; k: number } | null>(null), cv = useRef<HTMLCanvasElement>(null), tm = useRef(0), [flat, setFlat] = useState(false), [upd, setUpd] = useState<Update | null>(null);
+  const lob = LOBBIES[useSave().lobby], v = useView(), [scr, setScr] = useState('home'), [match, setMatch] = useState<Match | null>(null), [cfg, setCfg] = useState(false), [msg, setMsg] = useState<{ t: string; k: number } | null>(null), cv = useRef<HTMLCanvasElement>(null), tm = useRef(0), [flat, setFlat] = useState(false), [upd, setUpd] = useState<Update | null>(null);
   useEffect(() => { stage.hd = get().hd; stage.attach(cv.current!); setFlat(stage.failed); const f = () => rollDay(); addEventListener('focus', f); return () => removeEventListener('focus', f); }, []);
   const go = useCallback((s: string) => { setMatch(null); setScr(s); }, []), toast = useCallback((t: string) => { clearTimeout(tm.current); setMsg({ t, k: Date.now() }); tm.current = window.setTimeout(() => setMsg(null), 2200); }, []);
   // Tombol kembali Android: tutup jendela teratas, jeda battle, atau pulang ke Home. false = boleh keluar aplikasi
@@ -45,10 +45,10 @@ function App() {
   }, [inMatch, scr, go]);
   useEffect(() => { findUpdate().then((u) => { if (u) setUpd(u); }, () => { /* tanpa internet: tidak apa-apa */ }); }, []);
   const song = match?.realm ?? 'menu'; useEffect(() => music(song), [song]);
-  const p = { go, toast, fight: (m: Match) => setMatch({ ...m }) }, realm = REALMS.find((x) => x.id === match?.realm), bg = match ? [realm?.bg ?? match.realm, 2096 / 1184, 0.5] as [string, number, number] : BG[scr];
+  const p = { go, toast, fight: (m: Match) => setMatch({ ...m }) }, realm = REALMS.find((x) => x.id === match?.realm), bg = match ? [realm?.bg ?? match.realm, 2096 / 1184, 0.5] as [string, number, number] : BG[scr], lobby = !match && scr === 'home';
   return <div id="game" className={v.rotated ? 'rot' : ''} style={{ width: v.w, height: v.h }}>
-    <div className={`bg ${match ? '' : 'bg-' + scr}`}>{realm?.floor ? <div className="cover" style={arenaCover(16 / 9, realm.floor)}><img key={realm.bg} src={`${import.meta.env.BASE_URL}bg/${realm.bg}.webp`} alt="" /></div> : bg && <Cover ar={bg[1]} fy={bg[2]}><img key={bg[0]} src={`${import.meta.env.BASE_URL}bg/${bg[0]}.webp`} alt="" /></Cover>}</div>
-    {match ? null : scr === 'home' ? <Home {...p} settings={() => setCfg(true)} /> : scr === 'adventure' ? <Adventure {...p} /> : scr === 'collection' ? <Collection {...p} /> : scr === 'shop' ? <Shop {...p} /> : scr === 'upgrade' ? <Upgrade {...p} /> : <BattleMenu {...p} />}
+    <div className={`bg ${match ? '' : 'bg-' + scr}`}>{realm?.floor ? <div className="cover" style={arenaCover(16 / 9, realm.floor)}><img key={realm.bg} src={`${import.meta.env.BASE_URL}bg/${realm.bg}.webp`} alt="" /></div> : lobby ? <Cover ar={lob.ar} fy={0.75}><img key={lob.file} src={`${import.meta.env.BASE_URL}${lob.file}.webp`} alt="" /></Cover> : bg && <Cover ar={bg[1]} fy={bg[2]}><img key={bg[0]} src={`${import.meta.env.BASE_URL}bg/${bg[0]}.webp`} alt="" /></Cover>}</div>
+    {match ? null : scr === 'home' ? <Home {...p} settings={() => setCfg(true)} /> : scr === 'adventure' ? <Adventure {...p} /> : scr === 'collection' ? <Collection {...p} /> : scr === 'shop' || scr === 'latar' ? <Shop key={scr} {...p} start={scr === 'latar' ? 'BG' : 'ALL'} /> : scr === 'upgrade' ? <Upgrade {...p} /> : <BattleMenu {...p} />}
     {match && <Arena key={JSON.stringify(match) + (match as Match & { k?: number }).k} match={match} go={go} again={(m) => setMatch({ ...m, k: Date.now() } as Match)} />}
     <canvas ref={cv} />
     {flat && <p className="nogl">HP atau browser ini tidak mendukung tampilan 3D (WebGL).</p>}

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { CHESTS, chestReward, LOGIN, LOGIN_FULL, PETS, PET_IDS, prevRealm, QUESTS, STAGES, TEAM_SIZE, START, trainerExpMax, upgradeCost, MAX_LEVEL, DAILY_GIFT, REALMS, type PetId, type QuestId, type RealmId } from './data';
+import { LOBBIES, type LobbyId, CHESTS, chestReward, LOGIN, LOGIN_FULL, PETS, PET_IDS, prevRealm, QUESTS, STAGES, TEAM_SIZE, START, trainerExpMax, upgradeCost, MAX_LEVEL, DAILY_GIFT, REALMS, type PetId, type QuestId, type RealmId } from './data';
 
 /** Mode uji (npm run build:uji): koin & diamond tidak berkurang. Versi rilis selalu mati. */
 export const UNLIMITED = import.meta.env.VITE_UNLIMITED === '1';
@@ -10,16 +10,17 @@ export interface Save {
   day: string; quest: Record<QuestId, 0 | 1 | 2>; gift: boolean; // 0 belum, 1 selesai, 2 sudah diambil
   sound: boolean; music: boolean; hd: boolean;
   chest: Partial<Record<RealmId, number[]>>; // peti bintang (urutan di CHESTS) yang sudah diambil
+  lobby: LobbyId; lobbies: LobbyId[]; // latar Home yang dipakai dan yang sudah dibeli
   login: { n: number; last: number }; // n = hadiah login yang sudah diambil di putaran ini, last = tanggal ambil terakhir (YYYYMMDD)
 }
 const KEY = 'vnxy-arena-3d';
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const fresh = (): Save => ({
   name: UNLIMITED ? 'YOGA' : 'TRAINER', level: 1, exp: 0, coins: START.coins, gems: START.gems, pet: 'pyro', team: ['pyro', 'frosty'], owned: { pyro: 1, frosty: 1 },
-  stars: Object.fromEntries(REALMS.map((r) => [r.id, []])) as unknown as Save['stars'], open: [], day: today(), quest: { win: 0, upgrade: 0, explore: 0 }, gift: false, sound: true, music: true, hd: true, chest: {}, login: { n: 0, last: 0 },
+  stars: Object.fromEntries(REALMS.map((r) => [r.id, []])) as unknown as Save['stars'], open: [], day: today(), quest: { win: 0, upgrade: 0, explore: 0 }, gift: false, sound: true, music: true, hd: true, chest: {}, lobby: 'biasa', lobbies: [], login: { n: 0, last: 0 },
 });
 const load = (): Save => {
-  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { const o = { ...fresh(), ...s, stars: { ...fresh().stars, ...s.stars } } as Save; o.owned = { ...s.owned }; if (!s.open) o.open = (['volcano', 'frozen'] as RealmId[]).filter((r) => starTotal(o, prevRealm(r)!.id) >= 20 || starTotal(o, r) > 0); if (!s.team) o.team = [o.pet, ...PET_IDS.filter((x) => x !== o.pet && o.owned[x]).sort((a, b) => o.owned[b]! - o.owned[a]!)].slice(0, TEAM_SIZE); o.team = o.team.filter((x) => o.owned[x]); if (!o.team.length) o.team = [o.pet]; o.pet = o.team[0]; return o; } } catch { /* penyimpanan tidak tersedia */ }
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { const o = { ...fresh(), ...s, stars: { ...fresh().stars, ...s.stars } } as Save; o.owned = { ...s.owned }; if (!s.open) o.open = (['volcano', 'frozen'] as RealmId[]).filter((r) => starTotal(o, prevRealm(r)!.id) >= 20 || starTotal(o, r) > 0); if (!s.team) o.team = [o.pet, ...PET_IDS.filter((x) => x !== o.pet && o.owned[x]).sort((a, b) => o.owned[b]! - o.owned[a]!)].slice(0, TEAM_SIZE); o.team = o.team.filter((x) => o.owned[x]); if (!o.team.length) o.team = [o.pet]; o.pet = o.team[0]; if (!LOBBIES[o.lobby]) o.lobby = 'biasa'; return o; } } catch { /* penyimpanan tidak tersedia */ }
   return fresh();
 };
 export const starTotal = (s: Save, r: RealmId) => s.stars[r].reduce((a, b) => a + (b || 0), 0);
@@ -69,6 +70,13 @@ export function buy(id: PetId): 'ok' | 'coin' | 'gem' {
   if (!UNLIMITED && state.gems < gem) return 'gem';
   set({ coins: state.coins - (UNLIMITED ? 0 : coin), gems: state.gems - (UNLIMITED ? 0 : gem), owned: { ...state.owned, [id]: 1 }, team: state.team.length < TEAM_SIZE ? [...state.team, id] : state.team });
   return 'ok';
+}
+export const lobbyOwned = (s: Save, id: LobbyId) => !LOBBIES[id].price || s.lobbies.includes(id);
+/** Beli latar lobby; langsung dipakai. */
+export function buyLobby(id: LobbyId) {
+  const gem = LOBBIES[id].price?.gem ?? 0; if (lobbyOwned(state, id)) { set({ lobby: id }); return true; }
+  if (!UNLIMITED && state.gems < gem) return false;
+  set({ gems: state.gems - (UNLIMITED ? 0 : gem), lobbies: [...state.lobbies, id], lobby: id }); return true;
 }
 /** Tim tidak boleh kosong; urutan pertama = ketua (tampil di Home, maju duluan). */
 export const setTeam = (team: PetId[]) => { if (team.length) set({ team: team.slice(0, TEAM_SIZE), pet: team[0] }); };
