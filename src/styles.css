@@ -125,3 +125,4 @@ aside .big{width:100%;font-weight:800;min-height:12.500rem;font-size:6rem}
 .adv3{--shade:linear-gradient(0deg,#040a2cfa 0,#040a2ce0 20%,#040a2c00 46%);grid-row:1/-1;align-items:flex-end;padding:0 1.800rem 1.800rem;gap:1.500rem;box-shadow:0 0 2.600rem #ffb52ea0}.adv3 .mtx{width:25rem;min-height:9.600rem;align-content:center}.adv3>.btn{bottom:2.300rem;min-height:8rem;font-size:3.600rem;padding:0 3rem}
 .ribbon{position:absolute;left:-10.500rem;top:6.300rem;width:42rem;padding:.8rem 0;transform:rotate(-35deg);text-align:center;font-weight:800;font-size:2.500rem;line-height:1.1;background:linear-gradient(180deg,#ffa52e,#cf5d05);border-block:.2rem solid #ffe08a;box-shadow:0 .4rem 1rem #0008;text-shadow:0 .15rem .3rem #0008}
 .mcard .mtx small{max-width:24rem}.adv3 .mtx{width:auto;flex:1;margin-right:19.500rem}.gbg{--shade:linear-gradient(90deg,#040a2ceb 0,#040a2ca8 36%,#040a2c00 54%)}
+.pop.charm{color:#ff9ad0;font-size:4.400rem;margin-top:6.500rem}

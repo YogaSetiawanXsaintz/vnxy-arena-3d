@@ -1,15 +1,17 @@
 // Semua angka & nama yang mudah diubah ada di file ini.
 export type PetId = 'frosty' | 'pyro' | 'zappy' | 'shadow' | 'magma' | 'robot'
-  | 'aquaris' | 'terron' | 'solaris' | 'ignara' | 'voidra' | 'frostyx' | 'voltrix' | 'celestor';
+  | 'aquaris' | 'terron' | 'solaris' | 'ignara' | 'voidra' | 'frostyx' | 'voltrix' | 'celestor'
+  | 'sylvara' | 'thunderion' | 'astrion' | 'frostbane' | 'pyrax' | 'nyxar' | 'aurelion' | 'pinkara';
 export type Rarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY' | 'MYTHIC';
 export type SkillKey = 's1' | 's2' | 's3' | 'ulti';
 export type RealmId = 'sakura' | 'volcano' | 'frozen' | 'emerald' | 'thunder' | 'astral';
-export type Effect = 'burn' | 'slow' | 'stun' | 'freeze' | 'root';
+export type Effect = 'burn' | 'slow' | 'stun' | 'freeze' | 'root' | 'charm';
 
 /** Efek perisai S3: block = bagian damage yang ditahan, reflect = dipantulkan, counter = efek ke penyerang (chance = peluang), energy = isi energi, heal = pulih HP. */
 export interface Guard { block: number; reflect?: number; counter?: Effect; chance?: number; energy?: number; heal?: number }
-/** cd = cooldown dalam detik (Ulti memakai energi 100%), drain = bagian damage yang jadi HP. */
-export interface Skill { name: string; icon: string; mult: number; cd: number; guard?: Guard; drain?: number; effect?: Effect; chance?: number; desc: string }
+/** cd = cooldown dalam detik (Ulti memakai energi 100%), drain = bagian damage yang jadi HP, team = bagian HP seluruh tim yang pulih,
+ *  sap = energi musuh yang dicuri, charge = energi tambahan, pierce = bagian perisai yang ditembus, execute = bonus damage bila HP musuh < 35%. */
+export interface Skill { name: string; icon: string; mult: number; cd: number; guard?: Guard; drain?: number; team?: number; sap?: number; charge?: number; pierce?: number; execute?: number; effect?: Effect; chance?: number; desc: string }
 export type El = 'air' | 'api' | 'es' | 'alam' | 'petir' | 'cahaya' | 'gelap';
 export type Role = 'tank' | 'fighter' | 'mage' | 'assassin' | 'support';
 /** Lingkaran elemen: Air > Api > Es > Alam > Petir > Air. Cahaya dan Gelap saling unggul. */
@@ -181,13 +183,94 @@ export const PETS: Record<PetId, Pet> = {
       ulti: { name: "Heaven's Gate", icon: 'gate', mult: 2.3, cd: 0, effect: 'stun', chance: 0.35, desc: 'Gerbang langit terbuka, cahaya menghukum musuh. Butuh energi 100%.' },
     },
   },
+  sylvara: {
+    id: 'sylvara', name: 'Sylvara', rarity: 'LEGENDARY', el: 'alam', role: 'support', element: 'Hutan Emerald', color: '#2fbf5a', glow: '#d6ff9a',
+    hp: 150, atk: 25, spd: 21, price: { gem: 180 },
+    skills: {
+      s1: { name: "Leaf Arrow", icon: 'leaf', mult: 0.62, cd: 3, drain: 0.25, desc: 'Memanah daun emerald. Menyerap 25% damage menjadi HP.' },
+      s2: { name: "Emerald Bloom", icon: 'vine', mult: 0.95, cd: 13, team: 0.07, desc: 'Bunga raksasa mekar di bawah musuh. Seluruh tim pulih 7% HP.' },
+      s3: { name: "Forest Embrace", icon: 'shield', mult: 0, cd: 15, guard: { block: 0.5, heal: 0.15 }, desc: 'Pelukan hutan menahan 50% damage berikutnya dan memulihkan 15% HP.' },
+      ulti: { name: "World Tree", icon: 'mount', mult: 2.05, cd: 0, effect: 'root', chance: 0.4, team: 0.12, desc: 'Pohon dunia tumbuh. Peluang 40% musuh terikat, seluruh tim pulih 12% HP. Butuh energi 100%.' },
+    },
+  },
+  thunderion: {
+    id: 'thunderion', name: 'Thunderion', rarity: 'LEGENDARY', el: 'petir', role: 'fighter', element: 'Raja Petir', color: '#ffc21a', glow: '#7ff2ff',
+    hp: 146, atk: 27, spd: 24, price: { gem: 200 },
+    skills: {
+      s1: { name: "Twin Volt Fist", icon: 'fist', mult: 0.68, cd: 3, charge: 8, desc: 'Dua pukulan petir beruntun. Mengisi 8% energi tambahan.' },
+      s2: { name: "Lightning Leap", icon: 'dash', mult: 1.1, cd: 13, effect: 'stun', chance: 0.4, desc: 'Melompat ke langit lalu jatuh seperti kilat. Peluang 40% musuh pingsan.' },
+      s3: { name: "Storm Crown", icon: 'shield', mult: 0, cd: 15, guard: { block: 0.5, reflect: 0.25, energy: 15 }, desc: 'Mahkota badai menahan 50% damage berikutnya, memantulkan 25%, dan mengisi 15% energi.' },
+      ulti: { name: "King of Thunder", icon: 'storm', mult: 2.3, cd: 0, effect: 'stun', chance: 0.35, execute: 0.2, desc: 'Tombak petir raksasa dari langit. Damage +20% bila HP musuh di bawah 35%. Butuh energi 100%.' },
+    },
+  },
+  astrion: {
+    id: 'astrion', name: 'Astrion', rarity: 'LEGENDARY', el: 'gelap', role: 'mage', element: 'Astral', color: '#4a5cff', glow: '#9fe8ff',
+    hp: 138, atk: 25, spd: 23, price: { gem: 200 },
+    skills: {
+      s1: { name: "Star Shards", icon: 'star', mult: 0.64, cd: 3, sap: 5, desc: 'Tiga pecahan bintang mengejar musuh dan mencuri 5% energinya.' },
+      s2: { name: "Constellation", icon: 'orbit', mult: 1.05, cd: 13, effect: 'slow', chance: 0.7, sap: 10, desc: 'Rasi bintang mengunci musuh. Peluang 70% melemahkan dan mencuri 10% energi.' },
+      s3: { name: "Astral Veil", icon: 'shield', mult: 0, cd: 15, guard: { block: 0.5, energy: 15 }, desc: 'Selubung bintang menahan 50% damage berikutnya dan mengisi 15% energi.' },
+      ulti: { name: "Galaxy Collapse", icon: 'nova', mult: 2.2, cd: 0, sap: 20, desc: 'Galaksi runtuh menimpa musuh dan mencuri 20% energinya. Butuh energi 100%.' },
+    },
+  },
+  frostbane: {
+    id: 'frostbane', name: 'Frostbane', rarity: 'LEGENDARY', el: 'es', role: 'tank', element: 'Raja Es', color: '#58b4ff', glow: '#e6f7ff',
+    hp: 168, atk: 25, spd: 16, price: { gem: 190 },
+    skills: {
+      s1: { name: "Crystal Lance", icon: 'spear', mult: 0.66, cd: 3, pierce: 0.6, desc: 'Tombak kristal menembus 60% perisai musuh.' },
+      s2: { name: "Avalanche", icon: 'blizzard', mult: 1, cd: 13, effect: 'freeze', chance: 0.4, desc: 'Longsoran es menghantam musuh. Peluang 40% membekukan.' },
+      s3: { name: "Frozen Bulwark", icon: 'shield', mult: 0, cd: 16, guard: { block: 0.7, counter: 'freeze', chance: 0.35 }, desc: 'Benteng es menahan 70% damage berikutnya. Penyerang 35% membeku.' },
+      ulti: { name: "Crown of Permafrost", icon: 'crown', mult: 2.1, cd: 0, effect: 'freeze', chance: 0.6, desc: 'Mahkota es raksasa mengurung musuh. Peluang 60% membekukan. Butuh energi 100%.' },
+    },
+  },
+  pyrax: {
+    id: 'pyrax', name: 'Pyrax', rarity: 'LEGENDARY', el: 'api', role: 'assassin', element: 'Phoenix', color: '#ff3d1f', glow: '#ffd34a',
+    hp: 134, atk: 27, spd: 28, price: { gem: 190 },
+    skills: {
+      s1: { name: "Flame Dash", icon: 'dash', mult: 0.64, cd: 3, effect: 'burn', chance: 0.4, desc: 'Menembus musuh dengan tebasan api. Peluang 40% membakar.' },
+      s2: { name: "Phoenix Rise", icon: 'flame', mult: 1.1, cd: 12, effect: 'burn', chance: 1, desc: 'Tendangan berputar dengan sayap phoenix. Membakar musuh.' },
+      s3: { name: "Ember Cloak", icon: 'shield', mult: 0, cd: 15, guard: { block: 0.4, counter: 'burn', heal: 0.1 }, desc: 'Jubah bara menahan 40% damage berikutnya, pulih 10% HP, penyerang terbakar.' },
+      ulti: { name: "Rebirth Inferno", icon: 'meteor', mult: 2.25, cd: 0, effect: 'burn', chance: 1, drain: 0.25, desc: 'Menjadi phoenix dan menukik. Menyerap 25% damage menjadi HP. Butuh energi 100%.' },
+    },
+  },
+  nyxar: {
+    id: 'nyxar', name: 'Nyxar', rarity: 'LEGENDARY', el: 'gelap', role: 'assassin', element: 'Malam', color: '#6a2cff', glow: '#c79bff',
+    hp: 138, atk: 29, spd: 29, price: { gem: 200 },
+    skills: {
+      s1: { name: "Night Fang", icon: 'claw', mult: 0.62, cd: 3, execute: 0.3, desc: 'Muncul di belakang musuh. Damage +30% bila HP musuh di bawah 35%.' },
+      s2: { name: "Shadow Chains", icon: 'cage', mult: 1, cd: 13, effect: 'root', chance: 0.45, desc: 'Rantai bayangan menarik musuh. Peluang 45% terikat.' },
+      s3: { name: "Umbral Cloak", icon: 'shield', mult: 0, cd: 15, guard: { block: 0.6, counter: 'slow' }, desc: 'Jubah malam menahan 60% damage berikutnya. Penyerang jadi lemah.' },
+      ulti: { name: "Total Eclipse", icon: 'moon', mult: 2.15, cd: 0, execute: 0.4, desc: 'Gerhana total dan seribu tebasan. Damage +40% bila HP musuh di bawah 35%. Butuh energi 100%.' },
+    },
+  },
+  aurelion: {
+    id: 'aurelion', name: 'Aurelion', rarity: 'LEGENDARY', el: 'cahaya', role: 'fighter', element: 'Raja Emas', color: '#f0b429', glow: '#fff3c4',
+    hp: 152, atk: 27, spd: 20, price: { gem: 200 },
+    skills: {
+      s1: { name: "Golden Cleave", icon: 'sword', mult: 0.68, cd: 3, pierce: 0.4, desc: 'Pedang emas raksasa menebas dan menembus 40% perisai.' },
+      s2: { name: "Royal Decree", icon: 'gate', mult: 1.05, cd: 13, effect: 'slow', chance: 1, desc: 'Gelombang titah raja menekan musuh dan membuatnya lemah.' },
+      s3: { name: "King Aegis", icon: 'shield', mult: 0, cd: 15, guard: { block: 0.6, reflect: 0.35 }, desc: 'Perisai raja menahan 60% damage berikutnya dan memantulkan 35%.' },
+      ulti: { name: "Coronation", icon: 'crown', mult: 2.3, cd: 0, effect: 'stun', chance: 0.35, pierce: 0.5, desc: 'Mahkota emas jatuh dari langit, menembus 50% perisai. Peluang 35% musuh pingsan. Butuh energi 100%.' },
+    },
+  },
+  pinkara: {
+    id: 'pinkara', name: 'Pinkara', rarity: 'LEGENDARY', el: 'alam', role: 'support', element: 'Kristal Mawar', color: '#ff5fb0', glow: '#ffd9ee',
+    hp: 142, atk: 25, spd: 22, price: { gem: 180 },
+    skills: {
+      s1: { name: "Heart Shot", icon: 'heart', mult: 0.64, cd: 3, effect: 'slow', chance: 0.4, desc: 'Menembakkan hati kristal. Peluang 40% melemahkan musuh.' },
+      s2: { name: "Rose Waltz", icon: 'swirl', mult: 0.95, cd: 13, effect: 'charm', chance: 0.35, desc: 'Tarian kelopak mawar. Peluang 35% musuh terpesona dan kehilangan giliran.' },
+      s3: { name: "Crystal Heart", icon: 'shield', mult: 0, cd: 15, guard: { block: 0.5, heal: 0.1, counter: 'charm', chance: 0.25 }, desc: 'Hati kristal menahan 50% damage berikutnya, pulih 10% HP. Penyerang 25% terpesona.' },
+      ulti: { name: "Grand Finale", icon: 'star', mult: 2.05, cd: 0, effect: 'charm', chance: 0.4, team: 0.08, desc: 'Hati raksasa meledak jadi hujan mawar. Peluang 40% terpesona, seluruh tim pulih 8% HP. Butuh energi 100%.' },
+    },
+  },
 };
 /** Urutan tampil di Collection & Shop (dari rarity terendah). */
-export const PET_IDS: PetId[] = ['frosty', 'pyro', 'zappy', 'shadow', 'magma', 'robot',
+export const PET_IDS: PetId[] = ['frosty', 'pyro', 'zappy', 'shadow', 'magma',
+  'sylvara', 'pinkara', 'frostbane', 'pyrax', 'thunderion', 'astrion', 'nyxar', 'aurelion', 'robot',
   'aquaris', 'terron', 'solaris', 'ignara', 'voidra', 'frostyx', 'voltrix', 'celestor'];
 export const SKILL_KEYS: SkillKey[] = ['s1', 's2', 's3', 'ulti'];
 export const RARITIES: Rarity[] = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC'];
-export const EFFECT_NAME: Record<Effect, string> = { burn: 'Terbakar', slow: 'Lemah', stun: 'Pingsan', freeze: 'Beku', root: 'Terikat' };
+export const EFFECT_NAME: Record<Effect, string> = { burn: 'Terbakar', slow: 'Lemah', stun: 'Pingsan', freeze: 'Beku', root: 'Terikat', charm: 'Terpesona' };
 
 export const MAX_LEVEL = 40;
 export const statsAt = (id: PetId, lv: number) => {
@@ -203,16 +286,16 @@ export const trainerExpMax = (lv: number) => 100 + 50 * (lv - 1);
  *  floor = tinggi garis berdiri hero di gambar latar (0 atas, 1 bawah), dipakai supaya kaki pas di lantai arena. */
 export interface Realm {
   id: RealmId; name: string; color: string; pos: [number, number]; bg: string; floor?: number; from: number; grow: number; up: [number, number, number];
-  guards: PetId[]; bosses: PetId[]; /** Nama bos Stage 15; model memakai bosses[2] sampai karakternya ada. */ bossName?: string;
+  guards: PetId[]; bosses: PetId[]; /** Nama tampil bos Stage 15 (heronya bosses[2]). */ bossName?: string;
   coin?: [number, number]; gem?: [number, number]; power?: number;
 }
 export const REALMS: Realm[] = [
   { id: 'sakura', name: 'Sakura Realm', color: '#ff5fc1', pos: [8.8, 56], bg: 'sakura', from: 1, grow: 0.6, up: [1, 1, 1], guards: ['frosty', 'zappy', 'shadow', 'pyro'], bosses: ['zappy', 'robot', 'shadow'] },
   { id: 'volcano', name: 'Volcano Land', color: '#ff8a3a', pos: [27, 50], bg: 'volcano', from: 8, grow: 0.6, up: [1, 1, 1], guards: ['pyro', 'magma', 'robot', 'zappy'], bosses: ['robot', 'terron', 'ignara'] },
   { id: 'frozen', name: 'Frozen Realm', color: '#4bb8ff', pos: [43.8, 55], bg: 'frozen', from: 16, grow: 0.6, up: [1, 1, 1], guards: ['frosty', 'aquaris', 'voidra', 'solaris'], bosses: ['voltrix', 'frostyx', 'celestor'] },
-  { id: 'emerald', name: 'Emerald Grove', color: '#22c55e', pos: [60, 55], bg: 'emerald', floor: 0.74, from: 18, grow: 1, up: [0, 0, 2], guards: ['aquaris', 'terron', 'frosty', 'solaris'], bosses: ['aquaris', 'solaris', 'terron'], bossName: 'SYLVARA', coin: [2200, 70], gem: [14, 0.5], power: 0.95 },
-  { id: 'thunder', name: 'Thunder Peaks', color: '#f2b01e', pos: [75.8, 53], bg: 'thunder', floor: 0.765, from: 26, grow: 1, up: [0, 0, 2], guards: ['zappy', 'magma', 'voltrix', 'robot'], bosses: ['magma', 'robot', 'voltrix'], bossName: 'THUNDERION', coin: [2800, 80], gem: [18, 0.5], power: 0.88 },
-  { id: 'astral', name: 'Astral Realm', color: '#a259ff', pos: [91.2, 54], bg: 'astral', floor: 0.74, from: 35, grow: 1, up: [0, 0, 2], guards: ['voidra', 'shadow', 'celestor', 'robot'], bosses: ['shadow', 'voidra', 'celestor'], bossName: 'ASTRION', coin: [3500, 80], gem: [23, 0.55], power: 0.86 },
+  { id: 'emerald', name: 'Emerald Grove', color: '#22c55e', pos: [60, 55], bg: 'emerald', floor: 0.74, from: 18, grow: 1, up: [0, 0, 2], guards: ['aquaris', 'terron', 'frosty', 'solaris'], bosses: ['aquaris', 'pinkara', 'sylvara'], bossName: 'SYLVARA', coin: [2200, 70], gem: [14, 0.5], power: 0.95 },
+  { id: 'thunder', name: 'Thunder Peaks', color: '#f2b01e', pos: [75.8, 53], bg: 'thunder', floor: 0.765, from: 26, grow: 1, up: [0, 0, 2], guards: ['zappy', 'magma', 'voltrix', 'robot'], bosses: ['magma', 'pyrax', 'thunderion'], bossName: 'THUNDERION', coin: [2800, 80], gem: [18, 0.5], power: 0.88 },
+  { id: 'astral', name: 'Astral Realm', color: '#a259ff', pos: [91.2, 54], bg: 'astral', floor: 0.74, from: 35, grow: 1, up: [0, 0, 2], guards: ['voidra', 'shadow', 'celestor', 'robot'], bosses: ['nyxar', 'aurelion', 'astrion'], bossName: 'ASTRION', coin: [3500, 80], gem: [23, 0.55], power: 0.86 },
 ];
 export const prevRealm = (id: RealmId): Realm | undefined => REALMS[REALMS.findIndex((x) => x.id === id) - 1];
 /** Bintang 3: menang paling lama sekian giliranmu untuk tiap lawan (3 lawan = 15 giliran). */

@@ -13,3 +13,11 @@ yang menghitung ulang bobot tulang lengan dan kepala supaya kulit tidak melar sa
 `recolor.mjs` mengganti warna samping hasil proyeksi yang belang dengan warna halus dari sisi depan dan belakang (COLOR_0).
 
 Pengaturan tambahan per karakter: `cut` = potong lengan yang menyatu dengan badan (9 = mati, 0.12 bila ada selaput), `hang` = rambut di bawah leher ikut kepala, `rc.vy`/`rc.it` = arah & kehalusan warna samping, `rc.snap` = kunci ke palet warna asli.
+
+## warnai.py (GLB tanpa rig + gambar depan/belakang)
+
+`python3 warnai.py <folder glb> <folder png> <folder hasil> [id ...]`
+
+Memproyeksikan warna gambar depan/belakang ke model, mengisi sisi samping, dagu dan lipatan
+dari warna terdekat, lalu memasang rig 27 tulang. Setelah itu jalankan `reweight.mjs`
+(bobot pinggang/lengan) dan `kecilkan.mjs` (kompres untuk game).

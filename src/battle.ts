@@ -38,22 +38,25 @@ export function resolve(a: Fighter, d: Fighter, k: SkillKey, rnd = Math.random):
   if (D.role === 'tank') n *= 0.9;
   if (crit) n *= 1.5;
   if (a.slow > 0) n *= 0.7;
+  if (s.execute && d.hp < d.maxHp * 0.35) n *= 1 + s.execute;
   let reflect = 0, counter: Effect | undefined;
   if (blocked) {
     const g = PETS[d.pet].skills.s3.guard!;
-    reflect = Math.round(n * (g.reflect ?? 0)); if (g.counter && rnd() < (g.chance ?? 1)) counter = g.counter; n *= 1 - g.block; d.shield = false;
+    reflect = Math.round(n * (g.reflect ?? 0)); if (g.counter && rnd() < (g.chance ?? 1)) counter = g.counter; n *= 1 - g.block * (1 - (s.pierce ?? 0)); d.shield = false;
     if (reflect) a.hp = Math.max(0, a.hp - reflect);
     if (counter && a.hp > 0) apply(a, counter);
   }
   const dmg = Math.max(1, Math.round(n));
   d.hp = Math.max(0, d.hp - dmg);
   d.energy = Math.min(100, d.energy + 10);
+  const e0 = a.energy; if (s.sap) { const e = Math.min(d.energy, s.sap); d.energy -= e; a.energy = Math.min(100, a.energy + e); }
+  if (s.charge) a.energy = Math.min(100, a.energy + s.charge);
   const drain = a.hp > 0 ? Math.min(a.maxHp - a.hp, Math.round(dmg * (s.drain ?? 0))) : 0; a.hp += drain;
   let effect: Effect | undefined;
   if (s.effect && d.hp > 0 && rnd() < (s.chance ?? 0)) {
     effect = s.effect; apply(d, effect);
   }
-  return { dmg, crit, blocked, effect, reflect, counter, energy: 0, heal: 0, drain, edge };
+  return { dmg, crit, blocked, effect, reflect, counter, energy: a.energy - e0, heal: 0, drain, edge };
 }
 /** Awal giliran: damage terbakar. */
 export function burnTick(f: Fighter) {
@@ -94,9 +97,11 @@ export function aiSwap(t: Team, foe: Fighter, rnd = Math.random) {
   const now = score(active(t), foe), next = score(t.list[i], foe); return next - now > 0.9 && rnd() < 0.55 ? i : -1;
 }
 /** Pasif Support: memakai S3 memulihkan seluruh tim. Hasil = HP yang pulih di hero aktif. */
-export function supportHeal(t: Team) {
-  const a = active(t); if (PETS[a.pet].role !== 'support') return 0; let mine = 0;
-  for (const f of t.list) if (f.hp > 0) { const n = Math.min(f.maxHp - f.hp, Math.round(f.maxHp * 0.08)); f.hp += n; if (f === a) mine = n; } return mine;
+export function supportHeal(t: Team) { return PETS[active(t).pet].role === 'support' ? teamHeal(t, 0.08) : 0; }
+/** Pulihkan seluruh tim yang masih berdiri. Hasil = HP yang pulih di hero aktif. */
+export function teamHeal(t: Team, k: number) {
+  const a = active(t); let mine = 0;
+  for (const f of t.list) if (f.hp > 0) { const n = Math.min(f.maxHp - f.hp, Math.round(f.maxHp * k)); f.hp += n; if (f === a) mine = n; } return mine;
 }
 export const nameOf = (f: Fighter) => f.name ?? PETS[f.pet].name;
 /** Bintang Adventure: menang 1, tanpa hero tumbang 2, menang cepat 3. */

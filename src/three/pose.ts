@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 // Karakter memakai rig 27 tulang "mixamorig…" dari VNXY 3D Studio. Rotasi istirahat semua tulang = identitas,
 // jadi sumbu lokal = sumbu dunia: x+ menunduk ke depan, lengan/kaki x- = terayun ke depan.
-export type Clip = 'idle' | 'wave' | 'jab' | 'shoot' | 'slam' | 'slash' | 'guard' | 'prism' | 'charge' | 'sunThrow' | 'voidSpin' | 'megaBeam' | 'erupt' | 'shadowDive' | 'plasma' | 'volt' | 'summon' | 'storm' | 'hammer' | 'stomp' | 'roar' | 'toss' | 'sweep' | 'blizzard' | 'flow' | 'wavePush' | 'whip' | 'kneel' | 'raise' | 'ray' | 'pray' | 'nova' | 'claw' | 'breath' | 'fly' | 'lift' | 'collapse' | 'spinBlade' | 'spear' | 'winter' | 'uppercut' | 'cage' | 'thunderGod' | 'thrust' | 'ascend' | 'hit' | 'win' | 'lose';
-export const DUR: Record<Clip, number> = { idle: Infinity, wave: 1.9, jab: 1.05, shoot: 1.1, slam: 1.35, slash: 1.1, guard: 1, prism: 1, charge: 1.15, sunThrow: 2.5, voidSpin: 2.5, megaBeam: 2.7, erupt: 1.5, shadowDive: 1.7, plasma: 1.35, volt: 1.05, summon: 1.35, storm: 2.6, hammer: 1.15, stomp: 1.35, roar: 2.6, toss: 1.05, sweep: 1.35, blizzard: 2.6, flow: 1.1, wavePush: 2.6, whip: 1.05, kneel: 1.35, raise: 2.6, ray: 1.1, pray: 1.1, nova: 2.6, claw: 1.15, breath: 1.4, fly: 2.7, lift: 1.4, collapse: 2.7, spinBlade: 1.1, spear: 1.35, winter: 2.6, uppercut: 1.05, cage: 1.35, thunderGod: 2.7, thrust: 1.05, ascend: 2.7, hit: 0.55, win: Infinity, lose: Infinity };
+export type Clip = 'idle' | 'wave' | 'jab' | 'shoot' | 'slam' | 'slash' | 'guard' | 'prism' | 'charge' | 'sunThrow' | 'voidSpin' | 'megaBeam' | 'erupt' | 'shadowDive' | 'plasma' | 'volt' | 'summon' | 'storm' | 'hammer' | 'stomp' | 'roar' | 'toss' | 'sweep' | 'blizzard' | 'flow' | 'wavePush' | 'whip' | 'kneel' | 'raise' | 'ray' | 'pray' | 'nova' | 'claw' | 'breath' | 'fly' | 'lift' | 'collapse' | 'spinBlade' | 'spear' | 'winter' | 'uppercut' | 'cage' | 'thunderGod' | 'thrust' | 'ascend' | 'orbit' | 'trace' | 'galaxy' | 'bow' | 'bloom' | 'worldTree' | 'lance' | 'cleave' | 'kingSlam' | 'combo' | 'leap' | 'godHand' | 'blitz' | 'spinKick' | 'phoenix' | 'blink' | 'chains' | 'eclipse' | 'swing' | 'command' | 'coronate' | 'kiss' | 'waltz' | 'finale' | 'hit' | 'win' | 'lose';
+export const DUR: Record<Clip, number> = { idle: Infinity, wave: 1.9, jab: 1.05, shoot: 1.1, slam: 1.35, slash: 1.1, guard: 1, prism: 1, charge: 1.15, sunThrow: 2.5, voidSpin: 2.5, megaBeam: 2.7, erupt: 1.5, shadowDive: 1.7, plasma: 1.35, volt: 1.05, summon: 1.35, storm: 2.6, hammer: 1.15, stomp: 1.35, roar: 2.6, toss: 1.05, sweep: 1.35, blizzard: 2.6, flow: 1.1, wavePush: 2.6, whip: 1.05, kneel: 1.35, raise: 2.6, ray: 1.1, pray: 1.1, nova: 2.6, claw: 1.15, breath: 1.4, fly: 2.7, lift: 1.4, collapse: 2.7, spinBlade: 1.1, spear: 1.35, winter: 2.6, uppercut: 1.05, cage: 1.35, thunderGod: 2.7, thrust: 1.05, ascend: 2.7, orbit: 1.15, trace: 1.6, galaxy: 2.8, bow: 1.15, bloom: 1.5, worldTree: 2.8, lance: 1.1, cleave: 1.4, kingSlam: 2.7, combo: 1.2, leap: 1.6, godHand: 2.8, blitz: 1.15, spinKick: 1.45, phoenix: 2.8, blink: 1.15, chains: 1.5, eclipse: 2.8, swing: 1.2, command: 1.45, coronate: 2.8, kiss: 1.2, waltz: 1.7, finale: 2.8, hit: 0.55, win: Infinity, lose: Infinity };
 /** Detik saat serangan mengenai lawan. */
-export const IMPACT: Partial<Record<Clip, number>> = { jab: 0.5, shoot: 0.55, slam: 0.75, slash: 0.52, guard: 0.35, prism: 0.35, charge: 0.45, sunThrow: 1.75, voidSpin: 1.75, megaBeam: 1.75, erupt: 0.78, shadowDive: 0.95, plasma: 0.62, volt: 0.48, summon: 0.75, storm: 1.7, hammer: 0.56, stomp: 0.85, roar: 1.75, toss: 0.6, sweep: 0.8, blizzard: 1.75, flow: 0.55, wavePush: 1.7, whip: 0.5, kneel: 0.75, raise: 1.7, ray: 0.55, pray: 0.4, nova: 1.75, claw: 0.5, breath: 0.7, fly: 1.75, lift: 0.8, collapse: 1.8, spinBlade: 0.5, spear: 0.78, winter: 1.7, uppercut: 0.5, cage: 0.75, thunderGod: 1.75, thrust: 0.55, ascend: 1.75 };
+export const IMPACT: Partial<Record<Clip, number>> = { jab: 0.5, shoot: 0.55, slam: 0.75, slash: 0.52, guard: 0.35, prism: 0.35, charge: 0.45, sunThrow: 1.75, voidSpin: 1.75, megaBeam: 1.75, erupt: 0.78, shadowDive: 0.95, plasma: 0.62, volt: 0.48, summon: 0.75, storm: 1.7, hammer: 0.56, stomp: 0.85, roar: 1.75, toss: 0.6, sweep: 0.8, blizzard: 1.75, flow: 0.55, wavePush: 1.7, whip: 0.5, kneel: 0.75, raise: 1.7, ray: 0.55, pray: 0.4, nova: 1.75, claw: 0.5, breath: 0.7, fly: 1.75, lift: 0.8, collapse: 1.8, spinBlade: 0.5, spear: 0.78, winter: 1.7, uppercut: 0.5, cage: 0.75, thunderGod: 1.75, thrust: 0.55, ascend: 1.75, orbit: 0.6, trace: 0.95, galaxy: 1.85, bow: 0.62, bloom: 0.8, worldTree: 1.75, lance: 0.5, cleave: 0.72, kingSlam: 1.75, combo: 0.5, leap: 0.85, godHand: 1.85, blitz: 0.5, spinKick: 0.72, phoenix: 1.8, blink: 0.55, chains: 0.8, eclipse: 1.8, swing: 0.55, command: 0.7, coronate: 1.8, kiss: 0.62, waltz: 0.95, finale: 1.8 };
 
 type V = [number, number, number];
 /** Arah lengan [ke luar, ke atas, ke depan] relatif badan, jadi pose sama untuk semua karakter apa pun posisi lengan awalnya. */
@@ -175,6 +175,80 @@ export function poseAt(clip: Clip, t: number, time: number, rest: { L: Arm; R: A
     }
     case 'ascend': { // Celestor Ulti: naik perlahan ke cahaya, tangan terbuka, lalu menjatuhkan hukuman
       const u = bump(0, 0.8, 1.4, 1.62, t), h = bump(1.5, 1.74, 2.1, 2.6, t); p.y += 0.3 * u + 0.12 * h; both(OPEN, u); arm(p.R, UP, bump(0.8, 1.2, 1.45, 1.62, t)); arm(p.R, AIM, h); arm(p.L, OPEN, h); add('Head', -0.15 * u); add('Spine', -0.12 * u + 0.18 * h, 0.2 * h); add('LeftUpLeg', 0.12 * u); add('RightUpLeg', -0.2 * u); add('RightLeg', 0.4 * u); add('LeftLeg', 0.15 * u); break;
+    }
+    // ---- hero generasi 3 ----
+    case 'orbit': { // Astrion S1: tangan memutar mengumpulkan bintang, lalu menjentik ke depan
+      const w = bump(0, 0.22, 0.4, 0.55, t), h = bump(0.42, 0.58, 0.8, 1.1, t); arm(p.R, OPEN, w); arm(p.L, BLOCK, w); p.R.f[1] += 0.5 * Math.sin(t * 14) * w; p.R.f[2] += 0.5 * Math.cos(t * 14) * w; arm(p.R, AIM, h); arm(p.L, BACK, h); add('Spine', 0.02, -0.25 * w + 0.35 * h); p.y += 0.06 * Math.max(w, h); add('RightLeg', 0.3 * Math.max(w, h)); break;
+    }
+    case 'trace': { // Astrion S2: menggambar rasi bintang di udara dengan satu tangan
+      const k = bump(0, 0.18, 0.82, 0.96, t), h = bump(0.86, 1, 1.2, 1.55, t), q = Math.min(1, Math.max(0, (t - 0.15) / 0.65)) * 4, z = Math.floor(q) % 2 ? 1 - (q % 1) : q % 1; arm(p.R, AIM, k); p.R.u[0] += (z - 0.4) * 1 * k; p.R.f[1] += (0.75 - q * 0.36) * k; arm(p.L, BACK, k); both(OPEN, h); p.y += 0.05 * k; add('Spine', -0.06 * h, (z - 0.5) * -0.3 * k); add('Head', 0, (z - 0.5) * -0.25 * k); break;
+    }
+    case 'galaxy': { // Astrion Ulti: melayang tegak, kedua tangan memutar galaksi, lalu menariknya jatuh
+      const u = bump(0, 0.6, 1.45, 1.7, t), h = bump(1.6, 1.84, 2.2, 2.7, t); p.y += 0.34 * u + 0.05 * h; both(UP, u); const a = t * 4; p.L.f[0] += 0.4 * Math.cos(a) * u; p.R.f[0] -= 0.4 * Math.cos(a) * u; p.L.f[2] += 0.5 * Math.sin(a) * u; p.R.f[2] -= 0.5 * Math.sin(a) * u; both(DOWN, h); p.yaw = 0.5 * Math.sin(t * 2) * u; add('Head', -0.16 * u + 0.05 * h); add('Spine', -0.1 * u + 0.25 * h); add('LeftUpLeg', 0.12 * u); add('RightUpLeg', -0.3 * u); add('RightLeg', 0.6 * u); add('LeftLeg', 0.2 * u); break;
+    }
+    case 'bow': { // Sylvara S1: berdiri menyamping, menarik busur, lalu melepas
+      const k = bump(0, 0.22, 0.72, 1.1, t), d = bump(0.15, 0.5, 0.6, 0.66, t), r = bump(0.6, 0.66, 0.75, 0.95, t); arm(p.L, AIM, k); arm(p.R, { u: [0.9, 0.05, -0.1], f: [-0.75, 0.1, 0.65] }, d); arm(p.R, OPEN, r); add('Spine', 0, -0.6 * k); add('Head', 0, 0.5 * k); add('LeftUpLeg', -0.3 * k); add('RightUpLeg', 0.3 * k); p.dash = -0.04 * r; break;
+    }
+    case 'bloom': { // Sylvara S2: berlutut menyentuh tanah dengan lembut, lalu mengangkat bunga
+      const d = bump(0, 0.35, 0.58, 0.8, t), u = bump(0.62, 0.86, 1.1, 1.45, t); both(DOWN, d); both(UP, u); add('Spine', 0.45 * d - 0.14 * u); add('Head', -0.1 * d - 0.12 * u); add('LeftUpLeg', -0.9 * d); add('LeftLeg', 0.95 * d); add('RightUpLeg', 0.1 * d); add('RightLeg', 0.9 * d + 0.2 * u); p.y += -0.11 * d + 0.08 * u; break;
+    }
+    case 'worldTree': { // Sylvara Ulti: tangan menengadah naik perlahan sambil berayun, lalu terbuka lebar
+      const c = bump(0, 0.35, 0.5, 0.9, t), u = bump(0.5, 1.4, 1.6, 1.75, t), h = bump(1.6, 1.8, 2.2, 2.7, t); both(BLOCK, c); both(UP, u); both(OPEN, h); p.y += 0.12 * c + 0.26 * u + 0.12 * h; add('Spine', 0.12 * c - 0.12 * u - 0.08 * h, 0, 0.09 * Math.sin(t * 3.4) * u); add('Head', 0.12 * c - 0.18 * u); add('LeftLeg', 0.35 * u); add('RightLeg', 0.5 * u); add('RightUpLeg', -0.2 * u); break;
+    }
+    case 'lance': { // Frostbane S1: kuda-kuda lalu menusuk lurus dengan bahu di depan
+      const w = bump(0, 0.24, 0.32, 0.44, t), h = bump(0.34, 0.48, 0.7, 1.02, t); p.dash = 0.72 * bump(0.24, 0.48, 0.72, 1.04, t); arm(p.R, BACK, w); arm(p.L, BLOCK, w); arm(p.R, AIM, h); arm(p.L, BACK, h); add('Spine', 0.12 * w + 0.24 * h, -0.55 * w + 0.6 * h); add('LeftUpLeg', -0.35 * w - 0.75 * h); add('LeftLeg', 0.5 * w + 0.7 * h); add('RightUpLeg', 0.1 * w + 0.55 * h); add('RightLeg', 0.3 * w + 0.15 * h); p.y -= 0.05 * h; break;
+    }
+    case 'cleave': { // Frostbane S2: mengayun senjata berat dari belakang kepala ke tanah
+      const u = bump(0, 0.4, 0.52, 0.68, t), d = bump(0.56, 0.72, 1, 1.35, t); both(UP, u); both(DOWN, d); add('Spine', -0.3 * u + 0.6 * d, 0.2 * u); add('Head', -0.05 * u - 0.28 * d); add('LeftUpLeg', -0.55 * u - 0.6 * d); add('LeftLeg', 0.6 * u + 0.6 * d); add('RightUpLeg', 0.35 * d); add('RightLeg', 0.35 * d); p.y -= 0.06 * d; p.dash = 0.12 * d; break;
+    }
+    case 'kingSlam': { // Frostbane Ulti: mengangkat pedang raja, diam, lalu menancapkannya sambil berlutut
+      const u = bump(0.1, 0.6, 1.45, 1.66, t), d = bump(1.55, 1.75, 2.25, 2.65, t), z = Math.sin(t * 55) * 0.012 * u; both({ u: [0.75, 0.25, 0.55], f: [0.1, 0.95, 0.35] }, u); both(DOWN, d); add('Spine', -0.18 * u + 0.45 * d + z); add('Head', -0.1 * u - 0.15 * d); add('LeftUpLeg', -0.95 * d); add('LeftLeg', 0.95 * d); add('RightUpLeg', 0.15 * d); add('RightLeg', 0.95 * d); p.y += 0.05 * u - 0.12 * d; break;
+    }
+    case 'combo': { // Thunderion S1: pukulan kiri, langsung disusul kanan
+      const a = bump(0.12, 0.26, 0.34, 0.46, t), h = bump(0.38, 0.5, 0.74, 1.08, t); p.dash = bump(0.06, 0.28, 0.78, 1.12, t); arm(p.R, FIST, a); arm(p.L, FIST, h); arm(p.L, AIM, a); arm(p.R, AIM, h); add('Spine', 0.14 * a + 0.2 * h, -0.5 * a + 0.55 * h); add('LeftUpLeg', -0.45 * Math.max(a, h)); add('LeftLeg', 0.4 * Math.max(a, h)); add('RightUpLeg', 0.4 * Math.max(a, h)); break;
+    }
+    case 'leap': { // Thunderion S2: melompat tinggi ke arah lawan lalu menghantam tanah
+      const c = bump(0, 0.18, 0.22, 0.34, t), j = Math.min(1, Math.max(0, (t - 0.24) / 0.58)), u = bump(0.22, 0.42, 0.6, 0.78, t), d = bump(0.74, 0.86, 1.08, 1.4, t); p.dash = 0.86 * bump(0.24, 0.82, 1.1, 1.52, t); p.y += 0.72 * Math.sin(Math.PI * j) - 0.06 * c - 0.09 * d + 0.12 * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 1.1) / 0.42)));
+      both(BACK, c); both(UP, u); both(DOWN, d); add('Spine', 0.3 * c - 0.25 * u + 0.5 * d); add('Head', -0.2 * d); add('LeftUpLeg', -0.5 * c - 0.9 * u - 0.7 * d); add('RightUpLeg', -0.5 * c - 0.6 * u - 0.5 * d); add('LeftLeg', 0.9 * c + 1.2 * u + 0.9 * d); add('RightLeg', 0.9 * c + 1 * u + 0.8 * d); break;
+    }
+    case 'godHand': { // Thunderion Ulti: satu tangan menggenggam langit, berputar ambil ancang-ancang, lalu melempar
+      const u = bump(0, 0.45, 1.35, 1.6, t), w = bump(1.3, 1.55, 1.68, 1.82, t), h = bump(1.68, 1.86, 2.2, 2.7, t), z = Math.sin(t * 60) * 0.03 * u; arm(p.R, UP, u); arm(p.L, FIST, u); p.R.f[1] += z * 2; arm(p.R, BACK, w); arm(p.L, AIM, w); arm(p.R, AIM, h); arm(p.L, BACK, h); add('Spine', -0.16 * u + z - 0.1 * w + 0.34 * h, 0.2 * u - 0.7 * w + 0.6 * h); add('Head', -0.2 * u); add('LeftUpLeg', -0.3 * w - 0.6 * h); add('LeftLeg', 0.35 * w + 0.55 * h); add('RightUpLeg', 0.5 * h); p.y += 0.03 * u + 0.16 * w; break;
+    }
+    case 'blitz': { // Pyrax S1: melesat rendah menembus lawan, lalu berputar kembali
+      const h = bump(0.18, 0.36, 0.62, 0.9, t); p.dash = 1.22 * bump(0.16, 0.5, 0.64, 1.02, t); both(BACK, h); arm(p.R, OPEN, bump(0.4, 0.5, 0.6, 0.8, t)); p.yaw = -Math.PI * 2 * ez(0.58, 0.9, t); add('Spine', 0.55 * h); add('Head', -0.35 * h); add('LeftUpLeg', -0.8 * h); add('LeftLeg', 0.6 * h); add('RightUpLeg', 0.75 * h); add('RightLeg', 0.5 * h); p.y -= 0.05 * h; break;
+    }
+    case 'spinKick': { // Pyrax S2: lompat berputar, tendangan melingkar
+      const j = Math.min(1, Math.max(0, (t - 0.18) / 0.8)), h = bump(0.4, 0.62, 0.86, 1.1, t); p.dash = 0.8 * bump(0.12, 0.6, 0.86, 1.3, t); p.y += 0.34 * Math.sin(Math.PI * j); p.yaw = Math.PI * 4 * ez(0.2, 0.98, t); both(OPEN, bump(0.1, 0.35, 0.95, 1.3, t)); add('Spine', -0.2 * h, 0, 0.15 * h); add('RightUpLeg', -1.35 * h); add('LeftUpLeg', 0.2 * h); add('LeftLeg', 0.6 * h); break;
+    }
+    case 'phoenix': { // Pyrax Ulti: mengepakkan lengan seperti sayap, naik tinggi, lalu menukik menabrak
+      const u = bump(0.1, 0.7, 1.4, 1.65, t), h = bump(1.5, 1.8, 2.1, 2.65, t), f = Math.sin(t * 13) * u; p.y += 0.5 * u + 0.04 * f; both(OPEN, u); p.L.u[1] += 0.5 * f; p.R.u[1] += 0.5 * f; p.L.f[1] += 0.7 * f; p.R.f[1] += 0.7 * f; both(BACK, h); p.dash = h; add('Spine', -0.1 * u + 0.6 * h); add('Head', -0.1 * u - 0.4 * h); add('LeftUpLeg', 0.2 * u + 0.35 * h); add('RightUpLeg', 0.1 * u + 0.5 * h); add('LeftLeg', 0.3 * u + 0.3 * h); add('RightLeg', 0.5 * u + 0.2 * h); break;
+    }
+    case 'blink': { // Nyxar S1: lenyap ke lantai, muncul di belakang lawan, lalu mencakar
+      const s0 = bump(0.02, 0.16, 0.26, 0.4, t), s1 = bump(0.76, 0.86, 0.9, 1.02, t), back = t > 0.21 && t < 0.88 ? 1 : 0, h = bump(0.42, 0.55, 0.7, 0.84, t); p.y -= 1.15 * Math.max(s0, s1); p.dash = back * 1.75; p.yaw = back * Math.PI; arm(p.R, UP, bump(0.28, 0.4, 0.44, 0.54, t)); arm(p.R, DOWN, h); arm(p.L, BACK, h); add('Spine', 0.35 * h, 0.4 * h); add('LeftUpLeg', -0.4 * h); add('RightUpLeg', 0.35 * h); break;
+    }
+    case 'chains': { // Nyxar S2: melempar rantai dari dua tangan, lalu menyentaknya mundur
+      const h = bump(0.05, 0.32, 0.62, 0.74, t), y = bump(0.66, 0.82, 1.08, 1.45, t), z = Math.sin(t * 40) * 0.02 * y; both(AIM, h); both(BACK, y); add('Spine', 0.16 * h - 0.32 * y + z); add('Head', 0.1 * y); add('LeftUpLeg', -0.3 * h - 0.5 * y); add('LeftLeg', 0.25 * h + 0.2 * y); add('RightUpLeg', 0.3 * h - 0.2 * y); add('RightLeg', 0.6 * y); p.dash = -0.09 * y; break;
+    }
+    case 'eclipse': { // Nyxar Ulti: menutup wajah saat gerhana, lalu menebas dari segala arah
+      const c = bump(0, 0.4, 0.9, 1.1, t), m = Math.min(1, Math.max(0, (t - 1) / 0.75)), on = t > 1 && t < 1.75 ? 1 : 0, i = Math.floor(m * 6), h = bump(1.68, 1.82, 2.15, 2.65, t); both(BLOCK, c); p.y += 0.2 * c - (on ? 1.15 * Math.max(0, Math.cos((m * 6 % 1) * 6.283)) ** 3 : 0); if (on) { p.dash = i % 2 ? 1.7 : 0.75; p.yaw = i % 2 ? Math.PI : 0; arm(i % 2 ? p.L : p.R, OPEN, 1); arm(i % 2 ? p.R : p.L, DOWN, 1); add('Spine', 0.3, i % 2 ? 0.5 : -0.5); } both(OPEN, h); p.dash += 0.6 * h; add('Spine', 0.1 * c - 0.1 * h); add('Head', 0.15 * c - 0.1 * h); add('LeftUpLeg', -0.3 * h); add('RightUpLeg', 0.25 * h - 0.2 * c); add('RightLeg', 0.45 * c); break;
+    }
+    case 'swing': { // Aurelion S1: ayunan pedang besar mendatar dengan dua tangan
+      const w = bump(0, 0.28, 0.38, 0.52, t), h = bump(0.4, 0.56, 0.78, 1.12, t); p.dash = 0.5 * bump(0.2, 0.52, 0.78, 1.14, t); arm(p.R, OPEN, w); arm(p.L, { u: [-0.1, -0.1, 1], f: [-0.9, 0.1, 0.4] }, w); arm(p.L, OPEN, h); arm(p.R, { u: [-0.1, -0.1, 1], f: [-0.9, 0.1, 0.4] }, h); add('Spine', 0.08, -0.85 * w + 0.85 * h); add('Head', 0, 0.5 * w - 0.4 * h); add('LeftUpLeg', -0.4 * h); add('LeftLeg', 0.35 * h); add('RightUpLeg', 0.35 * h); break;
+    }
+    case 'command': { // Aurelion S2: satu tangan di pinggang, telapak kanan memberi titah
+      const u = bump(0, 0.35, 0.5, 0.66, t), h = bump(0.54, 0.7, 1.05, 1.4, t); arm(p.L, FIST, Math.max(u, h)); arm(p.R, UP, u); arm(p.R, AIM, h); add('Spine', -0.14 * u + 0.1 * h, 0.25 * h); add('Head', -0.14 * u + 0.04 * h); add('LeftUpLeg', -0.55 * h); add('LeftLeg', 0.45 * h); add('RightUpLeg', 0.15 * h); p.y += 0.02 * u; break;
+    }
+    case 'coronate': { // Aurelion Ulti: menengadah menerima mahkota, lalu menurunkannya ke lawan
+      const u = bump(0, 0.55, 1.4, 1.62, t), h = bump(1.55, 1.8, 2.2, 2.7, t); both({ u: [0.95, 0.15, 0.35], f: [0.45, 0.95, 0.35] }, u); both(DOWN, h); p.y += 0.16 * u; add('Spine', -0.2 * u + 0.32 * h); add('Head', -0.24 * u - 0.1 * h); add('LeftUpLeg', 0.06 * u - 0.35 * h); add('LeftLeg', 0.15 * u + 0.4 * h); add('RightUpLeg', -0.12 * u + 0.2 * h); add('RightLeg', 0.3 * u); break;
+    }
+    case 'kiss': { // Pinkara S1: ciuman jauh yang berubah jadi hati
+      const w = bump(0, 0.24, 0.42, 0.56, t), h = bump(0.46, 0.62, 0.84, 1.15, t); arm(p.R, { u: [0.7, -0.35, 0.7], f: [-0.35, 0.75, 0.65] }, w); arm(p.L, BACK, Math.max(w, h)); arm(p.R, AIM, h); p.R.f[1] += 0.25 * h; add('Spine', 0.02 * w + 0.1 * h, -0.15 * w + 0.3 * h, 0.1 * w); add('Head', 0.06 * w, 0, 0.14 * w - 0.08 * h); add('LeftLeg', 0.75 * h); add('RightUpLeg', -0.08 * h); break;
+    }
+    case 'waltz': { // Pinkara S2: tiga putaran balet dengan satu kaki terangkat, lalu menunjuk
+      const u = bump(0.05, 0.3, 0.8, 0.98, t), h = bump(0.84, 1, 1.25, 1.65, t); p.yaw = Math.PI * 6 * ez(0.1, 0.94, t); both(OPEN, u); p.L.f[1] += 0.35 * u; p.R.f[1] += 0.35 * u; p.y += 0.12 * u; add('RightUpLeg', -0.55 * u); add('RightLeg', 1.25 * u); add('LeftUpLeg', 0.05 * u); arm(p.R, AIM, h); arm(p.L, UP, h); add('Spine', 0.08 * h, 0.25 * h, 0.08 * h); add('LeftLeg', 0.55 * h); break;
+    }
+    case 'finale': { // Pinkara Ulti: melayang, tangan membentuk hati di atas kepala, lalu merentang
+      const u = bump(0, 0.6, 1.42, 1.64, t), h = bump(1.58, 1.8, 2.25, 2.7, t); p.yaw = Math.PI * 4 * ez(0.1, 1.1, t); p.y += 0.3 * u + 0.22 * h; both({ u: [1, 0.42, 0.1], f: [0.35, 1, 0.15] }, u); both(OPEN, h); p.L.f[1] += 0.2 * h; p.R.f[1] += 0.2 * h; add('Spine', -0.06 * u - 0.12 * h, 0, 0.06 * Math.sin(t * 5) * u); add('Head', 0, 0, 0.12 * Math.sin(t * 2.5) * u); add('LeftLeg', 0.35 * u + 0.8 * h); add('RightLeg', 0.55 * u + 0.25 * h); add('RightUpLeg', -0.2 * u); break;
     }
     case 'hit': { const k = bump(0, 0.08, 0.2, 0.55, t); both(FLINCH, k); add('Spine', -0.32 * k); add('Head', -0.12 * k); add('LeftUpLeg', -0.3 * k); p.dash = -0.09 * k; break; }
     case 'win': { const j = Math.abs(Math.sin(t * 4.2)), k = ez(0, 0.25, t); p.y += j * 0.13 * k; both(UP, k); p.L.f[1] += 0.12 * s; p.R.f[1] += 0.12 * s; add('Head', -0.06 * k); add('LeftLeg', 0.45 * j * k); add('LeftUpLeg', -0.32 * j * k); break; }

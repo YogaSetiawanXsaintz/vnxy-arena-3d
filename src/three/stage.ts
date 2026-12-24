@@ -8,11 +8,12 @@ import { DUR, IMPACT, poseAt, Rig, type Clip } from './pose';
 import { sfx } from '../sound';
 import { COUNTER_FX, HERO_FX } from './heroFx';
 import { MYTHIC_COUNTER, MYTHIC_FX } from './mythicFx';
-const KITS = { ...HERO_FX, ...MYTHIC_FX }, COUNTERS = { ...COUNTER_FX, ...MYTHIC_COUNTER };
+import { ROYAL_COUNTER, ROYAL_FX } from './royalFx';
+const KITS = { ...HERO_FX, ...MYTHIC_FX, ...ROYAL_FX }, COUNTERS = { ...COUNTER_FX, ...MYTHIC_COUNTER, ...ROYAL_COUNTER };
 
 export interface Spot { key: string; pet: PetId; el: HTMLElement; yaw: number; turnable: boolean }
 /** Karakter gelap diberi cahaya sendiri lebih kuat supaya tetap terbaca di arena. */
-const BRIGHT: Partial<Record<PetId, number>> = { voidra: 1.5, shadow: 0.6 };
+const BRIGHT: Partial<Record<PetId, number>> = { voidra: 1.5, shadow: 0.6, nyxar: 0.9, astrion: 0.6, thunderion: 0.45 };
 /** Gerakan tiap skill per karakter. */
 const CLIPS: Record<PetId, Record<SkillKey, Clip>> = {
   pyro: { s1: 'jab', s2: 'erupt', s3: 'guard', ulti: 'sunThrow' },
@@ -28,6 +29,14 @@ const CLIPS: Record<PetId, Record<SkillKey, Clip>> = {
   frostyx: { s1: 'spinBlade', s2: 'spear', s3: 'prism', ulti: 'winter' },
   voltrix: { s1: 'uppercut', s2: 'cage', s3: 'charge', ulti: 'thunderGod' },
   celestor: { s1: 'thrust', s2: 'summon', s3: 'pray', ulti: 'ascend' },
+  astrion: { s1: 'orbit', s2: 'trace', s3: 'prism', ulti: 'galaxy' },
+  sylvara: { s1: 'bow', s2: 'bloom', s3: 'pray', ulti: 'worldTree' },
+  frostbane: { s1: 'lance', s2: 'cleave', s3: 'guard', ulti: 'kingSlam' },
+  thunderion: { s1: 'combo', s2: 'leap', s3: 'charge', ulti: 'godHand' },
+  pyrax: { s1: 'blitz', s2: 'spinKick', s3: 'charge', ulti: 'phoenix' },
+  nyxar: { s1: 'blink', s2: 'chains', s3: 'prism', ulti: 'eclipse' },
+  aurelion: { s1: 'swing', s2: 'command', s3: 'guard', ulti: 'coronate' },
+  pinkara: { s1: 'kiss', s2: 'waltz', s3: 'pray', ulti: 'finale' },
   robot: { s1: 'shoot', s2: 'plasma', s3: 'charge', ulti: 'megaBeam' },
 };
 /** Shadow menyelam ke lantai (S2): bagian di bawah lantai tidak digambar. */
@@ -35,7 +44,7 @@ const FLOOR = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.04);
 class Actor {
   root = new THREE.Group(); body = new THREE.Group(); rig: Rig; mats: THREE.MeshStandardMaterial[] = []; clip: Clip = 'idle'; t = 0; at = new THREE.Vector3(); h = 1; flash = 0; alpha = 0; yaw = 0; shield: THREE.Mesh; shieldOn = false; ice = false; iceU = { value: 0 }; ring: THREE.Mesh; private sh: THREE.Mesh;
   constructor(src: THREE.Object3D, public spot: Spot, fx: Fx) {
-    const m = clone(src); m.traverse((o) => { const x = o as THREE.Mesh; if (x.isMesh) { x.frustumCulled = false; x.material = (x.material as THREE.MeshStandardMaterial).clone(); const m = x.material as THREE.MeshStandardMaterial; this.mats.push(m); if (spot.pet === 'shadow') m.clippingPlanes = [FLOOR];
+    const m = clone(src); m.traverse((o) => { const x = o as THREE.Mesh; if (x.isMesh) { x.frustumCulled = false; x.material = (x.material as THREE.MeshStandardMaterial).clone(); const m = x.material as THREE.MeshStandardMaterial; this.mats.push(m); if (spot.pet === 'shadow' || spot.pet === 'nyxar') m.clippingPlanes = [FLOOR];
       // sisi samping diwarnai lewat COLOR_0; cahaya emisi harus ikut warnanya
       m.onBeforeCompile = (s) => {
         s.uniforms.uIce = this.iceU;

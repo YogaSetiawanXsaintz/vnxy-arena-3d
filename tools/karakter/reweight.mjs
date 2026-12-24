@@ -7,10 +7,12 @@ export function reweight(doc,cfg){
  const map=new Map(),pos=[],own=new Int32Array(P.getCount());for(let i=0;i<P.getCount();i++){const c=P.getElement(i,[]),k=c.map(v=>v.toFixed(5)).join();let q=map.get(k);if(q===undefined){q=pos.length;pos.push(c);map.set(k,q)}own[i]=q}
  const N=pos.length,adj=Array.from({length:N},()=>[]);for(let t=0;t<ix.length;t+=3){const a=own[ix[t]],b=own[ix[t+1]],c=own[ix[t+2]];adj[a].push(b,c);adj[b].push(a,c);adj[c].push(a,b)}
  const W=Array.from({length:N},()=>null);for(let i=0;i<own.length;i++)if(!W[own[i]]){const w=new Map(),q=Q.getElement(i,[]),v=V.getElement(i,[]);for(let k=0;k<4;k++)if(v[k]>0){let n=J[q[k]].getName().replace('mixamorig','');if(/Arm|Hand|Shoulder|Head|Neck/.test(n))n='Spine2';w.set(n,(w.get(n)||0)+v[k])}W[own[i]]=w}
+ // batas tangan-badan: sempit (gi) di pinggang, melebar ke gx di bagian bawah rok; gy = [y pinggang, y ujung rok]
+ const gxAt=(y,e)=>{const g=cfg.gx||Math.abs(e[0])-cfg.rF*1.15;if(!cfg.gi)return g;const k=Math.min(1,Math.max(0,(cfg.gy[0]-y)/(cfg.gy[0]-cfg.gy[1])));return cfg.gi+(g-cfg.gi)*k};
  const info={};
  for(const S of ['Left','Right']){
   const s=abs(S+'Arm'),e=abs(S+'ForeArm'),h=abs(S+'Hand'),t0=abs(S+'HandTip'),tip=t0.map((v,i)=>v+(t0[i]-h[i])*1.2),u=nrm(sub(e,s)),f=nrm(sub(h,e)),bis=nrm(u.map((v,i)=>v+f[i]));
-  const fl=Math.hypot(f[0],f[1]),sg=S==='Left'?1:-1,inner=c=>((c[1]-e[1])*f[0]*sg-(c[0]-e[0])*sg*f[1])/fl*-1,dist=c=>dot(sub(c,e),bis)>0&&Math.abs(c[0])>(cfg.gx||Math.abs(e[0])-cfg.rF*1.15)?-1:Math.min(segd(c,s,e)-cfg.rU,segd(c,e,h)-cfg.rF,segd(c,h,tip)-cfg.rH);
+  const fl=Math.hypot(f[0],f[1]),sg=S==='Left'?1:-1,inner=c=>((c[1]-e[1])*f[0]*sg-(c[0]-e[0])*sg*f[1])/fl*-1,dist=c=>cfg.gi&&dot(sub(c,s),u)>.3*len(sub(e,s))&&c[0]*sg>gxAt(c[1],e)+.015?-1:dot(sub(c,e),bis)>0&&Math.abs(c[0])>gxAt(c[1],e)?-1:Math.min(segd(c,s,e)-cfg.rU,segd(c,e,h)-cfg.rF,segd(c,h,tip)-cfg.rH);
   let seed=0,bd=9;pos.forEach((c,i)=>{const d=len(sub(c,t0));if(d<bd){bd=d;seed=i}});
   const inA=new Uint8Array(N),st=[seed];inA[seed]=1;while(st.length){const i=st.pop();for(const j of adj[i])if(!inA[j]&&dist(pos[j])<0&&dot(sub(pos[j],s),u)>-cfg.bs&&pos[j][1]<cfg.top){inA[j]=1;st.push(j)}}
   let n=0;for(let i=0;i<N;i++)if(inA[i]){n++;const c=pos[i],a=ss(-cfg.bs,cfg.bs*.6,dot(sub(c,s),u)),k=ss(-cfg.be,cfg.be,dot(sub(c,e),bis));const w=new Map();for(const [q,v] of W[i])w.set(q,v*(1-a));w.set(S+'Arm',a*(1-k));w.set(S+'ForeArm',a*k);W[i]=w}
@@ -18,7 +20,10 @@ export function reweight(doc,cfg){
  // haluskan batas lengan-badan yang tidak memotong sendi (kulit menyatu)
  // lengan yang menyatu dengan badan/rok (hasil AI): buang segitiga penyambungnya supaya tidak jadi selaput saat lengan diangkat
  {const al=(i,S)=>dot(sub(pos[i],abs(S+'Arm')),nrm(sub(abs(S+'ForeArm'),abs(S+'Arm')))),L={},cutAt=cfg.cut??cfg.bs*1.7;for(const S of ['Left','Right'])L[S]=[abs(S+'Arm'),nrm(sub(abs(S+'ForeArm'),abs(S+'Arm')))];
-  const keep=[];let cut=0;for(let t=0;t<ix.length;t+=3){const q=[own[ix[t]],own[ix[t+1]],own[ix[t+2]]];let bad=false;for(const S of ['Left','Right']){const f=q.map(i=>info[S+'A'][i]);const n=f[0]+f[1]+f[2];if(n&&n<3&&q.some((i,k)=>f[k]&&dot(sub(pos[i],L[S][0]),L[S][1])>cutAt))bad=true}if(bad)cut++;else keep.push(ix[t],ix[t+1],ix[t+2])}
+  let keep=[],cut=0;const near=new Set();for(let t=0;t<ix.length;t+=3){const q=[own[ix[t]],own[ix[t+1]],own[ix[t+2]]];let bad=false;for(const S of ['Left','Right']){const f=q.map(i=>info[S+'A'][i]);const n=f[0]+f[1]+f[2];if(n&&n<3&&q.some((i,k)=>f[k]&&dot(sub(pos[i],L[S][0]),L[S][1])>cutAt))bad=true}if(bad){cut++;q.forEach(i=>near.add(i))}else keep.push(ix[t],ix[t+1],ix[t+2])}
+  if(cut&&cfg.gi){ // serpihan kecil bekas potongan dibuang
+   const up=Int32Array.from({length:N},(_,i)=>i),fd=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i};for(let t=0;t<keep.length;t+=3){const a=fd(own[keep[t]]);up[fd(own[keep[t+1]])]=a;up[fd(own[keep[t+2]])]=a}const sz=new Map(),bad=new Set();for(let i=0;i<N;i++){const r=fd(i);sz.set(r,(sz.get(r)||0)+1)}for(const i of near)if(sz.get(fd(i))<400)bad.add(fd(i));
+   const k2=[];for(let t=0;t<keep.length;t+=3)if(!bad.has(fd(own[keep[t]])))k2.push(keep[t],keep[t+1],keep[t+2]);keep=k2}
   if(cut){for(const m of adj)m.length=0;for(let t=0;t<keep.length;t+=3){const [a,b,c]=[own[keep[t]],own[keep[t+1]],own[keep[t+2]]];adj[a].push(b,c);adj[b].push(a,c);adj[c].push(a,b)}p.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(keep)).setBuffer(r.listBuffers()[0]));for(const m of r.listMaterials())m.setDoubleSided(true)}
   info.cut=cut}
  const hy=abs('Head')[1]+(cfg.hoff||0);

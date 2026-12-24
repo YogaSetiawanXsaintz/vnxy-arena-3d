@@ -5,10 +5,10 @@ import type { Fx } from './fx';
 import { around, lava, strike, V, type Kit } from './heroFx';
 
 /** Ledakan standar saat Ulti mengenai: kilat putih, cahaya warna, cincin. */
-const blast = (fx: Fx, d: THREE.Vector3, mid: THREE.Vector3, h: number, c: string, g: string, n = 130) => { sfx.boom(); fx.shake = 0.2; fx.glow(mid, '#ffffff', h * 3, 0.4); fx.glow(mid, c, h * 4.2, 0.8); fx.ring(d, g, h * 2, 0.9); fx.ring(d, c, h * 1.4, 0.9, 0.12); fx.puff(mid, c, n, { speed: h * 2.6, size: h * 0.2, life: 1.1 }); };
-const side = (a: THREE.Vector3, b: THREE.Vector3, k: number, y: number, z: number) => a.clone().lerp(b, k).setY(y).add(V(0, 0, z));
+export const blast = (fx: Fx, d: THREE.Vector3, mid: THREE.Vector3, h: number, c: string, g: string, n = 130) => { sfx.boom(); fx.shake = 0.2; fx.glow(mid, '#ffffff', h * 3, 0.4); fx.glow(mid, c, h * 4.2, 0.8); fx.ring(d, g, h * 2, 0.9); fx.ring(d, c, h * 1.4, 0.9, 0.12); fx.puff(mid, c, n, { speed: h * 2.6, size: h * 0.2, life: 1.1 }); };
+export const side = (a: THREE.Vector3, b: THREE.Vector3, k: number, y: number, z: number) => a.clone().lerp(b, k).setY(y).add(V(0, 0, z));
 /** Lingkaran/pusaran di sekitar titik p. */
-const spiral = (p: THREE.Vector3, r0: number, r1: number, y0: number, y1: number, turns: number, ph = 0, n = 26) => Array.from({ length: n }, (_, i) => { const k = i / (n - 1), a = ph + k * turns * 6.283, r = r0 + (r1 - r0) * k; return p.clone().add(V(Math.cos(a) * r, y0 + (y1 - y0) * k, Math.sin(a) * r)); });
+export const spiral = (p: THREE.Vector3, r0: number, r1: number, y0: number, y1: number, turns: number, ph = 0, n = 26) => Array.from({ length: n }, (_, i) => { const k = i / (n - 1), a = ph + k * turns * 6.283, r = r0 + (r1 - r0) * k; return p.clone().add(V(Math.cos(a) * r, y0 + (y1 - y0) * k, Math.sin(a) * r)); });
 
 const aquaris: Kit = {
   s1: ({ fx, a, d, h, src, mid, at, impact }) => {
@@ -47,7 +47,7 @@ const terron: Kit = {
   },
 };
 
-const lightPillar = (fx: Fx, p: THREE.Vector3, h: number, r: number, delay = 0, c = '#ffc53d') => { fx.pillar(p, c, h * 2.6, r, 0.9, delay); fx.pillar(p, '#ffffff', h * 2.6, r * 0.45, 0.8, delay); };
+export const lightPillar = (fx: Fx, p: THREE.Vector3, h: number, r: number, delay = 0, c = '#ffc53d') => { fx.pillar(p, c, h * 2.6, r, 0.9, delay); fx.pillar(p, '#ffffff', h * 2.6, r * 0.45, 0.8, delay); };
 const solaris: Kit = {
   s1: ({ fx, h, src, mid, dir, at, impact, color, glow }) => { const f = src.clone().addScaledVector(dir, h * 0.45); fx.gather(f, glow, h * 0.28, 0.5); at(impact - 0.05, () => { sfx.laser(); fx.beam(f, mid, '#ffb21f', h * 0.08, 0.5); fx.glow(f, glow, h * 0.9); }); at(impact, () => { fx.glow(mid, glow, h * 1.4); fx.puff(mid, color, 40, { speed: h * 1.6, size: h * 0.17, life: 0.6 }); for (let i = 0; i < 4; i++) fx.slash(mid, '#ffe28a', h * 0.5, i * 1.57, 0.35); }); },
   s2: ({ fx, a, d, h, mid, at, impact, color, glow }) => { sfx.cast(); fx.ring(a, color, h * 0.8, 0.7); at(impact, () => { sfx.boom(); fx.shake = 0.1; lightPillar(fx, d, h, h * 0.36); for (let i = 0; i < 6; i++) lightPillar(fx, around(d, i, 6, h * 0.6), h * 0.7, h * 0.08, 0.05 + i * 0.05); fx.ring(d, glow, h * 1.5); fx.glow(mid, '#fff3c0', h * 2.4, 0.5); fx.puff(d, color, 70, { speed: h * 0.8, up: h * 1.8, size: h * 0.17, life: 1.1, spread: h * 0.6 }); }); },

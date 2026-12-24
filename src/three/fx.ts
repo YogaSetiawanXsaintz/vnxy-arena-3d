@@ -7,6 +7,17 @@ const add = (color: THREE.ColorRepresentation, opacity = 1) => new THREE.MeshBas
 interface Tw { o: THREE.Object3D; t: number; d: number; delay: number; f: (k: number, o: THREE.Object3D) => void }
 
 /** Partikel + bentuk bercahaya untuk semua skill. Ukuran `h` = tinggi karakter di dunia. */
+/** Bentuk datar bercahaya: bintang, hati, mahkota, sabit bulan, kelopak, burung api, pedang. Ukuran kira-kira 1. */
+export type Icon3 = 'star' | 'heart' | 'crown' | 'moon' | 'petal' | 'bird' | 'sword';
+const outline: Record<Icon3, () => THREE.Shape> = {
+  star: () => new THREE.Shape(Array.from({ length: 8 }, (_, i) => { const r = i % 2 ? 0.13 : 0.5, a = (i * Math.PI) / 4 + Math.PI / 2; return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); })),
+  heart: () => { const s = new THREE.Shape(); s.moveTo(0, -0.5); s.bezierCurveTo(-0.62, -0.05, -0.6, 0.48, -0.26, 0.48); s.bezierCurveTo(-0.08, 0.48, 0, 0.34, 0, 0.24); s.bezierCurveTo(0, 0.34, 0.08, 0.48, 0.26, 0.48); s.bezierCurveTo(0.6, 0.48, 0.62, -0.05, 0, -0.5); return s; },
+  crown: () => new THREE.Shape([[-0.42, -0.3], [0.42, -0.3], [0.5, 0.26], [0.25, 0.02], [0, 0.42], [-0.25, 0.02], [-0.5, 0.26]].map(([x, y]) => new THREE.Vector2(x, y))),
+  moon: () => { const s = new THREE.Shape(); s.absarc(0, 0, 0.5, Math.PI * 0.35, Math.PI * 1.65, false); s.absarc(0.24, 0, 0.49, Math.PI * 1.43, Math.PI * 0.57, true); return s; },
+  petal: () => { const s = new THREE.Shape(); s.moveTo(0, -0.5); s.bezierCurveTo(-0.38, -0.15, -0.26, 0.4, 0, 0.5); s.bezierCurveTo(0.26, 0.4, 0.38, -0.15, 0, -0.5); return s; },
+  bird: () => { const s = new THREE.Shape(); s.moveTo(0, 0.34); s.lineTo(0.09, 0.2); s.bezierCurveTo(0.35, 0.42, 0.75, 0.42, 1.05, 0.62); s.bezierCurveTo(0.98, 0.3, 0.75, 0.02, 0.42, -0.06); s.lineTo(0.5, -0.2); s.lineTo(0.2, -0.14); s.lineTo(0.16, -0.62); s.lineTo(0, -0.34); s.lineTo(-0.16, -0.62); s.lineTo(-0.2, -0.14); s.lineTo(-0.5, -0.2); s.lineTo(-0.42, -0.06); s.bezierCurveTo(-0.75, 0.02, -0.98, 0.3, -1.05, 0.62); s.bezierCurveTo(-0.75, 0.42, -0.35, 0.42, -0.09, 0.2); return s; },
+  sword: () => new THREE.Shape([[0, 0.5], [0.075, 0.38], [0.075, -0.2], [0.21, -0.2], [0.21, -0.27], [0.045, -0.27], [0.045, -0.5], [-0.045, -0.5], [-0.045, -0.27], [-0.21, -0.27], [-0.21, -0.2], [-0.075, -0.2], [-0.075, 0.38]].map(([x, y]) => new THREE.Vector2(x, y))),
+};
 export class Fx {
   g = new THREE.Group(); tex = dot(); up = fade(); shake = 0;
   private tw: Tw[] = []; private i = 0;
@@ -106,6 +117,22 @@ export class Fx {
   drop(to: THREE.Vector3, color: string, s: number, d: number, delay = 0, tilt = 0.12) {
     const o = new THREE.Group(), blade = new THREE.Mesh(new THREE.ConeGeometry(0.1, 1, 4), new THREE.MeshBasicMaterial({ color: '#ffffff' })), glow = new THREE.Mesh(new THREE.ConeGeometry(0.19, 1.15, 4), add(color, 0.8)), bar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.06), new THREE.MeshBasicMaterial({ color })); blade.rotation.x = glow.rotation.x = Math.PI; bar.position.y = 0.42; o.add(blade, glow, bar); o.rotation.z = tilt;
     this.tween(o, d, (k) => { const f = Math.min(1, k / 0.35) ** 2; o.scale.setScalar(s * (k > 0.8 ? Math.max(0.001, 1 - (k - 0.8) / 0.2) : 1)); o.position.set(to.x + tilt * s * 3 * (1 - f), to.y + s * (0.42 + 3.2 * (1 - f)), to.z); }, delay);
+  }
+  /** Satu mata rantai, memanjang searah `along`. */
+  link(at: THREE.Vector3, color: string, r: number, d: number, twist: number, delay: number, along: THREE.Vector3) {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.26, 6, 16), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.9, metalness: 0.4, roughness: 0.3, transparent: true })), o = new THREE.Group(); m.scale.set(1.35, 0.85, 1); m.rotation.x = twist; o.add(m); o.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), along.clone().normalize()); o.position.copy(at);
+    this.tween(o, d, (k) => { o.scale.setScalar(r * Math.min(1, k * 8) + 0.001); m.material.opacity = k < 0.8 ? 1 : 1 - (k - 0.8) / 0.2; }, delay);
+  }
+  /** Cincin tegak menghadap arah `dir` (gelombang suara, perisai). */
+  wave(at: THREE.Vector3, color: string, r: number, d: number, dir: THREE.Vector3) {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 8, 48), add(color)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.clone().add(new THREE.Vector3(0, 0, 0.55)).normalize()); m.position.copy(at);
+    this.tween(m, d, (k, o) => { o.scale.setScalar(r * (0.5 + 0.5 * (1 - (1 - k) ** 3))); m.material.opacity = 1 - k * k; });
+  }
+  /** Bentuk bercahaya; bisa bergerak ke `to`, berputar, dan membesar dari `from` ke 1. */
+  icon(kind: Icon3, at: THREE.Vector3, color: string, r: number, d: number, o: { to?: THREE.Vector3; spin?: number; rot?: number; delay?: number; from?: number; arc?: number; core?: string; hold?: number } = {}) {
+    const g = new THREE.ShapeGeometry(outline[kind](), 10), m = new THREE.Mesh(g, add(color, 0.9)), c = new THREE.Mesh(g.clone(), new THREE.MeshBasicMaterial({ color: o.core ?? '#ffffff', transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tex, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), q = new THREE.Group(), h = o.hold ?? 0.65;
+    c.scale.setScalar(0.72); c.position.z = 0.01; s.scale.setScalar(2.1); s.position.z = -0.01; q.add(m, c, s);
+    this.tween(q, d, (k) => { const e = o.from ?? 0.2, a = k < h ? 1 : 1 - (k - h) / (1 - h); q.scale.setScalar(r * (e + (1 - e) * (1 - (1 - Math.min(1, k * 3)) ** 3)) + 0.001); q.rotation.z = (o.rot ?? 0) + (o.spin ?? 0) * k; m.material.opacity = 0.9 * a; c.material.opacity = 0.85 * a; s.material.opacity = 0.6 * a; q.position.copy(at); if (o.to) { q.position.lerp(o.to, k * k * (3 - 2 * k)); q.position.y += (o.arc ?? 0) * Math.sin(Math.PI * k); } }, o.delay ?? 0);
   }
   gather(at: THREE.Vector3, color: string, r: number, d: number) {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tex, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); s.position.copy(at);

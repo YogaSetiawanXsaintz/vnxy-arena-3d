@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { active, aiPick, aiSwap, bestReserve, burnTick, canUse, endTurn, makeFighter, makeTeam, nameOf, pay, resolve, stageStars, starsFor, supportHeal, swapTo, tickTeam, useRegen, type Fighter, type Side, type Team } from '../battle';
+import { active, aiPick, aiSwap, bestReserve, burnTick, canUse, endTurn, makeFighter, makeTeam, nameOf, pay, resolve, stageStars, starsFor, supportHeal, teamHeal, swapTo, tickTeam, useRegen, type Fighter, type Side, type Team } from '../battle';
 import { AI_REWARD, EFFECT_NAME, elEdge, LOSE, PETS, PET_IDS, REALMS, REPLAY, stageInfo, STAGES, STAR_TURNS, SWAP_CD, TURN_TIME, type PetId, type SkillKey } from '../data';
 import { Coin, Gem, Icon } from '../icons';
 import { sfx } from '../sound';
@@ -72,6 +72,8 @@ export function Arena({ match, go, again }: { match: Match; go: Go; again: (m: M
         sfx.hit(); if (h.blocked) stage.setShield(other, false); stage.hit(other, k === 'ulti', d.hp <= 0); pop(other, `-${h.dmg}${h.edge > 0 ? ' ▲' : h.edge < 0 ? ' ▼' : ''}`, h.crit || k === 'ulti' ? 'crit' : h.blocked ? 'block' : 'dmg');
         if (h.reflect || h.counter) setTimeout(() => { if (!alive) return; stage.counter(other, side, d.pet); sfx.guard(); if (h.reflect) pop(side, `-${h.reflect}`, 'refl'); if (h.counter) pop(side, EFFECT_NAME[h.counter], h.counter); stage.setFrozen(side, a.ice); re(); }, 300);
         if (h.drain) pop(side, `+${h.drain}`, 'heal');
+        if (h.energy) pop(side, `+${h.energy}% Energi`, 'nrg');
+        if (sk.team && a.hp > 0) { const n = teamHeal(T[side], sk.team); stage.heal(side); if (n) setTimeout(() => alive && pop(side, `+${n}`, 'heal'), h.drain ? 350 : 0); }
         stage.setFrozen(other, d.ice);
         if (h.effect) setTimeout(() => alive && pop(other, EFFECT_NAME[h.effect!], h.effect!), 260);
         setLog(`${who}: ${sk.name}, ${h.dmg} damage.${h.edge > 0 ? ' Elemen unggul!' : h.edge < 0 ? ' Kalah elemen.' : ''}${h.crit ? ' Kritikal!' : ''}${h.blocked ? h.reflect ? ` Dipantulkan ${h.reflect}!` : h.counter ? ` Penyerang ${EFFECT_NAME[h.counter].toLowerCase()}!` : ' Sebagian ditahan perisai.' : ''}${h.effect ? ` ${nameOf(d)} ${EFFECT_NAME[h.effect].toLowerCase()}.` : ''}`);
@@ -91,7 +93,7 @@ export function Arena({ match, go, again }: { match: Match; go: Go; again: (m: M
       while (alive) {
         const a = F[side]; setTurn(side); setRound(Math.floor(n / 2) + 1); const b = burnTick(a);
         if (b) { pop(side, `-${b}`, 'burn'); re(); if (a.hp <= 0) { if (await fallen(side)) return finish(side !== 'me'); if (!alive) return; side = side === 'me' ? 'ai' : 'me'; n++; continue; } await hold(450); }
-        if (a.stun) { setLog(`${nameOf(a)} ${a.ice ? 'membeku' : a.held === 'root' ? 'terikat akar' : 'pingsan'} dan kehilangan giliran.`); await hold(1100); a.stun = a.ice = false; stage.setFrozen(side, false); endTurn(a); re(); }
+        if (a.stun) { setLog(`${nameOf(a)} ${a.ice ? 'membeku' : a.held === 'root' ? 'terikat' : a.held === 'charm' ? 'terpesona' : 'pingsan'} dan kehilangan giliran.`); await hold(1100); a.stun = a.ice = false; stage.setFrozen(side, false); endTurn(a); re(); }
         else {
           let k: SkillKey; if (side === 'me') { setLog('Giliranmu. Pilih skill!'); limit.current = TURN_TIME; setLeft(TURN_TIME); k = await new Promise<SkillKey>((r) => { pick.current = r; re(); }); pick.current = null; limit.current = 0; setLeft(0); } else { await hold(600); if (!alive) return; const w = aiSwap(T.ai, F.me); if (w >= 0) { setLog(`Lawan menukar ke ${nameOf(T.ai.list[w])}.`); await enter('ai', w, false); if (!alive) return; } const a = F.ai; if (a.hp < a.maxHp * 0.45 && regen.current(side)) await hold(600); k = aiPick(a); }
           if (!alive) return; await act(side, k); if (!alive) return; if (await fallen('ai')) return finish(true); if (!alive) return; if (await fallen('me')) return finish(false); if (!alive) return;
