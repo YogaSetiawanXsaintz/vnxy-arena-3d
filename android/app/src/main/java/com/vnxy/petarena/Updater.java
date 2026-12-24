@@ -27,6 +27,8 @@ public class Updater {
     private final Activity act;
     private final WebView web;
     private volatile boolean busy, stop;
+    /** Game sedang tampil. Android menolak layar pasang yang dibuka dari latar belakang. */
+    volatile boolean front;
     private File pending;
 
     Updater(Activity a, WebView w) { act = a; web = w; }
@@ -46,6 +48,10 @@ public class Updater {
     @JavascriptInterface
     public void cancel() { stop = true; }
 
+    /** Dipanggil game setelah kolom tulisan ditutup. */
+    @JavascriptInterface
+    public void full() { act.runOnUiThread(() -> ((MainActivity) act).hideSoon()); }
+
     private void send(String state, int pct) {
         web.post(() -> web.evaluateJavascript("window.vnxyUpdate&&window.vnxyUpdate('" + state + "'," + pct + ")", null));
     }
@@ -53,9 +59,15 @@ public class Updater {
     private void download(String url, long size) {
         File dir = new File(act.getCacheDir(), "updates");
         dir.mkdirs();
+        // Nama file = nama rilis, contoh "uji-0.10.3.17_<waktu>.apk". Sudah pernah diunduh utuh: langsung pasang
+        String[] seg = url.split("/");
+        String tag = seg[seg.length - 2].replaceAll("[^A-Za-z0-9.-]", "");
         File[] old = dir.listFiles();
-        if (old != null) for (File f : old) f.delete();
-        File part = new File(dir, "update.part"), apk = new File(dir, "VNXY-Arena.apk");
+        if (old != null) for (File f : old) {
+            if (f.getName().startsWith(tag + "_") && size > 0 && f.length() == size && valid(f)) { busy = false; ready(f); return; }
+            f.delete();
+        }
+        File part = new File(dir, "update.part"), apk = new File(dir, tag + "_0.apk");
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(url).openConnection();
@@ -78,10 +90,8 @@ public class Updater {
             // pastikan file utuh dan benar-benar aplikasi ini sebelum diserahkan ke Android
             if (size > 0 && part.length() != size) throw new Exception("ukuran beda");
             if (!part.renameTo(apk)) throw new Exception("simpan gagal");
-            PackageInfo i = act.getPackageManager().getPackageArchiveInfo(apk.getPath(), 0);
-            if (i == null || !act.getPackageName().equals(i.packageName)) throw new Exception("paket beda");
-            send("ready", 100);
-            act.runOnUiThread(() -> install(apk));
+            if (!valid(apk)) throw new Exception("paket beda");
+            ready(apk);
         } catch (Exception e) {
             part.delete();
             apk.delete();
@@ -92,8 +102,21 @@ public class Updater {
         }
     }
 
-    private void install(File f) {
+    private boolean valid(File f) {
+        PackageInfo i = act.getPackageManager().getPackageArchiveInfo(f.getPath(), 0);
+        return i != null && act.getPackageName().equals(i.packageName);
+    }
+
+    private void ready(File f) {
+        send("ready", 100);
+        act.runOnUiThread(() -> { if (front) install(f); else pending = f; }); // pemain sedang di aplikasi lain: pasang saat kembali
+    }
+
+    private void install(File src) {
         try {
+            // Nama harus baru setiap kali: dengan nama yang sama, Android hanya memunculkan lagi layar pasang lama yang masih ada di daftar aplikasi
+            File f = new File(src.getParentFile(), src.getName().replaceAll("_\\d+\\.apk$", "_" + System.currentTimeMillis() + ".apk"));
+            if (!src.renameTo(f)) f = src;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !act.getPackageManager().canRequestPackageInstalls()) {
                 pending = f;
                 send("allow", 100);
@@ -112,6 +135,7 @@ public class Updater {
 
     /** Lanjut memasang setelah pemain memberi izin "Pasang aplikasi tak dikenal". */
     void onResume() {
+        front = true;
         File f = pending;
         if (f == null) return;
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || act.getPackageManager().canRequestPackageInstalls()) {

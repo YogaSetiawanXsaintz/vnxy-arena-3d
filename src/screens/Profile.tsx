@@ -35,6 +35,7 @@ export function CosInfo({ kind, item, onClose, onOwned, go, toast }: { kind: Kin
 
 function EditText({ title, value, max, check, onOk, onClose, hint }: { title: string; value: string; max: number; check: (t: string) => string; onOk: (t: string) => void; onClose: () => void; hint: string }) {
   const [t, setT] = useState(value), v = tidy(t), bad = check(v);
+  useEffect(() => () => window.VNXY?.full?.(), []); // keyboard ditutup: sembunyikan lagi bar tombol HP
   return <Modal onClose={onClose} className="edt"><h2>{title}</h2><form onSubmit={(e) => { e.preventDefault(); if (!bad) onOk(v); }}><input autoFocus value={t} maxLength={max} aria-invalid={!!bad} onChange={(e) => setT(e.target.value)} /><p className={bad ? 'bad' : ''}><span>{bad || hint}</span><b>{[...t].length}/{max}</b></p><div className="row"><Btn kind="navy" onClick={onClose}>Batal</Btn><Btn kind="gold" disabled={!!bad} onClick={() => onOk(v)}>OK</Btn></div></form></Modal>;
 }
 
