@@ -1,9 +1,9 @@
-import { EL_LOSE, EL_WIN, elEdge, PETS, REGEN, SKILL_KEYS, statsAt, SWAP_CD, type Effect, type PetId, type SkillKey } from './data';
+import { EL_LOSE, EL_WIN, elEdge, PETS, REGEN, SKILL_KEYS, STAR_TURNS, statsAt, SWAP_CD, type Effect, type PetId, type SkillKey } from './data';
 
 export type Side = 'me' | 'ai';
 export interface Fighter {
   side: Side; pet: PetId; trainer: string; level: number; maxHp: number; hp: number; atk: number; spd: number; bonus: number;
-  energy: number; cd: Record<SkillKey, number>; regen: number; canRegen: boolean; shield: boolean; burn: number; slow: number; stun: boolean; ice: boolean; held?: Effect;
+  energy: number; cd: Record<SkillKey, number>; regen: number; canRegen: boolean; shield: boolean; burn: number; slow: number; stun: boolean; ice: boolean; held?: Effect; name?: string; // name = nama khusus bos
 }
 export function makeFighter(side: Side, pet: PetId, level: number, trainer: string, power = 1): Fighter {
   const s = statsAt(pet, level), hp = Math.round(s.hp * power);
@@ -98,6 +98,9 @@ export function supportHeal(t: Team) {
   const a = active(t); if (PETS[a.pet].role !== 'support') return 0; let mine = 0;
   for (const f of t.list) if (f.hp > 0) { const n = Math.min(f.maxHp - f.hp, Math.round(f.maxHp * 0.08)); f.hp += n; if (f === a) mine = n; } return mine;
 }
+export const nameOf = (f: Fighter) => f.name ?? PETS[f.pet].name;
+/** Bintang Adventure: menang 1, tanpa hero tumbang 2, menang cepat 3. */
+export const stageStars = (me: Team, foes: number, turns: number) => (turns <= STAR_TURNS * foes ? 3 : me.list.every((f) => f.hp > 0) ? 2 : 1);
 export function starsFor(t: Team) {
   if (t.list.length === 1) { const f = t.list[0]; return f.hp >= f.maxHp * 0.45 ? 3 : f.hp >= f.maxHp * 0.2 ? 2 : 1; }
   return Math.max(1, 3 - t.list.filter((f) => f.hp <= 0).length);

@@ -31,7 +31,7 @@ const CLIPS: Record<PetId, Record<SkillKey, Clip>> = {
   robot: { s1: 'shoot', s2: 'slam', s3: 'charge', ulti: 'megaBeam' },
 };
 class Actor {
-  root = new THREE.Group(); body = new THREE.Group(); rig: Rig; mats: THREE.MeshStandardMaterial[] = []; clip: Clip = 'idle'; t = 0; at = new THREE.Vector3(); h = 1; flash = 0; alpha = 0; yaw = 0; shield: THREE.Mesh; shieldOn = false; ice = false; iceU = { value: 0 }; ring: THREE.Mesh;
+  root = new THREE.Group(); body = new THREE.Group(); rig: Rig; mats: THREE.MeshStandardMaterial[] = []; clip: Clip = 'idle'; t = 0; at = new THREE.Vector3(); h = 1; flash = 0; alpha = 0; yaw = 0; shield: THREE.Mesh; shieldOn = false; ice = false; iceU = { value: 0 }; ring: THREE.Mesh; private sh: THREE.Mesh;
   constructor(src: THREE.Object3D, public spot: Spot, fx: Fx) {
     const m = clone(src); m.traverse((o) => { const x = o as THREE.Mesh; if (x.isMesh) { x.frustumCulled = false; x.material = (x.material as THREE.MeshStandardMaterial).clone(); const m = x.material as THREE.MeshStandardMaterial; this.mats.push(m);
       // sisi samping diwarnai lewat COLOR_0; cahaya emisi harus ikut warnanya
@@ -42,12 +42,19 @@ class Actor {
           .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vec3(.16, .6, 1.) * (.4 + 1.3 * dot(outgoingLight, vec3(.36))), uIce * .82);\n#include <opaque_fragment>');
       }; } });
     this.body.add(m); this.root.add(this.body); this.rig = new Rig(m); const col = PETS[spot.pet].color;
-    const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), new THREE.MeshBasicMaterial({ map: fx.tex, color: '#000', transparent: true, opacity: 0.6, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.004; this.root.add(sh);
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), new THREE.MeshBasicMaterial({ map: fx.tex, color: '#000', transparent: true, opacity: 0.6, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.004; this.root.add(sh); this.sh = sh;
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.46, 56), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); this.ring.rotation.x = -Math.PI / 2; this.ring.position.y = 0.006; if (!spot.turnable) this.root.add(this.ring);
     this.shield = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 3), new THREE.ShaderMaterial({ uniforms: { c: { value: new THREE.Color(PETS[spot.pet].glow) }, a: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying float f;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*normal);f=pow(1.-abs(dot(n,normalize(-p.xyz))),2.2);gl_Position=projectionMatrix*p;}', fragmentShader: 'uniform vec3 c;uniform float a;varying float f;void main(){float k=min(1.,(f*1.3+.08)*a);gl_FragColor=vec4(c,k);}' })); this.shield.position.y = 0.5; this.root.add(this.shield);
   }
   play(c: Clip) { this.clip = c; this.t = 0; }
+  /** Buang data GPU milik salinan ini saja; bentuk & tekstur model dipakai bersama lewat cache. */
+  free() {
+    this.mats.forEach((m) => m.dispose()); this.root.traverse((o) => { const s = o as THREE.SkinnedMesh; if (s.isSkinnedMesh) s.skeleton.dispose(); });
+    for (const o of [this.sh, this.ring, this.shield]) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); }
+  }
 }
+/** Model yang disimpan di memori: cukup untuk satu battle 3 vs 3; sisanya dibuang dari yang paling lama tidak dipakai. */
+const KEEP = 7;
 
 class Stage {
   private r?: THREE.WebGLRenderer; private scene = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(28, 16 / 9, 0.1, 200); fx = new Fx();
@@ -68,7 +75,7 @@ class Stage {
     const s = atob(((await r.json()) as { glb: string }[])[0].glb), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer;
   }
   load(id: PetId) {
-    let p = this.cache.get(id);
+    let p = this.cache.get(id); if (p) { this.cache.delete(id); this.cache.set(id, p); }
     if (!p) {
       const l = new GLTFLoader();
       // gambar tekstur dimuat lewat <img> (lebih aman di WebView & halaman ber-CSP daripada fetch blob)
@@ -77,16 +84,23 @@ class Stage {
         const o = g.scene; o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o, true), h = b.max.y - b.min.y, w = new THREE.Group(); // tinggi dinormalkan = 1, telapak di y=0
         o.scale.multiplyScalar(1 / h); o.position.set(-(b.min.x + b.max.x) / 2 / h, -b.min.y / h, -(b.min.z + b.max.z) / 2 / h); w.add(o); return w as THREE.Object3D;
       });
-      p.catch(() => this.cache.delete(id)); this.cache.set(id, p);
+      p.catch(() => this.cache.delete(id)); this.cache.set(id, p); this.trim();
     }
     return p;
   }
+  private trim() {
+    const used = new Set([...this.spots.values()].map((s) => s.pet));
+    for (const [id, p] of this.cache) { if (this.cache.size <= KEEP) return; if (used.has(id) || p === [...this.cache.values()].pop()) continue; this.cache.delete(id);
+      void p.then((o) => o.traverse((x) => { const m = x as THREE.Mesh; if (!m.isMesh) return; m.geometry.dispose(); for (const v of Object.values(m.material as THREE.MeshStandardMaterial)) if (v instanceof THREE.Texture) v.dispose(); (m.material as THREE.Material).dispose(); }), () => undefined); }
+  }
+  /** HP yang tidak kuat: ketajaman 3D turun bertahap supaya sentuhan tetap lancar. */
+  private slow = 0; private soft = 1; private pace(ms: number) { if (ms > 400 || this.frozen) return; this.slow += ((ms > 45 ? 1 : 0) - this.slow) * 0.03; if (this.slow > 0.7 && this.soft > 0.75) { this.soft -= 0.25; this.slow = 0; } }
   add(s: Spot) {
     this.spots.set(s.key, s); if (this.failed) return;
     void this.load(s.pet).then((src) => { if (this.spots.get(s.key) !== s) return; this.drop(s.key); const a = new Actor(src, s, this.fx); a.yaw = s.yaw; this.actors.set(s.key, a); this.scene.add(a.root); }).catch(() => undefined);
   }
   remove(s: Spot) { if (this.spots.get(s.key) !== s) return; this.spots.delete(s.key); this.drop(s.key); }
-  private drop(k: string) { const a = this.actors.get(k); if (!a) return; this.scene.remove(a.root); a.mats.forEach((m) => m.dispose()); this.actors.delete(k); }
+  private drop(k: string) { const a = this.actors.get(k); if (!a) return; this.scene.remove(a.root); a.free(); this.actors.delete(k); }
   actor(k: string) { return this.actors.get(k); }
   turn(k: string, d: number) { const a = this.actors.get(k); if (a) a.yaw += d; }
   play(k: string, c: Clip) { this.actors.get(k)?.play(c); }
@@ -149,10 +163,10 @@ class Stage {
   private ray = new THREE.Raycaster(); private ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); private n = new THREE.Vector2(); private a = new THREE.Vector3(); private b = new THREE.Vector3();
   private place(x: number, y: number, out: THREE.Vector3) { this.n.set((x / this.w) * 2 - 1, 1 - (y / this.hh) * 2); this.ray.setFromCamera(this.n, this.cam); return this.ray.ray.intersectPlane(this.ground, out); }
   loop = (now: number) => {
-    if (!this.frozen) requestAnimationFrame(this.loop); this.step(Math.min(0.05, (now - this.last) / 1000 || 0.016)); this.last = now;
+    if (!this.frozen) requestAnimationFrame(this.loop); this.pace(now - this.last); this.step(Math.min(0.05, (now - this.last) / 1000 || 0.016)); this.last = now;
   };
   step(dt: number) {
-    const r = this.r!; this.time += dt; const { w, h } = view(); const pr = Math.min(devicePixelRatio || 1, this.hd ? 2 : 1);
+    const r = this.r!; this.time += dt; const { w, h } = view(); const pr = Math.min(devicePixelRatio || 1, this.hd ? 2 : 1) * this.soft;
     if (w !== this.w || h !== this.hh || r.getPixelRatio() !== pr) { this.w = w; this.hh = h; r.setPixelRatio(pr); r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.fx.mat.uniforms.k.value = (h * pr) / (2 * Math.tan(THREE.MathUtils.degToRad(14))); }
     if (!this.actors.size) { r.clear(); return; }
     this.cam.position.set(0, 3.6, 11); this.cam.updateMatrixWorld();

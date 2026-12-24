@@ -7,21 +7,25 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Adventure, BattleMenu, Collection, Home, Shop, Upgrade, type Match } from './screens/Menus';
 import { Arena } from './screens/Arena';
-import { get, resetSave, rollDay, set, useSave } from './store';
+import { Scene } from './screens/Scene';
+import { REALMS } from './data';
+import { get, resetSave, rollDay, set, testClearRealm, UNLIMITED, useSave } from './store';
 import { stage } from './three/stage';
 import { Btn, Cover, Modal } from './ui';
 import { APP, UpdateBox, VERSION, findUpdate, type Update } from './update';
 import { useView } from './view';
+import './touch';
 
-const BG: Record<string, [string, number, number]> = { home: ['home', 2048 / 1152, 0.75], upgrade: ['home', 2048 / 1152, 0.75], battle: ['home', 2048 / 1152, 0.75], adventure: ['map', 2096 / 1184, 0.3] };
+const BG: Record<string, [string, number, number]> = { home: ['home', 2048 / 1152, 0.75], upgrade: ['home', 2048 / 1152, 0.75], battle: ['home', 2048 / 1152, 0.75] };
 
 function Settings({ close, found }: { close: () => void; found: (u: Update) => void }) {
-  const s = useSave(), [sure, setSure] = useState(false), [chk, setChk] = useState('Cek update');
+  const s = useSave(), [sure, setSure] = useState(false), [chk, setChk] = useState('Cek update'), [uji, setUji] = useState('Tamatkan realm');
   const check = () => { setChk('Mengecek…'); findUpdate().then((u) => { if (u) found(u); else setChk('Sudah terbaru'); }, () => setChk('Gagal, coba lagi')); };
   return <Modal onClose={close}><h2>Pengaturan</h2><label className="opt">Nama Trainer<input value={s.name} maxLength={12} onChange={(e) => set({ name: e.target.value })} /></label>
     <div className="opt">Suara<Btn kind={s.sound ? 'green' : 'navy'} onClick={() => set({ sound: !s.sound })}>{s.sound ? 'Aktif' : 'Mati'}</Btn></div>
     <div className="opt">Grafik<Btn kind={s.hd ? 'green' : 'navy'} onClick={() => { set({ hd: !s.hd }); stage.hd = !s.hd; }}>{s.hd ? 'Tajam' : 'Hemat baterai'}</Btn></div>
     <div className="opt">Ulang dari awal<Btn kind="red" onClick={() => { if (sure) { resetSave(); close(); } else setSure(true); }}>{sure ? 'Yakin hapus progres?' : 'Reset progres'}</Btn></div>
+    {UNLIMITED && <div className="opt">Uji Adventure<Btn kind="navy" onClick={() => setUji(testClearRealm() ? `Tamat: ${REALMS.filter((r) => get().stars[r.id][14]).length}/6 realm` : 'Semua tamat')}>{uji}</Btn></div>}
     {APP && <div className="opt">Pembaruan<Btn kind="navy" onClick={check}>{chk}</Btn></div>}
     <div className="row"><small>Versi {VERSION}</small><Btn kind="gold" onClick={close}>Tutup</Btn></div></Modal>;
 }
@@ -38,9 +42,9 @@ function App() {
     document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f);
   }, [inMatch, scr, go]);
   useEffect(() => { findUpdate().then((u) => { if (u) setUpd(u); }, () => { /* tanpa internet: tidak apa-apa */ }); }, []);
-  const p = { go, toast, fight: (m: Match) => setMatch({ ...m }) }, bg = match ? [match.realm, 2096 / 1184, 0.5] as [string, number, number] : BG[scr];
+  const p = { go, toast, fight: (m: Match) => setMatch({ ...m }) }, realm = REALMS.find((x) => x.id === match?.realm), bg = match ? [realm ? realm.bg ?? '' : match.realm, 2096 / 1184, 0.5] as [string, number, number] : BG[scr];
   return <div id="game" className={v.rotated ? 'rot' : ''} style={{ width: v.w, height: v.h }}>
-    <div className={`bg ${match ? '' : 'bg-' + scr}`}>{bg && <Cover ar={bg[1]} fy={bg[2]}><img key={bg[0]} src={`${import.meta.env.BASE_URL}bg/${bg[0]}.webp`} alt="" /></Cover>}</div>
+    <div className={`bg ${match ? '' : 'bg-' + scr}`}>{bg && <Cover ar={bg[1]} fy={bg[2]}>{bg[0] ? <img key={bg[0]} src={`${import.meta.env.BASE_URL}bg/${bg[0]}.webp`} alt="" /> : <Scene id={realm!.id} />}</Cover>}</div>
     {match ? null : scr === 'home' ? <Home {...p} settings={() => setCfg(true)} /> : scr === 'adventure' ? <Adventure {...p} /> : scr === 'collection' ? <Collection {...p} /> : scr === 'shop' ? <Shop {...p} /> : scr === 'upgrade' ? <Upgrade {...p} /> : <BattleMenu {...p} />}
     {match && <Arena key={JSON.stringify(match) + (match as Match & { k?: number }).k} match={match} go={go} again={(m) => setMatch({ ...m, k: Date.now() } as Match)} />}
     <canvas ref={cv} />
