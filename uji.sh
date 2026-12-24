@@ -13,15 +13,10 @@ sleep 30; for l in com.google.android.apps.nexuslauncher com.android.launcher3; 
 adb install -r PetArena-TEST.apk; ver awal; adb shell appops set $P REQUEST_INSTALL_PACKAGES allow
 buka; sleep 40; shot 1_buka
 adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
-ketuk "Profil"; sleep 3; ketuk "Ubah nama"; sleep 5; shot 2_keyboard
-adb shell input text ab; sleep 1; echo "KETUK ime: $(adb shell dumpsys input_method | grep -oE 'mInputShown=[a-z]+' | head -1)"; adb shell input keyevent 4; sleep 4; shot 3_keyboard_ditutup
-echo "KETUK ime: $(adb shell dumpsys input_method | grep -oE 'mInputShown=[a-z]+' | head -1)"
-adb shell dumpsys window | grep -iE "navigationbar.*(visible|mHasSurface)|mSystemUiVisibility|mLastSystemUiFlags" | head -5
-adb shell am force-stop $P; buka; sleep 30
-ketuk "Update"; sleep 1; lain; sleep 45; atas "unduh di latar"; buka; sleep 8; atas "kembali ke game"; shot 4_kembali_setelah_unduh_di_latar
-lain; sleep 3; buka; sleep 5; atas "buka lagi"; shot 5_buka_lagi
-ketuk "Pasang|Coba lagi|Update|Install"; sleep 25; atas "setelah ketuk"; shot 6_layar_pasang
-ketuk "Update|Install"; sleep 30; shot 7_hasil; ver akhir
-buka; sleep 25; shot 8_game_baru
+isi(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; XY=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep 'EditText' | tail -1 | sed -nE 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/p' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); echo "KETUK kolom $XY"; adb shell input tap $XY; }
+ime(){ echo "KETUK ime $1: $(adb shell dumpsys input_method | grep -oE 'mInputShown=[a-z]+' | head -1) nav: $(adb shell dumpsys window | grep -E 'InsetsSource.*(navigationBars|NAVIGATION_BAR)|type=ITYPE_NAVIGATION_BAR|mSystemUiVisibility=|mLastSystemUiFlags' | head -2 | tr -s ' ' | tr '\n' ' ')"; }
+ketuk "Profil"; sleep 3; ketuk "Ubah nama"; sleep 4; isi; sleep 5; ime terbuka; shot 2_keyboard
+adb shell input text ab; sleep 1; adb shell input keyevent 4; sleep 4; ime "ditutup tombol kembali"; shot 3_ditutup_kembali
+isi; sleep 5; ime "terbuka lagi"; ketuk "OK"; sleep 4; ime "setelah OK"; shot 4_setelah_OK
 adb logcat -d | grep -E "AndroidRuntime|Background activity (start|launch)" | tail -8
 true
