@@ -1,7 +1,7 @@
 {
-  "code": 13,
-  "name": "0.9.1.13",
-  "size": 34917459,
-  "url": "https://github.com/YogaSetiawanXsaintz/vnxy-arena-3d/releases/download/uji-0.9.1.13/VNXY-Arena-TEST.apk",
-  "notes": "v0.9.1: 7 latar lobby di Shop\n\n- Shop punya tab Latar: Api, Es, Petir, Alam, Cahaya, Kegelapan, Pinkara\n- Harga 200 diamond, langsung dipakai setelah dibeli\n- Tombol Latar di Home untuk ganti latar kapan saja\n\n"
+  "code": 14,
+  "name": "0.10.0.14",
+  "size": 35007931,
+  "url": "https://github.com/YogaSetiawanXsaintz/vnxy-arena-3d/releases/download/uji-0.10.0.14/VNXY-Arena-TEST.apk",
+  "notes": "v0.10.0: halaman Profil dan layar Memuat Pertandingan\n\n- Halaman Profil: avatar, frame, banner, gelar, bio, karakter favorit, statistik\n- 35 achievement, 14 frame, dan 15 gelar\n- Layar Memuat Pertandingan baru, mengikuti hero yang bertanding\n- Ubah nama pindah dari Pengaturan ke Profil\n\n"
 }
