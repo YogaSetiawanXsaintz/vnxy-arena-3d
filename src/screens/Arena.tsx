@@ -27,11 +27,11 @@ function setup(m: Match): Record<Side, Team> {
 }
 
 export function Arena({ match, go, again }: { match: Match; go: Go; again: (m: Match) => void }) {
-  const [, force] = useState(0), re = useCallback(() => force((x) => x + 1), []), f = useRef<Record<Side, Team>>(null!); if (!f.current) f.current = setup(match);
+  const [, force] = useState(0), re = useCallback(() => force((x) => x + 1), []), f = useRef<Record<Side, Team>>(null!); if (!f.current) { f.current = setup(match); stage.cover = f; }
   const [turn, setTurn] = useState<Side | null>(null), [round, setRound] = useState(1), [log, setLog] = useState('Bersiap…'), [pops, setPops] = useState<Pop[]>([]), [end, setEnd] = useState<End | null>(null), [pause, setPause] = useState(false), [ready, setReady] = useState(false), [load, setLoad] = useState<Load>({ done: 0, total: 3, label: 'Menyiapkan arena…' }), [out, setOut] = useState(false), [err, setErr] = useState(false), [dark, setDark] = useState(''), [left, setLeft] = useState(0);
   const pick = useRef<((k: SkillKey) => void) | null>(null), paused = useRef(false); paused.current = pause;
   const running = useRef(false), limit = useRef(0);
-  const regen = useRef<(s: Side) => boolean>(() => false);
+  const regen = useRef<(s: Side) => boolean>(() => false), full = useRef<() => void>(() => undefined);
   const swapping = useRef(false), swap = useRef<(i: number) => void>(() => undefined);
   const T = f.current, me = active(T.me), ai = active(T.ai), realm = REALMS.find((r) => r.id === match.realm);
 
@@ -88,14 +88,16 @@ export function Arena({ match, go, again }: { match: Match; go: Go; again: (m: M
       tickTeam(T.me, dt); tickTeam(T.ai, dt);
       if (pick.current && !swapping.current) { limit.current -= dt; setLeft(Math.max(0, Math.ceil(limit.current))); if (limit.current <= 0 && canUse(F.me, 's1')) pick.current('s1'); }
     }, 100);
+    const seen = new Promise<void>((r) => { full.current = r; });
     const run = async () => {
       // Layar VS: tiga langkah asli (latar arena + kedua hero), tampil minimal VS_MIN
       const wants = [{ label: 'Menyiapkan arena…', go: () => new Promise<void>((r) => { const i = new Image(); i.onload = i.onerror = () => r(); i.src = `${import.meta.env.BASE_URL}bg/${REALMS.find((x) => x.id === match.realm)?.bg ?? match.realm}.webp`; }) }, ...[F.me.pet, F.ai.pet].map((x) => ({ label: `Memanggil ${PETS[x].name}…`, go: () => stage.load(x) }))], left = new Set(wants);
       const step = () => alive && setLoad({ done: wants.length - left.size, total: wants.length, label: [...left][0]?.label ?? 'Siap bertanding!' });
       const min = wait(VS_MIN), slot = VS_MIN / (wants.length + 1); // langkah yang sudah ada di memori tetap diberi jeda supaya bar terlihat berjalan
       try { await Promise.all(wants.map(async (w, i) => { await Promise.all([w.go(), wait(slot * (i + 1))]); left.delete(w); step(); })); } catch { if (alive) setErr(true); return; }
-      await min; if (!alive) return; setOut(true); await wait(VS_OUT);
-      if (!alive) return; for (const t of [T.me, T.ai]) for (const x of t.list) void stage.load(x.pet).catch(() => undefined); setReady(true); running.current = true; let side: Side = F.me.spd >= F.ai.spd ? 'me' : 'ai', n = 0; setLog(side === 'me' ? 'Kamu lebih cepat, serang duluan!' : `${nameOf(F.ai)} lebih cepat dan menyerang duluan.`); await hold(1000);
+      await min; await Promise.all([seen, stage.warm()]); if (!alive) return; // tunggu sampai bar terlihat 100%, sambil menyiapkan 3D di balik layar
+      stage.cover = null; setOut(true); await wait(VS_OUT);
+      if (!alive) return; void (async () => { for (const t of [T.me, T.ai]) for (const x of t.list) { if (!alive) return; await stage.load(x.pet).catch(() => undefined); await wait(500); } })(); /* cadangan dimuat satu per satu supaya awal battle tidak tersendat */ setReady(true); running.current = true; let side: Side = F.me.spd >= F.ai.spd ? 'me' : 'ai', n = 0; setLog(side === 'me' ? 'Kamu lebih cepat, serang duluan!' : `${nameOf(F.ai)} lebih cepat dan menyerang duluan.`); await hold(1000);
       while (alive) {
         const a = F[side]; setTurn(side); setRound(Math.floor(n / 2) + 1); const b = burnTick(a);
         if (b) { pop(side, `-${b}`, 'burn'); re(); if (a.hp <= 0) { if (await fallen(side)) return finish(side !== 'me'); if (!alive) return; side = side === 'me' ? 'ai' : 'me'; n++; continue; } await hold(450); }
@@ -107,7 +109,7 @@ export function Arena({ match, go, again }: { match: Match; go: Go; again: (m: M
         side = side === 'me' ? 'ai' : 'me'; n++; await hold(250);
       }
     };
-    void run(); return () => { alive = false; running.current = false; clearInterval(clock); pick.current = null; };
+    void run(); return () => { alive = false; if (stage.cover === f) stage.cover = null; running.current = false; clearInterval(clock); pick.current = null; };
   }, [match, re]);
 
   const my = turn === 'me' && !!pick.current;
@@ -123,7 +125,7 @@ export function Arena({ match, go, again }: { match: Match; go: Go; again: (m: M
       <SkillPad me={me} my={my} key={me.pet} onPick={(k) => !swapping.current && pick.current?.(k)} onInfo={setLog} onRegen={() => regen.current('me')} />
       {T.me.list.length > 1 && <div className="bench">{T.me.list.map((x, i) => i !== T.me.i && <button type="button" key={i} aria-label={`Tukar ke ${PETS[x.pet].name}`} className={x.hp <= 0 ? 'dead' : my && T.me.swap <= 0 ? 'ok' : ''} onClick={() => swap.current(i)}><Face id={x.pet}>{T.me.swap > 0 && x.hp > 0 && <><span className="sweep" style={{ ['--l' as string]: (T.me.swap / SWAP_CD) * 100 + '%' }} /><u>{Math.ceil(T.me.swap)}</u></>}</Face><ElBadge id={x.pet} s={3} />{x.hp > 0 && elEdge(PETS[x.pet].el, PETS[ai.pet].el) !== 0 && <i className={elEdge(PETS[x.pet].el, PETS[ai.pet].el) > 0 ? 'adv' : 'dis'}>{elEdge(PETS[x.pet].el, PETS[ai.pet].el) > 0 ? '▲' : '▼'}</i>}<span className="bar hp"><i style={{ width: (x.hp / x.maxHp) * 100 + '%' }} /></span><small>{PETS[x.pet].name}</small></button>)}</div>}
       <div className="log panel" aria-live="polite">{log}</div>
-      {!ready && <Versus teams={T} boss={match.mode === 'stage' && match.stage % 5 === 0} load={load} out={out} err={err} onBack={() => go('home')} />}
+      {!ready && <Versus teams={T} boss={match.mode === 'stage' && match.stage % 5 === 0} load={load} out={out} err={err} onBack={() => go('home')} onFull={() => full.current()} />}
       {pause && !end && <Modal onClose={() => setPause(false)}><h2>Jeda</h2><p>Keluar sekarang berarti battle ini tidak dihitung.</p><div className="row"><Btn kind="navy" onClick={() => go(match.mode === 'stage' ? 'adventure' : 'home')}>Keluar</Btn><Btn kind="gold" onClick={() => setPause(false)}>Lanjut</Btn></div></Modal>}
       {end && <Modal className={end.win ? 'win' : 'los'}><h1>{end.win ? 'MENANG!' : 'KALAH'}</h1>{end.win ? <div className="stars3">{[1, 2, 3].map((z) => <i key={z} className={end.stars >= z ? 'y' : ''} style={{ animationDelay: z * 0.18 + 's' }}><Icon n="star" s={8} /></i>)}</div> : <p>Upgrade karaktermu lalu coba lagi.</p>}{end.win && end.stars < 3 && match.mode === 'stage' && <p className="hint">Bintang 3: menang dalam {STAR_TURNS * T.ai.list.length} giliran.</p>}<div className="got">{end.coin > 0 && <span><Coin s={3.6} />{fmt(end.coin)}</span>}{end.gem > 0 && <span><Gem s={3.6} />{end.gem}</span>}<span>EXP +{end.exp}</span></div><div className="row"><Btn kind="navy" onClick={() => go(match.mode === 'stage' ? 'adventure' : 'home')}>{match.mode === 'stage' ? 'Peta' : 'Home'}</Btn>{!end.win && <Btn kind="cyan" onClick={() => go('upgrade')}>Upgrade</Btn>}{end.win && match.mode === 'stage' && match.stage < STAGES ? <Btn kind="gold" onClick={() => again({ ...match, stage: match.stage + 1 })}>Stage berikutnya</Btn> : <Btn kind="gold" onClick={() => again({ ...match })}>Main lagi</Btn>}</div></Modal>}
     </div>

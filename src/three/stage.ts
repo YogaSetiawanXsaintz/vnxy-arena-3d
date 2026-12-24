@@ -70,6 +70,10 @@ const KEEP = 7;
 class Stage {
   private r?: THREE.WebGLRenderer; private scene = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(28, 16 / 9, 0.1, 200); fx = new Fx();
   private cache = new Map<PetId, Promise<THREE.Object3D>>(); private spots = new Map<string, Spot>(); private actors = new Map<string, Actor>(); private last = 0; private time = 0; private w = 0; private hh = 0; hd = true; failed = false; frozen = false;
+  /** Layar VS menutupi arena: berhenti menggambar, dan hero dimuat setelah animasi masuknya selesai. */
+  cover: unknown = null; get covered() { return !!this.cover; } private line: Promise<unknown> = Promise.resolve();
+  /** Gambar satu frame di balik layar VS supaya shader dan tekstur sudah siap saat arena terlihat. */
+  async warm() { await new Promise((r) => setTimeout(r, 80)); if (this.r && !this.failed) this.step(0.016); }
   attach(canvas: HTMLCanvasElement) {
     if (this.r) return;
     try { this.r = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' }); } catch { this.failed = true; return; }
@@ -91,11 +95,12 @@ class Stage {
       const l = new GLTFLoader();
       // gambar tekstur dimuat lewat <img> (lebih aman di WebView & halaman ber-CSP daripada fetch blob)
       l.register((parser) => { (parser as unknown as { textureLoader: THREE.Loader }).textureLoader = new THREE.TextureLoader(); return { name: 'img-texture' }; });
-      p = this.bytes(id).then((buf) => l.parseAsync(buf, '')).then((g) => {
+      const quiet = this.covered ? new Promise((r) => setTimeout(r, 750)) : undefined, prev = this.line; // satu hero selesai dulu baru berikutnya
+      p = this.bytes(id).then(async (buf) => { await quiet; await prev; return l.parseAsync(buf, ''); }).then((g) => {
         const o = g.scene; o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o, true), h = b.max.y - b.min.y, w = new THREE.Group(); // tinggi dinormalkan = 1, telapak di y=0
         o.scale.multiplyScalar(1 / h); o.position.set(-(b.min.x + b.max.x) / 2 / h, -b.min.y / h, -(b.min.z + b.max.z) / 2 / h); w.add(o); return w as THREE.Object3D;
       });
-      p.catch(() => this.cache.delete(id)); this.cache.set(id, p); this.trim();
+      p.catch(() => this.cache.delete(id)); this.cache.set(id, p); this.line = p.catch(() => undefined); this.trim();
     }
     return p;
   }
@@ -179,7 +184,7 @@ class Stage {
   private ray = new THREE.Raycaster(); private ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); private n = new THREE.Vector2(); private a = new THREE.Vector3(); private b = new THREE.Vector3();
   private place(x: number, y: number, out: THREE.Vector3) { this.n.set((x / this.w) * 2 - 1, 1 - (y / this.hh) * 2); this.ray.setFromCamera(this.n, this.cam); return this.ray.ray.intersectPlane(this.ground, out); }
   loop = (now: number) => {
-    if (!this.frozen) requestAnimationFrame(this.loop); this.pace(now - this.last); this.step(Math.min(0.05, (now - this.last) / 1000 || 0.016)); this.last = now;
+    if (!this.frozen) requestAnimationFrame(this.loop); if (this.covered) { this.last = now; return; } this.pace(now - this.last); this.step(Math.min(0.05, (now - this.last) / 1000 || 0.016)); this.last = now;
   };
   step(dt: number) {
     const r = this.r!; this.time += dt; const { w, h } = view(); const pr = Math.min(devicePixelRatio || 1, this.hd ? 2 : 1) * this.soft;
