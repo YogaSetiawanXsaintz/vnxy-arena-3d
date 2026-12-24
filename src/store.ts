@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { LOBBIES, type LobbyId, CHESTS, chestReward, LOGIN, LOGIN_FULL, PETS, PET_IDS, prevRealm, QUESTS, STAGES, TEAM_SIZE, START, trainerExpMax, upgradeCost, MAX_LEVEL, DAILY_GIFT, REALMS, type PetId, type QuestId, type RealmId } from './data';
+import { LOBBIES, type LobbyId, CHESTS, chestReward, LOGIN, LOGIN_FULL, PETS, PET_IDS, prevRealm, QUESTS, STAGES, TEAM_SIZE, START, trainerExpMax, upgradeCost, MAX_LEVEL, DAILY_GIFT, REALMS, type PetId, type QuestId, type RealmId, type El } from './data';
+import { cosOwned, itemOf, type Kind } from './cosmetics';
 
 /** Mode uji (npm run build:uji): koin & diamond tidak berkurang. Versi rilis selalu mati. */
 export const UNLIMITED = import.meta.env.VITE_UNLIMITED === '1';
@@ -11,16 +12,22 @@ export interface Save {
   sound: boolean; music: boolean; hd: boolean;
   chest: Partial<Record<RealmId, number[]>>; // peti bintang (urutan di CHESTS) yang sudah diambil
   lobby: LobbyId; lobbies: LobbyId[]; // latar Home yang dipakai dan yang sudah dibeli
+  uid: string; bio: string; title: string; frame: string; banner: LobbyId; // profil; title & frame = id di cosmetics.ts
+  avatar: PetId | null; fav: PetId | null; // null = ikut ketua tim (fav) / ikut karakter favorit (avatar)
+  cos: string[]; // kosmetik yang dibeli, "jenis:id"
+  stat: { battle: number; win: number; el: Partial<Record<El, number>> }; // el = kemenangan dengan elemen itu di tim
   login: { n: number; last: number }; // n = hadiah login yang sudah diambil di putaran ini, last = tanggal ambil terakhir (YYYYMMDD)
 }
 const KEY = 'vnxy-arena-3d';
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+/** ID pemain: dibuat sekali, tetap sama walau progres diulang. */
+const newId = () => 'VX-' + Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join('');
 const fresh = (): Save => ({
   name: UNLIMITED ? 'YOGA' : 'TRAINER', level: 1, exp: 0, coins: START.coins, gems: START.gems, pet: 'pyro', team: ['pyro', 'frosty'], owned: { pyro: 1, frosty: 1 },
-  stars: Object.fromEntries(REALMS.map((r) => [r.id, []])) as unknown as Save['stars'], open: [], day: today(), quest: { win: 0, upgrade: 0, explore: 0 }, gift: false, sound: true, music: true, hd: true, chest: {}, lobby: 'biasa', lobbies: [], login: { n: 0, last: 0 },
+  stars: Object.fromEntries(REALMS.map((r) => [r.id, []])) as unknown as Save['stars'], open: [], day: today(), quest: { win: 0, upgrade: 0, explore: 0 }, gift: false, sound: true, music: true, hd: true, chest: {}, lobby: 'biasa', lobbies: [], uid: newId(), bio: '', title: 'baru', frame: 'polos', banner: 'biasa', avatar: null, fav: null, cos: [], stat: { battle: 0, win: 0, el: {} }, login: { n: 0, last: 0 },
 });
 const load = (): Save => {
-  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { const o = { ...fresh(), ...s, stars: { ...fresh().stars, ...s.stars } } as Save; o.owned = { ...s.owned }; if (!s.open) o.open = (['volcano', 'frozen'] as RealmId[]).filter((r) => starTotal(o, prevRealm(r)!.id) >= 20 || starTotal(o, r) > 0); if (!s.team) o.team = [o.pet, ...PET_IDS.filter((x) => x !== o.pet && o.owned[x]).sort((a, b) => o.owned[b]! - o.owned[a]!)].slice(0, TEAM_SIZE); o.team = o.team.filter((x) => o.owned[x]); if (!o.team.length) o.team = [o.pet]; o.pet = o.team[0]; if (!LOBBIES[o.lobby]) o.lobby = 'biasa'; return o; } } catch { /* penyimpanan tidak tersedia */ }
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { const o = { ...fresh(), ...s, stars: { ...fresh().stars, ...s.stars } } as Save; o.owned = { ...s.owned }; if (!s.open) o.open = (['volcano', 'frozen'] as RealmId[]).filter((r) => starTotal(o, prevRealm(r)!.id) >= 20 || starTotal(o, r) > 0); if (!s.team) o.team = [o.pet, ...PET_IDS.filter((x) => x !== o.pet && o.owned[x]).sort((a, b) => o.owned[b]! - o.owned[a]!)].slice(0, TEAM_SIZE); o.team = o.team.filter((x) => o.owned[x]); if (!o.team.length) o.team = [o.pet]; o.pet = o.team[0]; if (!LOBBIES[o.lobby]) o.lobby = 'biasa'; if (!LOBBIES[o.banner]) o.banner = 'biasa'; if (!s.stat) { const n = REALMS.reduce((a, r) => a + o.stars[r.id].filter(Boolean).length, 0); o.stat = { battle: n, win: n, el: {} }; } /* save lama: minimal sebanyak stage yang sudah menang */ return o; } } catch { /* penyimpanan tidak tersedia */ }
   return fresh();
 };
 export const starTotal = (s: Save, r: RealmId) => s.stars[r].reduce((a, b) => a + (b || 0), 0);
@@ -34,9 +41,24 @@ export function set(p: Partial<Save>) {
 }
 export function rollDay() { if (state.day !== today()) set({ day: today(), quest: { win: 0, upgrade: 0, explore: 0 }, gift: false }); }
 rollDay();
+set({}); // simpan ID pemain dan data baru dari versi lama
 export const useSave = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, get);
 
-export const resetSave = () => set(fresh());
+export const resetSave = () => set({ ...fresh(), uid: state.uid });
+/** Hero di podium lobby, dan hero di foto profil. */
+export const favOf = (s: Save): PetId => (s.fav && s.owned[s.fav] ? s.fav : s.pet);
+export const avatarOf = (s: Save): PetId => (s.avatar && s.owned[s.avatar] ? s.avatar : favOf(s));
+/** Catat battle yang selesai. */
+export function record(win: boolean, els: El[]) {
+  const t = state.stat, el = { ...t.el }; if (win) for (const e of new Set(els)) el[e] = (el[e] ?? 0) + 1;
+  set({ stat: { battle: t.battle + 1, win: t.win + (win ? 1 : 0), el } });
+}
+/** Beli kosmetik profil. Banner = latar lobby yang sama. */
+export function buyCos(k: Kind, id: string): 'ok' | 'coin' | 'gem' {
+  const x = itemOf(k, id)!, u = x.unlock, coin = 'coin' in u ? u.coin : 0, gem = 'gem' in u ? u.gem : 0; if (cosOwned(state, k, x)) return 'ok';
+  if (!UNLIMITED && state.coins < coin) return 'coin'; if (!UNLIMITED && state.gems < gem) return 'gem';
+  set({ ...(UNLIMITED ? {} : { coins: state.coins - coin, gems: state.gems - gem }), ...(k === 'banner' ? { lobbies: [...state.lobbies, id as LobbyId] } : { cos: [...state.cos, `${k}:${id}`] }) }); return 'ok';
+}
 export const questDone = (id: QuestId) => { rollDay(); if (state.quest[id] === 0) set({ quest: { ...state.quest, [id]: 1 } }); };
 export function claimQuest(id: QuestId) {
   if (state.quest[id] !== 1) return false;

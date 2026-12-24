@@ -2,9 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LOBBIES, LOBBY_IDS, type LobbyId, CHESTS, chestReward, DAILY_GIFT, MAX_LEVEL, PETS, PET_IDS, prevRealm, QUESTS, RARITIES, REALMS, REPLAY, ROLES, SKILL_KEYS, STAGES, TEAM_SIZE, stageInfo, trainerExpMax, upgradeCost, type PetId, type RealmId } from '../data';
 import { Coin, Gem, Icon } from '../icons';
 import { sfx } from '../sound';
-import { buyLobby, lobbyOwned, buy, chestReady, claimChest, loginReady, setTeam, claimGift, claimQuest, nextStage, realmOpen, set, starTotal, UNLIMITED, upgrade, useSave } from '../store';
+import { avatarOf, favOf, buyLobby, lobbyOwned, buy, chestReady, claimChest, loginReady, setTeam, claimGift, claimQuest, nextStage, realmOpen, set, starTotal, UNLIMITED, upgrade, useSave } from '../store';
 import { stage } from '../three/stage';
-import { Art, Badge, Btn, Cover, ElBadge, Face, fmt, Modal, PetSpot, Price, Stats, Tags, Top, Wallet, type Go } from '../ui';
+import { Art, Badge, Btn, Cover, ElBadge, Face, fmt, Logo, Modal, PetName, PetSpot, Side, Price, Stats, Tags, Top, Wallet, type Go } from '../ui';
+import { frameOf } from '../cosmetics';
+import { Avatar } from './Avatar';
+import { FrameShop } from './Profile';
 import { LoginModal } from './Login';
 import { ModeModal } from './Mode';
 import { TeamModal, TeamRow } from './Team';
@@ -17,17 +20,16 @@ const HOME_AR = 2048 / 1152;
 /** Jendela login terbuka sendiri sekali saat game dibuka, bila hadiahnya belum diambil. */
 let greeted = false;
 export function Home({ go, toast, fight, settings }: P & { settings: () => void }) {
-  const s = useSave(), lob = LOBBIES[s.lobby], max = trainerExpMax(s.level), pet = PETS[s.pet], [login, setLogin] = useState(false), [mode, setMode] = useState(false);
+  const s = useSave(), lob = LOBBIES[s.lobby], max = trainerExpMax(s.level), fav = favOf(s), [login, setLogin] = useState(false), [mode, setMode] = useState(false);
   useEffect(() => { if (!greeted && loginReady(s)) setLogin(true); greeted = true; }, []);
-  const nav: [string, string, string][] = [['home', 'Home', 'home'], ['adventure', 'Adventure', 'map'], ['collection', 'Collection', 'cards'], ['shop', 'Shop', 'shop'], ['upgrade', 'Upgrade', 'up'], ['battle', 'Battle', 'battle']];
   return <main className="screen home">{UNLIMITED && <span className="uji">MODE UJI: koin dan diamond tanpa batas</span>}
-    <Cover ar={lob.ar} fy={0.75}><PetSpot pet={s.pet} style={{ left: lob.spot[0] - 13.5 + '%', top: lob.spot[1] - 31.22 * lob.ar + '%', width: '27%', height: 31.22 * lob.ar + '%' }} /></Cover>
-    <div className="logo"><svg viewBox="0 0 60 66" aria-hidden><path d="M30 1 38 20 57 8 50 38 30 65 10 38 3 8 22 20z" fill="#1d7bff" /><path d="M30 1 38 20 30 34 22 20z" fill="#bff3ff" /><path d="M57 8 50 38 30 48 38 20z" fill="#45c4ff" /><path d="M3 8 10 38 30 48 22 20z" fill="#7fdcff" /><path d="M10 38 30 48 50 38 30 65z" fill="#1560e0" /></svg><div><b>VNXY</b><i>ARENA</i></div></div>
-    <div className="profile panel"><span className="ava" style={{ background: `radial-gradient(circle at 50% 30%, ${pet.color}, #0b1b52 75%)` }}><Art id={s.pet} /></span><div><strong>{s.name}</strong><small>Trainer Lv.{s.level}</small><div className="bar exp"><i style={{ width: `${(s.exp / max) * 100}%` }} /><span>EXP {s.exp} / {max}</span></div></div></div>
+    <Cover ar={lob.ar} fy={0.75}><PetSpot pet={fav} style={{ left: lob.spot[0] - 13.5 + '%', top: lob.spot[1] - 31.22 * lob.ar + '%', width: '27%', height: 31.22 * lob.ar + '%' }} /></Cover>
+    <Logo />
+    <button type="button" className="profile panel" aria-label="Buka profil" onClick={() => { sfx.tap(); go('profil'); }}><Avatar pet={avatarOf(s)} frame={frameOf(s.frame)} s={10} /><div><strong>{s.name}</strong><small>Trainer Lv.{s.level}</small><div className="bar exp"><i style={{ width: `${(s.exp / max) * 100}%` }} /><span>EXP {s.exp} / {max}</span></div></div><span className="ped"><Icon n="pencil" s={2.2} /></span></button>
     <div className="topright"><Wallet /><Btn className="sq" onClick={settings} label="Pengaturan"><Icon n="gear" s={4} /></Btn></div>
     <Btn kind="pink" className="lgn" onClick={() => setLogin(true)}><Icon n="calendar" s={3} />Login 7 Hari{loginReady(s) && <i className="dot" />}</Btn><Btn kind="navy" className="lgn ltr" onClick={() => go('latar')}><Icon n="image" s={3} />Latar</Btn>{login && <LoginModal onClose={() => setLogin(false)} toast={toast} />}
-    <nav>{nav.map(([k, t, i]) => <Btn key={k} kind={k === 'home' ? 'gold' : 'navy'} className="nav" onClick={() => go(k)}><Icon n={i} s={4.4} /><span>{t}</span></Btn>)}</nav>
-    <div className="petname"><ElBadge id={s.pet} s={3.400} /><b>{pet.name}</b><Badge r={pet.rarity} /><span>Lv.{s.owned[s.pet]}</span></div>
+    <Side on="home" go={go} />
+    <PetName id={fav} />
     <aside>
       <section className="panel quests"><h2>Daily Quest</h2>{QUESTS.map((q) => { const st = s.quest[q.id], r = q.reward as { coin?: number; gem?: number }; return <div key={q.id} className={`q st${st}`}><span className="tick">{st > 0 && <Icon n="check" s={2.4} />}</span><span className="qt">{q.text}</span>{st === 1 ? <Btn kind="green" className="mini" onClick={() => { if (claimQuest(q.id)) { sfx.coin(); toast('Hadiah quest diterima!'); } }}>Ambil</Btn> : <span className="rw">{r.gem ? <Gem s={2.800} /> : <Coin s={2.800} />}{fmt(r.gem || r.coin || 0)}</span>}</div>; })}</section>
       <section className="panel gift"><div><h2>Hadiah Harian</h2><p><Coin s={2.6} />{fmt(DAILY_GIFT.coin)} <Gem s={2.6} />{DAILY_GIFT.gem}</p></div><Btn kind="pink" disabled={s.gift} onClick={() => { if (claimGift()) { sfx.coin(); toast('Hadiah harian diterima!'); } }}><Icon n={s.gift ? 'check' : 'gift'} s={2.6} />{s.gift ? 'Sudah' : 'Ambil'}</Btn></section>
@@ -84,10 +86,10 @@ function LobbyShop({ toast, box }: { toast: Toast; box: React.RefObject<HTMLDivE
 }
 
 export function Shop({ go, toast, start = 'ALL' }: P & { start?: string }) {
-  const s = useSave(), [tab, setTab] = useState(start), bgs = tab === 'BG', [ask, setAsk] = useState<PetId | null>(null), row = useRef<HTMLDivElement>(null), slide = (d: number) => row.current?.scrollBy({ left: d * row.current.clientWidth * 0.8, behavior: 'smooth' }); const list = PET_IDS.filter((x) => tab === 'ALL' || PETS[x].rarity === tab);
+  const s = useSave(), [tab, setTab] = useState(start), bgs = tab === 'BG', frs = tab === 'FR', [ask, setAsk] = useState<PetId | null>(null), row = useRef<HTMLDivElement>(null), slide = (d: number) => row.current?.scrollBy({ left: d * row.current.clientWidth * 0.8, behavior: 'smooth' }); const list = PET_IDS.filter((x) => tab === 'ALL' || PETS[x].rarity === tab);
   const ok = () => { const id = ask!, r = buy(id); setAsk(null); if (r === 'ok') { sfx.up(); toast(`${PETS[id].name} masuk ke Collection!`); } else { sfx.no(); toast(r === 'coin' ? 'Koin belum cukup.' : 'Diamond belum cukup. Menangkan stage Adventure.'); } };
-  return <main className="screen flat"><Top icon="shop" title="Card Shop" go={go} /><Tabs v={tab} on={setTab} more={[['BG', 'Latar']]} />
-    {(bgs || list.length > 5) && <><Btn className="sq arw l" onClick={() => slide(-1)} label="Geser kiri"><Icon n="back" s={3.4} /></Btn><Btn className="sq arw r" onClick={() => slide(1)} label="Geser kanan"><Icon n="back" s={3.4} style={{ transform: 'scaleX(-1)' }} /></Btn></>}{bgs ? <LobbyShop toast={toast} box={row} /> : <><div className="shop scr" ref={row} onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY; }}>{list.map((id) => <button type="button" key={id} className={`card tall r-${PETS[id].rarity}`} disabled={!!s.owned[id]} onClick={() => { sfx.tap(); setAsk(id); }}><Art id={id} /><ElBadge id={id} className="cel" /><b>{PETS[id].name}</b><Badge r={PETS[id].rarity} /><span className="cost">{s.owned[id] ? <><Icon n="check" s={3} />Dimiliki</> : <Price id={id} s={3.6} />}</span></button>)}
+  return <main className="screen flat"><Top icon="shop" title="Card Shop" go={go} /><Tabs v={tab} on={setTab} more={[['BG', 'Latar'], ['FR', 'Frame']]} />
+    {(bgs || frs || list.length > 5) && <><Btn className="sq arw l" onClick={() => slide(-1)} label="Geser kiri"><Icon n="back" s={3.4} /></Btn><Btn className="sq arw r" onClick={() => slide(1)} label="Geser kanan"><Icon n="back" s={3.4} style={{ transform: 'scaleX(-1)' }} /></Btn></>}{bgs ? <LobbyShop toast={toast} box={row} /> : frs ? <FrameShop go={go} toast={toast} box={row} /> : <><div className="shop scr" ref={row} onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY; }}>{list.map((id) => <button type="button" key={id} className={`card tall r-${PETS[id].rarity}`} disabled={!!s.owned[id]} onClick={() => { sfx.tap(); setAsk(id); }}><Art id={id} /><ElBadge id={id} className="cel" /><b>{PETS[id].name}</b><Badge r={PETS[id].rarity} /><span className="cost">{s.owned[id] ? <><Icon n="check" s={3} />Dimiliki</> : <Price id={id} s={3.6} />}</span></button>)}
       {tab === 'ALL' && [0].map((k) => <div key={k} className="card tall soon"><Icon n="lock" s={6} /><b>???</b><small>Segera hadir</small></div>)}{!list.length && <p className="empty">Belum ada karakter di rarity ini.</p>}</div>
     <p className="panel tip"><Icon n="info" s={3.4} />Kartu dengan rarity lebih tinggi memiliki kekuatan yang lebih besar!</p></>}
     {ask && <Modal onClose={() => setAsk(null)}><h2>Beli {PETS[ask].name}?</h2><div className="buy"><Art id={ask} /><div><Badge r={PETS[ask].rarity} /><Tags id={ask} /><Stats id={ask} lv={1} /><p>Harga: <Price id={ask} s={3} /></p></div></div><div className="row"><Btn kind="navy" onClick={() => setAsk(null)}>Batal</Btn><Btn kind="gold" onClick={ok}>Beli</Btn></div></Modal>}
@@ -107,7 +109,7 @@ export function Upgrade({ go, toast }: P) {
 export function BattleMenu({ go, fight }: P) {
   const s = useSave(), p = PETS[s.pet], lv = s.owned[s.pet]!, [team, setTeamOpen] = useState(false);
   return <main className="screen bm"><Top icon="battle" title="Battle" go={go} />
-    <section className="panel mypet" style={{ ['--c' as string]: p.color }}><div className="show"><i className="plate" /><PetSpot pet={s.pet} yaw={0.25} style={{ inset: '0 15% 7% 15%' }} /></div><div className="dh"><h2>{p.name}</h2><Badge r={p.rarity} /><span>Lv.{lv}</span></div><TeamRow onTap={() => setTeamOpen(true)} /><Btn kind="gold" className="wide mini2" onClick={() => setTeamOpen(true)}><Icon n="users" s={3} />Atur Tim</Btn><label>Nama Trainer<input value={s.name} maxLength={12} onChange={(e) => set({ name: e.target.value })} onBlur={() => !s.name.trim() && set({ name: 'Trainer' })} /></label></section>
+    <section className="panel mypet" style={{ ['--c' as string]: p.color }}><div className="show"><i className="plate" /><PetSpot pet={s.pet} yaw={0.25} style={{ inset: '0 15% 7% 15%' }} /></div><div className="dh"><h2>{p.name}</h2><Badge r={p.rarity} /><span>Lv.{lv}</span></div><TeamRow onTap={() => setTeamOpen(true)} /><Btn kind="gold" className="wide mini2" onClick={() => setTeamOpen(true)}><Icon n="users" s={3} />Atur Tim</Btn><button type="button" className="bname" onClick={() => { sfx.tap(); go('profil'); }}>Nama Trainer<b>{s.name}<Icon n="pencil" s={2.2} /></b></button></section>
     <div className="modes">
       <section className="panel mode m1"><span className="mi"><Icon n="bot" s={7} /></span><div><h2>Main Solo vs AI</h2><p>Tim {s.team.length} vs {s.team.length}, kumpulkan koin dan EXP.</p></div><Btn kind="cyan" onClick={() => fight({ mode: 'ai', realm: 'cyber', stage: 0 })}>MULAI<Icon n="play" s={2.800} /></Btn></section>
       <section className="panel mode m2 off"><span className="mi"><Icon n="door" s={7} /></span><div><h2>Buat Room</h2><p>Buat room dan undang teman.</p></div><span className="soonb">Segera hadir</span></section>

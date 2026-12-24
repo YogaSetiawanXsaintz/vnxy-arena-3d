@@ -354,3 +354,7 @@ export const LOBBIES = {
 };
 export type LobbyId = keyof typeof LOBBIES;
 export const LOBBY_IDS = Object.keys(LOBBIES) as LobbyId[];
+/** Pemandangan (latar lobby) yang mewakili tiap elemen; dipakai di layar Memuat Pertandingan. */
+export const EL_SCENE: Record<El, LobbyId> = { air: 'es', api: 'api', es: 'es', alam: 'alam', petir: 'petir', cahaya: 'cahaya', gelap: 'gelap' };
+/** Angka Power yang tampil ke pemain, dihitung dari HP, ATK, dan SPD. */
+export const powerOf = (x: { hp: number; atk: number; spd: number }) => Math.round((x.hp * 8 + x.atk * 100 + x.spd * 30) / 10) * 10;

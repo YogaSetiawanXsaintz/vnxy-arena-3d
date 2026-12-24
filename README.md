@@ -53,3 +53,9 @@ Folder `android/` membungkus hasil `npm run build` menjadi APK. APK dibuat oleh 
 - [x] Tahap 1: semua menu, Adventure, battle melawan AI
 - [x] Tahap 2: APK Android dengan kunci tetap dan update di dalam aplikasi
 - [ ] Tahap 3: main online lewat kode room
+
+## Profil dan kosmetik
+
+Semua isi halaman Profil ada di `src/cosmetics.ts` (`ACHIEVEMENTS`, `FRAMES`, `TITLES`) dan `src/data.ts` (`PETS`, `LOBBIES`). Tambah satu baris data, layar Profil dan Shop ikut sendiri. Avatar dan karakter favorit diambil dari `PETS`, banner dari `LOBBIES` (satu gambar untuk latar lobby dan banner).
+
+Layar "Memuat Pertandingan" (`src/screens/Versus.tsx`) juga mengikuti data: warna dari hero, pemandangan dari `EL_SCENE`, tips dari skill.
