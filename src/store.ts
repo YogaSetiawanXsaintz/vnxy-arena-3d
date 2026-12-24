@@ -12,6 +12,7 @@ export interface Save {
   sound: boolean; music: boolean; hd: boolean;
   chest: Partial<Record<RealmId, number[]>>; // peti bintang (urutan di CHESTS) yang sudah diambil
   lobby: LobbyId; lobbies: LobbyId[]; // latar Home yang dipakai dan yang sudah dibeli
+  dock: boolean; // panel kanan lobby terbuka
   uid: string; bio: string; title: string; frame: string; banner: LobbyId; // profil; title & frame = id di cosmetics.ts
   avatar: PetId | null; fav: PetId | null; // null = ikut ketua tim (fav) / ikut karakter favorit (avatar)
   cos: string[]; // kosmetik yang dibeli, "jenis:id"
@@ -24,7 +25,7 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMo
 const newId = () => 'VX-' + Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join('');
 const fresh = (): Save => ({
   name: UNLIMITED ? 'YOGA' : 'TRAINER', level: 1, exp: 0, coins: START.coins, gems: START.gems, pet: 'pyro', team: ['pyro', 'frosty'], owned: { pyro: 1, frosty: 1 },
-  stars: Object.fromEntries(REALMS.map((r) => [r.id, []])) as unknown as Save['stars'], open: [], day: today(), quest: { win: 0, upgrade: 0, explore: 0 }, gift: false, sound: true, music: true, hd: true, chest: {}, lobby: 'biasa', lobbies: [], uid: newId(), bio: '', title: 'baru', frame: 'polos', banner: 'biasa', avatar: null, fav: null, cos: [], stat: { battle: 0, win: 0, el: {} }, login: { n: 0, last: 0 },
+  stars: Object.fromEntries(REALMS.map((r) => [r.id, []])) as unknown as Save['stars'], open: [], day: today(), quest: { win: 0, upgrade: 0, explore: 0 }, gift: false, sound: true, music: true, hd: true, chest: {}, lobby: 'biasa', lobbies: [], dock: true, uid: newId(), bio: '', title: 'baru', frame: 'polos', banner: 'biasa', avatar: null, fav: null, cos: [], stat: { battle: 0, win: 0, el: {} }, login: { n: 0, last: 0 },
 });
 const load = (): Save => {
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { const o = { ...fresh(), ...s, stars: { ...fresh().stars, ...s.stars } } as Save; o.owned = { ...s.owned }; if (!s.open) o.open = (['volcano', 'frozen'] as RealmId[]).filter((r) => starTotal(o, prevRealm(r)!.id) >= 20 || starTotal(o, r) > 0); if (!s.team) o.team = [o.pet, ...PET_IDS.filter((x) => x !== o.pet && o.owned[x]).sort((a, b) => o.owned[b]! - o.owned[a]!)].slice(0, TEAM_SIZE); o.team = o.team.filter((x) => o.owned[x]); if (!o.team.length) o.team = [o.pet]; o.pet = o.team[0]; if (!LOBBIES[o.lobby]) o.lobby = 'biasa'; if (!LOBBIES[o.banner]) o.banner = 'biasa'; if (!s.stat) { const n = REALMS.reduce((a, r) => a + o.stars[r.id].filter(Boolean).length, 0); o.stat = { battle: n, win: n, el: {} }; } /* save lama: minimal sebanyak stage yang sudah menang */ return o; } } catch { /* penyimpanan tidak tersedia */ }

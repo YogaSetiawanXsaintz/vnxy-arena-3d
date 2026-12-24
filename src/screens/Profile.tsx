@@ -5,7 +5,7 @@ import { Coin, Gem, Icon } from '../icons';
 import { setGuard } from '../leave';
 import { sfx } from '../sound';
 import { avatarOf, buyCos, favOf, set, useSave, type Save } from '../store';
-import { Art, Badge, Btn, fmt, Logo, Modal, PetName, Side, type Go } from '../ui';
+import { Art, Badge, Btn, fmt, Modal, Side, type Go } from '../ui';
 import { Avatar } from './Avatar';
 import type { Toast } from './Menus';
 
@@ -55,7 +55,7 @@ export function Profile({ go, toast }: { go: Go; toast: Toast }) {
     <span className="pval">{x && k !== 'title' && <Look kind={k} item={x} avatar={avatar} />}<span>{x?.name}{k === 'fav' && <small><Badge r={hero.rarity} />Lv.{s.owned[fav]}</small>}</span></span><Icon n="back" s={2.4} style={{ transform: 'scaleX(-1)' }} /></button>; };
   const stat = (icon: string, label: string, val: string, color: string, tap?: () => void) => <button type="button" className="pst" disabled={!tap} style={{ ['--t' as string]: color }} onClick={() => { sfx.tap(); tap?.(); }}><span><Icon n={icon} s={4} /></span><div><small>{label}</small><b>{val}</b></div>{tap && <Icon n="back" s={2.2} style={{ transform: 'scaleX(-1)' }} />}</button>;
 
-  return <main className="screen prof" style={{ ['--c' as string]: el.color, ['--g' as string]: hero.glow }}><Logo /><Side on="profil" go={go} /><PetName id={fav} />
+  return <main className="screen prof" style={{ ['--c' as string]: el.color, ['--g' as string]: hero.glow }}><Btn className="sq phome" label="Kembali ke lobby" onClick={() => go('home')}><Icon n="home" s={4} /></Btn><Side on="profil" go={go} />
     <section className="panel pfp">
       <button type="button" className="pban" aria-label="Ganti banner" onClick={() => { sfx.tap(); setPick('banner'); }}><img key={d.banner} src={`${import.meta.env.BASE_URL}${LOBBIES[d.banner as LobbyId].file}.webp`} alt="" draggable={false} /><span><Icon n="image" s={3} /></span></button>
       <div className="pl"><div className="phead"><button type="button" className="pav" aria-label="Ganti avatar" onClick={() => { sfx.tap(); setPick('avatar'); }}><Avatar pet={avatar} frame={frameOf(d.frame)} s={21} /><span><Icon n="camera" s={3.2} /></span></button>

@@ -25,11 +25,13 @@ export function Stats({ id, lv, next }: { id: PetId; lv: number; next?: boolean 
   const a = statsAt(id, lv), b = statsAt(id, lv + 1);
   return <dl className={`stats ${next ? 'next' : ''}`}>{([['heart', 'HP', a.hp, b.hp, '#ff4d6d'], ['sword', 'ATK', a.atk, b.atk, '#ffa53d'], ['wing', 'SPD', a.spd, b.spd, '#7fd6ff']] as const).map(([i, n, x, y, c]) => <div key={n}><dt><Icon n={i} s={3.2} style={{ color: c }} />{n}</dt><dd>{x}{next && <em>{y}</em>}</dd></div>)}</dl>;
 }
-export const Logo = () => <div className="logo"><svg viewBox="0 0 60 66" aria-hidden><path d="M30 1 38 20 57 8 50 38 30 65 10 38 3 8 22 20z" fill="#1d7bff" /><path d="M30 1 38 20 30 34 22 20z" fill="#bff3ff" /><path d="M57 8 50 38 30 48 38 20z" fill="#45c4ff" /><path d="M3 8 10 38 30 48 22 20z" fill="#7fdcff" /><path d="M10 38 30 48 50 38 30 65z" fill="#1560e0" /></svg><div><b>VNXY</b><i>ARENA</i></div></div>;
-/** Menu samping, dipakai Home dan Profil. Tambah menu: satu baris di sini. */
-const NAV: [string, string, string][] = [['home', 'Home', 'home'], ['profil', 'Profil', 'user'], ['adventure', 'Adventure', 'map'], ['collection', 'Collection', 'cards'], ['shop', 'Shop', 'shop'], ['upgrade', 'Upgrade', 'up'], ['battle', 'Battle', 'battle']];
-export const Side = ({ on, go }: { on: string; go: Go }) => <nav>{NAV.map(([k, t, i]) => <Btn key={k} kind={k === on ? 'gold' : 'navy'} className="nav" onClick={() => go(k)}><Icon n={i} s={4.4} /><span>{t}</span></Btn>)}</nav>;
-export function PetName({ id }: { id: PetId }) { const s = useSave(); return <div className="petname"><ElBadge id={id} s={3.400} /><b>{PETS[id].name}</b><Badge r={PETS[id].rarity} /><span>Lv.{s.owned[id]}</span></div>; }
+/** mini = satu baris kecil, menyatu dengan profil di lobby. */
+export const Logo = ({ mini = false }: { mini?: boolean }) => <div className={mini ? 'minilogo' : 'logo'}><svg viewBox="0 0 60 66" aria-hidden><path d="M30 1 38 20 57 8 50 38 30 65 10 38 3 8 22 20z" fill="#1d7bff" /><path d="M30 1 38 20 30 34 22 20z" fill="#bff3ff" /><path d="M57 8 50 38 30 48 38 20z" fill="#45c4ff" /><path d="M3 8 10 38 30 48 22 20z" fill="#7fdcff" /><path d="M10 38 30 48 50 38 30 65z" fill="#1560e0" /></svg><div><b>VNXY</b><i>ARENA</i></div></div>;
+/** Menu samping gaya melayang: ikon di atas, tulisan di bawah. Tambah menu: satu baris di sini. Adventure & Battle ada di tombol MODE. */
+const NAV: [string, string, string][] = [['profil', 'Profil', 'user'], ['collection', 'Collection', 'cards'], ['shop', 'Shop', 'shop'], ['upgrade', 'Upgrade', 'up']];
+export const Side = ({ on, go }: { on?: string; go: Go }) => <nav>{NAV.map(([k, t, i]) => <button type="button" key={k} className={`nav ${k === on ? 'on' : ''}`} onClick={() => { sfx.tap(); go(k); }}><Icon n={i} s={5.4} /><span>{t}</span></button>)}</nav>;
+/** Nama hero yang sedang tampil, di bawah podium lobby. */
+export function PetName({ id, style }: { id: PetId; style?: CSSProperties }) { const s = useSave(), p = PETS[id]; return <div className={`petname r-${p.rarity}`} style={style}><b>{p.name}</b><em>{p.rarity}</em><span>Lv.{s.owned[id]}</span></div>; }
 /** Tempat karakter 3D berdiri: telapak kaki di tepi bawah kotak, tinggi mengikuti kotak. */
 export function PetSpot({ pet, name = 'show', yaw = 0, turnable = true, style, onTap }: { pet: PetId; name?: string; yaw?: number; turnable?: boolean; style?: CSSProperties; onTap?: () => void }) {
   const el = useRef<HTMLDivElement>(null), drag = useRef<{ p: number; m: number } | null>(null);

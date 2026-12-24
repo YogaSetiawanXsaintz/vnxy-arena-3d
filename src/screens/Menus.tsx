@@ -22,21 +22,23 @@ let greeted = false;
 export function Home({ go, toast, fight, settings }: P & { settings: () => void }) {
   const s = useSave(), lob = LOBBIES[s.lobby], max = trainerExpMax(s.level), fav = favOf(s), [login, setLogin] = useState(false), [mode, setMode] = useState(false);
   useEffect(() => { if (!greeted && loginReady(s)) setLogin(true); greeted = true; }, []);
-  return <main className="screen home">{UNLIMITED && <span className="uji">MODE UJI: koin dan diamond tanpa batas</span>}
+  // Nama hero di lapisan atas karakter 3D, supaya tidak tertimpa bayangannya
+  return <><main className="screen home">{UNLIMITED && <span className="uji">MODE UJI: koin dan diamond tanpa batas</span>}
     <Cover ar={lob.ar} fy={0.75}><PetSpot pet={fav} style={{ left: lob.spot[0] - 13.5 + '%', top: lob.spot[1] - 31.22 * lob.ar + '%', width: '27%', height: 31.22 * lob.ar + '%' }} /></Cover>
-    <Logo />
-    <button type="button" className="profile panel" aria-label="Buka profil" onClick={() => { sfx.tap(); go('profil'); }}><Avatar pet={avatarOf(s)} frame={frameOf(s.frame)} s={10} /><div><strong>{s.name}</strong><small>Trainer Lv.{s.level}</small><div className="bar exp"><i style={{ width: `${(s.exp / max) * 100}%` }} /><span>EXP {s.exp} / {max}</span></div></div><span className="ped"><Icon n="pencil" s={2.2} /></span></button>
+    <button type="button" className="profile" aria-label="Buka profil" onClick={() => { sfx.tap(); go('profil'); }}><Avatar pet={avatarOf(s)} frame={frameOf(s.frame)} s={11} /><div><strong>{s.name}</strong><small>Trainer Lv.{s.level}</small><div className="bar exp"><i style={{ width: `${(s.exp / max) * 100}%` }} /><span>EXP {s.exp} / {max}</span></div><Logo mini /></div></button>
     <div className="topright"><Wallet /><Btn className="sq" onClick={settings} label="Pengaturan"><Icon n="gear" s={4} /></Btn></div>
-    <Btn kind="pink" className="lgn" onClick={() => setLogin(true)}><Icon n="calendar" s={3} />Login 7 Hari{loginReady(s) && <i className="dot" />}</Btn><Btn kind="navy" className="lgn ltr" onClick={() => go('latar')}><Icon n="image" s={3} />Latar</Btn>{login && <LoginModal onClose={() => setLogin(false)} toast={toast} />}
-    <Side on="home" go={go} />
-    <PetName id={fav} />
-    <aside>
-      <section className="panel quests"><h2>Daily Quest</h2>{QUESTS.map((q) => { const st = s.quest[q.id], r = q.reward as { coin?: number; gem?: number }; return <div key={q.id} className={`q st${st}`}><span className="tick">{st > 0 && <Icon n="check" s={2.4} />}</span><span className="qt">{q.text}</span>{st === 1 ? <Btn kind="green" className="mini" onClick={() => { if (claimQuest(q.id)) { sfx.coin(); toast('Hadiah quest diterima!'); } }}>Ambil</Btn> : <span className="rw">{r.gem ? <Gem s={2.800} /> : <Coin s={2.800} />}{fmt(r.gem || r.coin || 0)}</span>}</div>; })}</section>
-      <section className="panel gift"><div><h2>Hadiah Harian</h2><p><Coin s={2.6} />{fmt(DAILY_GIFT.coin)} <Gem s={2.6} />{DAILY_GIFT.gem}</p></div><Btn kind="pink" disabled={s.gift} onClick={() => { if (claimGift()) { sfx.coin(); toast('Hadiah harian diterima!'); } }}><Icon n={s.gift ? 'check' : 'gift'} s={2.6} />{s.gift ? 'Sudah' : 'Ambil'}</Btn></section>
-      <Btn kind="gold" className="big" onClick={() => setMode(true)}><Icon n="battle" s={6.5} />MODE</Btn>
+    <Side go={go} />
+    <aside className={s.dock ? '' : 'shut'} inert={!s.dock}>
+      <button type="button" className="dtab" aria-label="Tutup panel" onClick={() => { sfx.tap(); set({ dock: false }); }}><Icon n="back" s={3.4} style={{ transform: 'scaleX(-1)' }} /></button>
+      <section className="quests"><h2>Daily Quest</h2>{QUESTS.map((q) => { const st = s.quest[q.id], r = q.reward as { coin?: number; gem?: number }; return <div key={q.id} className={`q st${st}`}><span className="tick">{st > 0 && <Icon n="check" s={2.4} />}</span><span className="qt">{q.text}</span>{st === 1 ? <Btn kind="green" className="mini" onClick={() => { if (claimQuest(q.id)) { sfx.coin(); toast('Hadiah quest diterima!'); } }}>Ambil</Btn> : <span className="rw">{r.gem ? <Gem s={2.800} /> : <Coin s={2.800} />}{fmt(r.gem || r.coin || 0)}</span>}</div>; })}</section>
+      <section className="gift"><div><h2>Hadiah Harian</h2><p><Coin s={2.6} />{fmt(DAILY_GIFT.coin)} <Gem s={2.6} />{DAILY_GIFT.gem}</p></div><Btn kind="pink" disabled={s.gift} onClick={() => { if (claimGift()) { sfx.coin(); toast('Hadiah harian diterima!'); } }}><Icon n={s.gift ? 'check' : 'gift'} s={2.6} />{s.gift ? 'Sudah' : 'Ambil'}</Btn></section>
+      <div className="drow"><Btn kind="pink" className="lgn" onClick={() => setLogin(true)}><Icon n="calendar" s={3} />Login 7 Hari{loginReady(s) && <i className="dot" />}</Btn><Btn kind="navy" className="lgn" onClick={() => go('latar')}><Icon n="image" s={3} />Latar</Btn></div>
     </aside>
+    <button type="button" className={`dopen ${s.dock ? 'shut' : ''}`} inert={s.dock} aria-label="Buka hadiah dan quest" onClick={() => { sfx.tap(); set({ dock: true }); }}><Icon n="gift" s={4} /><Icon n="back" s={3} /></button>
+    <Btn kind="gold" className="big gomode" onClick={() => setMode(true)}><Icon n="battle" s={6.5} />MODE</Btn>
+    {login && <LoginModal onClose={() => setLogin(false)} toast={toast} />}
     {mode && <ModeModal onClose={() => setMode(false)} onAdventure={() => go('adventure')} onAi={() => fight({ mode: 'ai', realm: 'cyber', stage: 0 })} />}
-  </main>;
+  </main><div className="over tag"><Cover ar={lob.ar} fy={0.75}><PetName id={fav} style={{ left: lob.spot[0] + '%', top: `calc(${lob.spot[1]}% + 1.3rem)` }} /></Cover></div></>;
 }
 
 export function Adventure({ go, toast, fight }: P) {
