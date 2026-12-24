@@ -1,7 +1,7 @@
 {
-  "code": 16,
-  "name": "0.10.2.16",
-  "size": 36041479,
-  "url": "https://github.com/YogaSetiawanXsaintz/vnxy-arena-3d/releases/download/uji-0.10.2.16/VNXY-Arena-TEST.apk",
-  "notes": "v0.10.2: layar Memuat Pertandingan lebih ringan\n\n- Layar Memuat Pertandingan jauh lebih ringan, tampilannya tetap sama\n- Battle baru mulai setelah bar benar-benar 100%\n- Suara petir di layar memuat dihapus\n\n"
+  "code": 17,
+  "name": "0.10.3.17",
+  "size": 36042815,
+  "url": "https://github.com/YogaSetiawanXsaintz/vnxy-arena-3d/releases/download/uji-0.10.3.17/VNXY-Arena-TEST.apk",
+  "notes": "v0.10.3: perbaikan update dan bar tombol HP\n\n- Bar tombol HP sembunyi lagi setelah edit nama atau bio\n- Update bisa dipasang tanpa menghapus game dari daftar aplikasi\n- Update dicek lagi setiap kembali ke game\n- Kolom nama dan bio pindah ke atas supaya tidak tertutup keyboard\n\n"
 }
