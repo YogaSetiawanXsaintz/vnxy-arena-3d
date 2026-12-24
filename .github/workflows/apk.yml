@@ -30,12 +30,17 @@ jobs:
     - uses: actions/setup-java@v4
       with: { java-version: '17', distribution: 'temurin' }
 
-    - name: Build game (koin & diamond normal)
+    # APK resmi: koin & diamond normal. APK TEST: tanpa batas (permintaan Yoga, untuk uji di HP).
+    - name: Build game (resmi normal, TEST tanpa batas)
       run: |
         npm ci
         npm run build
-        mkdir -p android/app/src/main/assets
-        cp -r dist android/app/src/main/assets/www
+        if grep -q "MODE UJI" dist/assets/*.js; then echo "::error::Build resmi berisi mode uji"; exit 1; fi
+        mkdir -p android/app/src/resmi/assets android/app/src/uji/assets
+        cp -r dist android/app/src/resmi/assets/www
+        npm run build:uji
+        grep -q "MODE UJI" dist/assets/*.js
+        cp -r dist android/app/src/uji/assets/www
 
     - name: Tentukan versi dan jenis rilis
       env:
@@ -79,6 +84,8 @@ jobs:
         for f in VNXY-Arena*.apk; do
           echo "== $f"; "$T/apksigner" verify --print-certs "$f" | grep -E "DN|SHA-256"
           "$T/aapt2" dump badging "$f" | grep -E "^package|^application-label:|dkVersion"
+          M=$(unzip -p "$f" 'assets/www/assets/*.js' | grep -c "MODE UJI" || true); echo "mode uji: $M"
+          case "$f" in *TEST*) [ "$M" -gt 0 ];; *) [ "$M" -eq 0 ];; esac || { echo "::error::Mode koin salah di $f"; exit 1; }
           unzip -l "$f" | grep -E "www/(index.html|assets/|models/)" ; ls -l "$f"
         done
 
