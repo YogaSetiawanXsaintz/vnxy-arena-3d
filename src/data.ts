@@ -76,7 +76,7 @@ export const PETS: Record<PetId, Pet> = {
     hp: 136, atk: 26, spd: 21, price: { coin: 6000 },
     skills: {
       s1: { name: 'Blazing Jab', icon: 'fist', mult: 0.62, cd: 3, effect: 'burn', chance: 0.35, desc: 'Pukulan api. Peluang 35% membakar musuh.' },
-      s2: { name: 'Eruption Stomp', icon: 'erupt', mult: 1, cd: 12, effect: 'burn', chance: 1, desc: 'Lava menyembur dari tanah dan membakar musuh.' },
+      s2: { name: 'Eruption Stomp', icon: 'erupt', mult: 1, cd: 12, effect: 'burn', chance: 1, desc: 'Melompat tinggi lalu meninju tanah, lava menyembur dan membakar musuh.' },
       s3: { name: 'Ember Block', icon: 'shield', mult: 0, cd: 15, guard: { block: 0.5, counter: 'burn' }, desc: 'Menahan 50% damage berikutnya. Musuh yang menyerang ikut terbakar.' },
       ulti: { name: 'Solar Detonation', icon: 'sun', mult: 2.1, cd: 0, effect: 'burn', chance: 1, desc: 'Melempar matahari kecil ke musuh. Butuh energi 100%.' },
     },
@@ -86,7 +86,7 @@ export const PETS: Record<PetId, Pet> = {
     hp: 125, atk: 24, spd: 24, price: { gem: 120 },
     skills: {
       s1: { name: 'Crystal Jab', icon: 'crystal', mult: 0.62, cd: 3, effect: 'slow', chance: 0.35, desc: 'Tebasan kristal berputar. Peluang 35% melemahkan musuh.' },
-      s2: { name: 'Amethyst Eruption', icon: 'crystals', mult: 1, cd: 12, effect: 'slow', chance: 1, desc: 'Kristal tumbuh dari tanah. Damage musuh turun 30%.' },
+      s2: { name: 'Amethyst Eruption', icon: 'crystals', mult: 1, cd: 12, effect: 'slow', chance: 1, desc: 'Menyelam ke bayangan, kristal merambat dan menusuk musuh. Damage musuh turun 30%.' },
       s3: { name: 'Prism Guard', icon: 'shield', mult: 0, cd: 15, guard: { block: 0.5, reflect: 0.5 }, desc: 'Menahan 50% damage berikutnya dan memantulkan 50% ke penyerang.' },
       ulti: { name: 'Void Crystal Nova', icon: 'nova', mult: 2.1, cd: 0, effect: 'slow', chance: 1, desc: 'Ledakan kristal kegelapan. Butuh energi 100%.' },
     },
@@ -96,7 +96,7 @@ export const PETS: Record<PetId, Pet> = {
     hp: 135, atk: 26, spd: 18, price: { gem: 200 },
     skills: {
       s1: { name: 'Thunder Laser', icon: 'laser', mult: 0.62, cd: 3, effect: 'stun', chance: 0.12, desc: 'Tembakan laser. Peluang 12% membuat musuh pingsan.' },
-      s2: { name: 'Plasma Shock', icon: 'bolt', mult: 0.95, cd: 14, effect: 'stun', chance: 0.6, desc: 'Sengatan plasma. Peluang 60% musuh kehilangan giliran.' },
+      s2: { name: 'Plasma Shock', icon: 'bolt', mult: 0.95, cd: 14, effect: 'stun', chance: 0.6, desc: 'Melesat dengan bola plasma di tangan. Peluang 60% musuh kehilangan giliran.' },
       s3: { name: 'Energy Shield', icon: 'shield', mult: 0, cd: 15, guard: { block: 0.6, energy: 30 }, desc: 'Menahan 60% damage berikutnya dan langsung mengisi 30% energi.' },
       ulti: { name: 'Overcharge Nova', icon: 'star', mult: 2.1, cd: 0, effect: 'stun', chance: 0.5, desc: 'Laser raksasa. Butuh energi 100%.' },
     },
@@ -248,4 +248,10 @@ export const QUESTS = [
 ] as const;
 export type QuestId = (typeof QUESTS)[number]['id'];
 export const DAILY_GIFT = { coin: 3000, gem: 50 };
+/** Peti bintang tiap realm. Hadiah realm ke-n (mulai 0) = dasar + n × tambahan. */
+export const CHESTS = [{ stars: 15, coin: [2000, 1000], gem: [20, 5] }, { stars: 30, coin: [4000, 1500], gem: [40, 10] }, { stars: 45, coin: [8000, 2500], gem: [100, 20] }];
+export const chestReward = (id: RealmId, k: number) => { const n = REALMS.findIndex((r) => r.id === id), c = CHESTS[k]; return { coin: c.coin[0] + n * c.coin[1], gem: c.gem[0] + n * c.gem[1] }; };
+/** Login 7 hari. Hari 7 = hero Mythic acak yang belum dimiliki; bila sudah lengkap diganti LOGIN_FULL diamond. Hari yang terlewat tidak mengulang dari awal. */
+export const LOGIN: { coin?: number; gem?: number; mythic?: true }[] = [{ coin: 2000 }, { gem: 30 }, { coin: 4000 }, { gem: 50 }, { coin: 6000 }, { gem: 80 }, { mythic: true }];
+export const LOGIN_FULL = 300;
 export const START = { coins: 3000, gems: 100 };

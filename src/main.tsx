@@ -3,12 +3,13 @@ import '@fontsource/kanit/latin-700.css';
 import '@fontsource/kanit/latin-700-italic.css';
 import '@fontsource/kanit/latin-800-italic.css';
 import './styles.css';
+import { music, sync } from './music';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Adventure, BattleMenu, Collection, Home, Shop, Upgrade, type Match } from './screens/Menus';
 import { Arena } from './screens/Arena';
 import { REALMS } from './data';
-import { get, resetSave, rollDay, set, testClearRealm, UNLIMITED, useSave } from './store';
+import { get, resetSave, rollDay, set, testClearRealm, testNextDay, UNLIMITED, useSave } from './store';
 import { stage } from './three/stage';
 import { Btn, Cover, Modal } from './ui';
 import { APP, UpdateBox, VERSION, findUpdate, type Update } from './update';
@@ -20,10 +21,12 @@ const BG: Record<string, [string, number, number]> = { home: ['home', 2048 / 115
 function Settings({ close, found }: { close: () => void; found: (u: Update) => void }) {
   const s = useSave(), [sure, setSure] = useState(false), [chk, setChk] = useState('Cek update'), [uji, setUji] = useState('Tamatkan realm');
   const check = () => { setChk('Mengecek…'); findUpdate().then((u) => { if (u) found(u); else setChk('Sudah terbaru'); }, () => setChk('Gagal, coba lagi')); };
-  return <Modal onClose={close}><h2>Pengaturan</h2><label className="opt">Nama Trainer<input value={s.name} maxLength={12} onChange={(e) => set({ name: e.target.value })} /></label>
+  return <Modal onClose={close} className="cfg"><h2>Pengaturan</h2><label className="opt">Nama Trainer<input value={s.name} maxLength={12} onChange={(e) => set({ name: e.target.value })} /></label>
     <div className="opt">Suara<Btn kind={s.sound ? 'green' : 'navy'} onClick={() => set({ sound: !s.sound })}>{s.sound ? 'Aktif' : 'Mati'}</Btn></div>
+    <div className="opt">Musik<Btn kind={s.music ? 'green' : 'navy'} onClick={() => { set({ music: !s.music }); void sync(); }}>{s.music ? 'Aktif' : 'Mati'}</Btn></div>
     <div className="opt">Grafik<Btn kind={s.hd ? 'green' : 'navy'} onClick={() => { set({ hd: !s.hd }); stage.hd = !s.hd; }}>{s.hd ? 'Tajam' : 'Hemat baterai'}</Btn></div>
     <div className="opt">Ulang dari awal<Btn kind="red" onClick={() => { if (sure) { resetSave(); close(); } else setSure(true); }}>{sure ? 'Yakin hapus progres?' : 'Reset progres'}</Btn></div>
+    {UNLIMITED && <div className="opt">Uji Login<Btn kind="navy" onClick={() => { testNextDay(); close(); }}>Lompat 1 hari</Btn></div>}
     {UNLIMITED && <div className="opt">Uji Adventure<Btn kind="navy" onClick={() => setUji(testClearRealm() ? `Tamat: ${REALMS.filter((r) => get().stars[r.id][14]).length}/6 realm` : 'Semua tamat')}>{uji}</Btn></div>}
     {APP && <div className="opt">Pembaruan<Btn kind="navy" onClick={check}>{chk}</Btn></div>}
     <div className="row"><small>Versi {VERSION}</small><Btn kind="gold" onClick={close}>Tutup</Btn></div></Modal>;
@@ -41,6 +44,7 @@ function App() {
     document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f);
   }, [inMatch, scr, go]);
   useEffect(() => { findUpdate().then((u) => { if (u) setUpd(u); }, () => { /* tanpa internet: tidak apa-apa */ }); }, []);
+  const song = match?.realm ?? 'menu'; useEffect(() => music(song), [song]);
   const p = { go, toast, fight: (m: Match) => setMatch({ ...m }) }, realm = REALMS.find((x) => x.id === match?.realm), bg = match ? [realm?.bg ?? match.realm, 2096 / 1184, 0.5] as [string, number, number] : BG[scr];
   return <div id="game" className={v.rotated ? 'rot' : ''} style={{ width: v.w, height: v.h }}>
     <div className={`bg ${match ? '' : 'bg-' + scr}`}>{realm?.floor ? <div className="cover" style={arenaCover(16 / 9, realm.floor)}><img key={realm.bg} src={`${import.meta.env.BASE_URL}bg/${realm.bg}.webp`} alt="" /></div> : bg && <Cover ar={bg[1]} fy={bg[2]}><img key={bg[0]} src={`${import.meta.env.BASE_URL}bg/${bg[0]}.webp`} alt="" /></Cover>}</div>

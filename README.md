@@ -22,6 +22,7 @@ Cloudflare Pages: build command `npm run build`, output directory `dist`, variab
 | `src/screens/` | Layar menu dan arena |
 | `public/models/` | Karakter GLB (rig 27 tulang `mixamorig` dari VNXY 3D Studio) |
 | `public/bg/` | Gambar latar |
+| `public/music/` | Musik latar, dibuat dari kode oleh `tools/musik/buat.py` |
 
 ## Aturan battle
 - Elemen: Air > Api > Es > Alam > Petir > Air; Cahaya dan Gelap saling unggul (damage x1,25 / x0,8).

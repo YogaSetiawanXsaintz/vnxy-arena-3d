@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { PETS, PET_IDS, prevRealm, QUESTS, STAGES, TEAM_SIZE, START, trainerExpMax, upgradeCost, MAX_LEVEL, DAILY_GIFT, REALMS, type PetId, type QuestId, type RealmId } from './data';
+import { CHESTS, chestReward, LOGIN, LOGIN_FULL, PETS, PET_IDS, prevRealm, QUESTS, STAGES, TEAM_SIZE, START, trainerExpMax, upgradeCost, MAX_LEVEL, DAILY_GIFT, REALMS, type PetId, type QuestId, type RealmId } from './data';
 
 /** Mode uji (npm run build:uji): koin & diamond tidak berkurang. Versi rilis selalu mati. */
 export const UNLIMITED = import.meta.env.VITE_UNLIMITED === '1';
@@ -8,13 +8,15 @@ export interface Save {
   pet: PetId; team: PetId[]; owned: Partial<Record<PetId, number>>; // nilai = level karakter
   stars: Record<RealmId, number[]>; open: RealmId[]; // open = realm yang sudah terbuka dengan aturan lama (20 bintang)
   day: string; quest: Record<QuestId, 0 | 1 | 2>; gift: boolean; // 0 belum, 1 selesai, 2 sudah diambil
-  sound: boolean; hd: boolean;
+  sound: boolean; music: boolean; hd: boolean;
+  chest: Partial<Record<RealmId, number[]>>; // peti bintang (urutan di CHESTS) yang sudah diambil
+  login: { n: number; last: number }; // n = hadiah login yang sudah diambil di putaran ini, last = tanggal ambil terakhir (YYYYMMDD)
 }
 const KEY = 'vnxy-arena-3d';
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const fresh = (): Save => ({
   name: UNLIMITED ? 'YOGA' : 'TRAINER', level: 1, exp: 0, coins: START.coins, gems: START.gems, pet: 'pyro', team: ['pyro', 'frosty'], owned: { pyro: 1, frosty: 1 },
-  stars: Object.fromEntries(REALMS.map((r) => [r.id, []])) as unknown as Save['stars'], open: [], day: today(), quest: { win: 0, upgrade: 0, explore: 0 }, gift: false, sound: true, hd: true,
+  stars: Object.fromEntries(REALMS.map((r) => [r.id, []])) as unknown as Save['stars'], open: [], day: today(), quest: { win: 0, upgrade: 0, explore: 0 }, gift: false, sound: true, music: true, hd: true, chest: {}, login: { n: 0, last: 0 },
 });
 const load = (): Save => {
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { const o = { ...fresh(), ...s, stars: { ...fresh().stars, ...s.stars } } as Save; o.owned = { ...s.owned }; if (!s.open) o.open = (['volcano', 'frozen'] as RealmId[]).filter((r) => starTotal(o, prevRealm(r)!.id) >= 20 || starTotal(o, r) > 0); if (!s.team) o.team = [o.pet, ...PET_IDS.filter((x) => x !== o.pet && o.owned[x]).sort((a, b) => o.owned[b]! - o.owned[a]!)].slice(0, TEAM_SIZE); o.team = o.team.filter((x) => o.owned[x]); if (!o.team.length) o.team = [o.pet]; o.pet = o.team[0]; return o; } } catch { /* penyimpanan tidak tersedia */ }
@@ -46,6 +48,21 @@ export function claimGift() {
   set({ gift: true, coins: state.coins + DAILY_GIFT.coin, gems: state.gems + DAILY_GIFT.gem });
   return true;
 }
+export const chestReady = (s: Save, r: RealmId, k: number) => starTotal(s, r) >= CHESTS[k].stars && !s.chest[r]?.includes(k);
+export function claimChest(r: RealmId, k: number) {
+  if (!chestReady(state, r, k)) return null; const w = chestReward(r, k);
+  set({ chest: { ...state.chest, [r]: [...(state.chest[r] ?? []), k] }, coins: state.coins + w.coin, gems: state.gems + w.gem }); return w;
+}
+const dateNum = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+export const loginReady = (s: Save) => dateNum() > s.login.last;
+/** Ambil hadiah login hari ini. hero = Mythic yang didapat di hari ke-7. */
+export function claimLogin(): { coin: number; gem: number; hero?: PetId } | null {
+  if (!loginReady(state)) return null; const w = LOGIN[state.login.n], left = PET_IDS.filter((x) => PETS[x].rarity === 'MYTHIC' && !state.owned[x]), hero = w.mythic && left.length ? left[Math.floor(Math.random() * left.length)] : undefined, gem = w.mythic && !hero ? LOGIN_FULL : w.gem ?? 0, coin = w.coin ?? 0;
+  set({ login: { n: (state.login.n + 1) % LOGIN.length, last: dateNum() }, coins: state.coins + coin, gems: state.gems + gem, ...(hero && { owned: { ...state.owned, [hero]: 1 }, team: state.team.length < TEAM_SIZE ? [...state.team, hero] : state.team }) });
+  return { coin, gem, hero };
+}
+/** Alat uji (hanya build:uji): anggap sudah ganti hari. */
+export const testNextDay = () => set({ login: { ...state.login, last: 0 } });
 export function buy(id: PetId): 'ok' | 'coin' | 'gem' {
   const { coin = 0, gem = 0 } = PETS[id].price;
   if (!UNLIMITED && state.coins < coin) return 'coin';

@@ -1,10 +1,11 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { DAILY_GIFT, MAX_LEVEL, PETS, PET_IDS, prevRealm, QUESTS, RARITIES, REALMS, REPLAY, ROLES, SKILL_KEYS, STAGES, TEAM_SIZE, stageInfo, trainerExpMax, upgradeCost, type PetId, type RealmId } from '../data';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { CHESTS, chestReward, DAILY_GIFT, MAX_LEVEL, PETS, PET_IDS, prevRealm, QUESTS, RARITIES, REALMS, REPLAY, ROLES, SKILL_KEYS, STAGES, TEAM_SIZE, stageInfo, trainerExpMax, upgradeCost, type PetId, type RealmId } from '../data';
 import { Coin, Gem, Icon } from '../icons';
 import { sfx } from '../sound';
-import { buy, setTeam, claimGift, claimQuest, nextStage, realmOpen, set, starTotal, UNLIMITED, upgrade, useSave } from '../store';
+import { buy, chestReady, claimChest, loginReady, setTeam, claimGift, claimQuest, nextStage, realmOpen, set, starTotal, UNLIMITED, upgrade, useSave } from '../store';
 import { stage } from '../three/stage';
 import { Art, Badge, Btn, Cover, ElBadge, Face, fmt, Modal, PetSpot, Price, Stats, Tags, Top, Wallet, type Go } from '../ui';
+import { LoginModal } from './Login';
 import { TeamModal, TeamRow } from './Team';
 
 export type Toast = (t: string) => void;
@@ -12,14 +13,18 @@ interface P { go: Go; toast: Toast; fight: (m: Match) => void }
 export interface Match { mode: 'ai' | 'stage'; realm: RealmId | 'cyber'; stage: number }
 const HOME_AR = 2048 / 1152;
 
+/** Jendela login terbuka sendiri sekali saat game dibuka, bila hadiahnya belum diambil. */
+let greeted = false;
 export function Home({ go, toast, fight, settings }: P & { settings: () => void }) {
-  const s = useSave(), max = trainerExpMax(s.level), pet = PETS[s.pet];
+  const s = useSave(), max = trainerExpMax(s.level), pet = PETS[s.pet], [login, setLogin] = useState(false);
+  useEffect(() => { if (!greeted && loginReady(s)) setLogin(true); greeted = true; }, []);
   const nav: [string, string, string][] = [['home', 'Home', 'home'], ['adventure', 'Adventure', 'map'], ['collection', 'Collection', 'cards'], ['shop', 'Shop', 'shop'], ['upgrade', 'Upgrade', 'up'], ['battle', 'Battle', 'battle']];
   return <main className="screen home">{UNLIMITED && <span className="uji">MODE UJI: koin dan diamond tanpa batas</span>}
     <Cover ar={HOME_AR} fy={0.75}><PetSpot pet={s.pet} style={{ left: '32.500%', top: '27.500%', width: '27%', height: '55.500%' }} /></Cover>
     <div className="logo"><svg viewBox="0 0 60 66" aria-hidden><path d="M30 1 38 20 57 8 50 38 30 65 10 38 3 8 22 20z" fill="#1d7bff" /><path d="M30 1 38 20 30 34 22 20z" fill="#bff3ff" /><path d="M57 8 50 38 30 48 38 20z" fill="#45c4ff" /><path d="M3 8 10 38 30 48 22 20z" fill="#7fdcff" /><path d="M10 38 30 48 50 38 30 65z" fill="#1560e0" /></svg><div><b>VNXY</b><i>ARENA</i></div></div>
     <div className="profile panel"><span className="ava" style={{ background: `radial-gradient(circle at 50% 30%, ${pet.color}, #0b1b52 75%)` }}><Art id={s.pet} /></span><div><strong>{s.name}</strong><small>Trainer Lv.{s.level}</small><div className="bar exp"><i style={{ width: `${(s.exp / max) * 100}%` }} /><span>EXP {s.exp} / {max}</span></div></div></div>
     <div className="topright"><Wallet /><Btn className="sq" onClick={settings} label="Pengaturan"><Icon n="gear" s={4} /></Btn></div>
+    <Btn kind="pink" className="lgn" onClick={() => setLogin(true)}><Icon n="calendar" s={3} />Login 7 Hari{loginReady(s) && <i className="dot" />}</Btn>{login && <LoginModal onClose={() => setLogin(false)} toast={toast} />}
     <nav>{nav.map(([k, t, i]) => <Btn key={k} kind={k === 'home' ? 'gold' : 'navy'} className="nav" onClick={() => go(k)}><Icon n={i} s={4.4} /><span>{t}</span></Btn>)}</nav>
     <div className="petname"><ElBadge id={s.pet} s={3.400} /><b>{pet.name}</b><Badge r={pet.rarity} /><span>Lv.{s.owned[s.pet]}</span></div>
     <aside>
@@ -36,8 +41,9 @@ export function Adventure({ go, toast, fight }: P) {
   const center = (x: RealmId, behavior: ScrollBehavior) => { const m = map.current!; m.scrollTo({ left: ((m.firstElementChild as HTMLElement).offsetWidth * REALMS.find((q) => q.id === x)!.pos[0]) / 100 - m.clientWidth / 2, behavior }); };
   useLayoutEffect(() => center(r, 'instant'), []); // peta langsung di realm terakhir yang terbuka
   return <main className="screen adv">
-    <div className="map scr" ref={map} onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY; }}><div className="land"><img src={`${import.meta.env.BASE_URL}bg/peta.webp`} alt="" draggable={false} />{REALMS.map((x) => { const o = realmOpen(s, x.id), need = `Selesaikan ${prevRealm(x.id)?.name}`; return <button type="button" key={x.id} className={`realm ${r === x.id ? 'on' : ''} ${o ? '' : 'shut'}`} style={{ left: x.pos[0] + '%', top: x.pos[1] + '%', ['--c' as string]: x.color }} onClick={() => { if (!o) { sfx.no(); toast(need); return; } sfx.tap(); setR(x.id); setN(nextStage(s, x.id)); center(x.id, 'smooth'); }}>{!o && <span className="lk"><Icon n="lock" s={3.6} /></span>}<b>{x.name}</b><span className="st"><Icon n="star" s={2.6} />{starTotal(s, x.id)}/{STAGES * 3}</span>{!o && <small>{need}</small>}</button>; })}</div></div>
+    <div className="map scr" ref={map} onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY; }}><div className="land"><img src={`${import.meta.env.BASE_URL}bg/peta.webp`} alt="" draggable={false} />{REALMS.map((x) => { const o = realmOpen(s, x.id), need = `Selesaikan ${prevRealm(x.id)?.name}`; return <button type="button" key={x.id} className={`realm ${r === x.id ? 'on' : ''} ${o ? '' : 'shut'}`} style={{ left: x.pos[0] + '%', top: x.pos[1] + '%', ['--c' as string]: x.color }} onClick={() => { if (!o) { sfx.no(); toast(need); return; } sfx.tap(); setR(x.id); setN(nextStage(s, x.id)); center(x.id, 'smooth'); }}>{!o && <span className="lk"><Icon n="lock" s={3.6} /></span>}<b>{x.name}</b><span className="st"><Icon n="star" s={2.6} />{starTotal(s, x.id)}/{STAGES * 3}</span>{o && CHESTS.some((_, k) => chestReady(s, x.id, k)) && <i className="dot" />}{!o && <small>{need}</small>}</button>; })}</div></div>
     <Top icon="map" title="Adventure" go={go} />
+    <section className="panel chests" style={{ ['--c' as string]: realm.color }}><b>Peti Bintang<small><Icon n="star" s={2.2} />{starTotal(s, r)}/{STAGES * 3}</small></b><div className="ctrack"><i style={{ width: (starTotal(s, r) / (STAGES * 3)) * 100 + '%' }} />{CHESTS.map((c, k) => { const w = chestReward(r, k), ready = chestReady(s, r, k), took = s.chest[r]?.includes(k); return <button type="button" key={k} aria-label={`Peti ${c.stars} bintang`} className={ready ? 'rdy' : took ? 'took' : ''} style={{ left: (c.stars / (STAGES * 3)) * 100 + '%' }} onClick={() => { if (claimChest(r, k)) { sfx.up(); toast(`Peti terbuka: +${fmt(w.coin)} koin, +${w.gem} diamond!`); } else { sfx.tap(); toast(took ? 'Peti ini sudah diambil.' : `${c.stars} bintang: ${fmt(w.coin)} koin + ${w.gem} diamond.`); } }}><Icon n={took ? 'check' : 'chest'} s={3.4} /><small>{c.stars}</small></button>; })}</div></section>
     <section className="panel stagebar" style={{ ['--c' as string]: realm.color }}>
       <div className="stages">{Array.from({ length: STAGES }, (_, k) => k + 1).map((k) => { const st = s.stars[r][k - 1] || 0, lock = k > last, boss = k % 5 === 0; return <button type="button" key={k} disabled={lock} className={`stg ${k === n ? 'on' : ''} ${boss ? 'boss' : ''}`} onClick={() => { sfx.tap(); setN(k); }}>{boss && <em><Icon n="crown" s={2.4} /></em>}{lock ? <Icon n="lock" s={2.2} /> : k}<span>{[1, 2, 3].map((z) => <i key={z} className={st >= z ? 'y' : ''}>★</i>)}</span></button>; })}</div>
       <div className="sinfo"><div className="foes">{i.enemies.map((e, k) => <span key={k} className="fo"><Face id={e} /><ElBadge id={e} s={3} /></span>)}</div><div><h2>{realm.name} · Stage {n}</h2><p>{i.boss ? 'Bos' : 'Lawan'}: <b>{i.name} Lv.{i.level}</b>{i.legend && <> <Badge r="LEGENDARY" /></>}{i.enemies.length > 1 && ` +${i.enemies.length - 1} hero`}</p><p className="rwd">{got ? 'Hadiah ulang' : 'Hadiah'}: <Coin s={2.6} />{fmt(got ? Math.round(i.coin * REPLAY) : i.coin)}<Gem s={2.6} />{got ? Math.round(i.gem * REPLAY) : i.gem}</p></div></div>

@@ -15,8 +15,8 @@ export interface Spot { key: string; pet: PetId; el: HTMLElement; yaw: number; t
 const BRIGHT: Partial<Record<PetId, number>> = { voidra: 1.5, shadow: 0.6 };
 /** Gerakan tiap skill per karakter. */
 const CLIPS: Record<PetId, Record<SkillKey, Clip>> = {
-  pyro: { s1: 'jab', s2: 'slam', s3: 'guard', ulti: 'sunThrow' },
-  shadow: { s1: 'slash', s2: 'slam', s3: 'prism', ulti: 'voidSpin' },
+  pyro: { s1: 'jab', s2: 'erupt', s3: 'guard', ulti: 'sunThrow' },
+  shadow: { s1: 'slash', s2: 'shadowDive', s3: 'prism', ulti: 'voidSpin' },
   frosty: { s1: 'toss', s2: 'sweep', s3: 'prism', ulti: 'blizzard' },
   zappy: { s1: 'volt', s2: 'summon', s3: 'charge', ulti: 'storm' },
   magma: { s1: 'hammer', s2: 'stomp', s3: 'guard', ulti: 'roar' },
@@ -28,12 +28,14 @@ const CLIPS: Record<PetId, Record<SkillKey, Clip>> = {
   frostyx: { s1: 'spinBlade', s2: 'spear', s3: 'prism', ulti: 'winter' },
   voltrix: { s1: 'uppercut', s2: 'cage', s3: 'charge', ulti: 'thunderGod' },
   celestor: { s1: 'thrust', s2: 'summon', s3: 'pray', ulti: 'ascend' },
-  robot: { s1: 'shoot', s2: 'slam', s3: 'charge', ulti: 'megaBeam' },
+  robot: { s1: 'shoot', s2: 'plasma', s3: 'charge', ulti: 'megaBeam' },
 };
+/** Shadow menyelam ke lantai (S2): bagian di bawah lantai tidak digambar. */
+const FLOOR = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.04);
 class Actor {
   root = new THREE.Group(); body = new THREE.Group(); rig: Rig; mats: THREE.MeshStandardMaterial[] = []; clip: Clip = 'idle'; t = 0; at = new THREE.Vector3(); h = 1; flash = 0; alpha = 0; yaw = 0; shield: THREE.Mesh; shieldOn = false; ice = false; iceU = { value: 0 }; ring: THREE.Mesh; private sh: THREE.Mesh;
   constructor(src: THREE.Object3D, public spot: Spot, fx: Fx) {
-    const m = clone(src); m.traverse((o) => { const x = o as THREE.Mesh; if (x.isMesh) { x.frustumCulled = false; x.material = (x.material as THREE.MeshStandardMaterial).clone(); const m = x.material as THREE.MeshStandardMaterial; this.mats.push(m);
+    const m = clone(src); m.traverse((o) => { const x = o as THREE.Mesh; if (x.isMesh) { x.frustumCulled = false; x.material = (x.material as THREE.MeshStandardMaterial).clone(); const m = x.material as THREE.MeshStandardMaterial; this.mats.push(m); if (spot.pet === 'shadow') m.clippingPlanes = [FLOOR];
       // sisi samping diwarnai lewat COLOR_0; cahaya emisi harus ikut warnanya
       m.onBeforeCompile = (s) => {
         s.uniforms.uIce = this.iceU;
@@ -62,7 +64,7 @@ class Stage {
   attach(canvas: HTMLCanvasElement) {
     if (this.r) return;
     try { this.r = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' }); } catch { this.failed = true; return; }
-    this.r.setClearColor(0, 0); this.r.toneMapping = THREE.NoToneMapping;
+    this.r.setClearColor(0, 0); this.r.toneMapping = THREE.NoToneMapping; this.r.localClippingEnabled = true;
     this.cam.position.set(0, 3.6, 11); this.cam.lookAt(0, 0.9, 0);
     const key = new THREE.DirectionalLight('#fff4e4', 1.9), rimA = new THREE.DirectionalLight('#5fb4ff', 2.2), rimB = new THREE.DirectionalLight('#c07bff', 1.5); key.position.set(3, 6, 8); rimA.position.set(-6, 3, -4); rimB.position.set(6, 3, -4);
     this.scene.add(new THREE.HemisphereLight('#dcecff', '#4a4a8a', 1.15), key, rimA, rimB, this.fx.g); requestAnimationFrame(this.loop);
@@ -127,7 +129,12 @@ class Stage {
         if (pet === 'robot') { fx.gather(src.clone().addScaledVector(dir, h * 0.45), glow, h * 0.22, 0.5); at(impact - 0.06, () => { sfx.laser(); fx.beam(src.clone().addScaledVector(dir, h * 0.45), mid, color, h * 0.06); }); } else sfx.cast();
         at(impact, () => { fx.glow(mid, glow, h * 1.2); fx.puff(mid, color, 34, { speed: h * 1.9, size: h * 0.2, life: 0.55 }); if (pet === 'shadow') fx.crystals(d.at, color, h * 0.55, 4, h * 0.4, 0.7); });
       } else if (k === 's2') {
-        sfx.cast(); at(impact, () => {
+        if (pet === 'pyro') { sfx.cast(); fx.gather(src, '#ff8a20', h * 0.4, 0.4); at(0.2, () => fx.puff(a.at, '#ff8a20', 30, { speed: h * 0.8, size: h * 0.2, life: 0.5 })); at(0.5, () => fx.puff(a.at.clone().setY(h * 0.9), '#ffb43a', 20, { speed: h * 0.5, size: h * 0.16, life: 0.4 }));
+          for (let i = 1; i < 5; i++) at(impact + (i - 4) * 0.045 + 0.18, () => fx.pillar(a.at.clone().lerp(d.at, i / 5), i % 2 ? '#ff5a10' : '#ffae2e', h * (0.4 + i * 0.08), h * 0.1, 0.5)); }
+        else if (pet === 'shadow') { sfx.cast(); fx.ring(a.at, color, h * 0.8, 0.8); fx.ring(a.at, '#3a1080', h * 0.6, 0.9, 0.15); fx.ring(a.at, glow, h * 0.5, 0.8, 0.35); at(0.3, () => fx.puff(a.at, '#5a1fb0', 50, { speed: h * 0.6, up: h * 0.7, size: h * 0.24, life: 0.7 }));
+          for (let i = 1; i < 6; i++) at(0.42 + i * 0.085, () => { sfx.freeze(); fx.crystals(a.at.clone().lerp(d.at, i / 6), color, h * (0.3 + i * 0.05), 3, h * 0.12, 0.7); }); at(1.12, () => { fx.ring(a.at, glow, h * 0.9, 0.6); fx.puff(a.at, color, 40, { speed: h * 0.7, up: h * 0.9, size: h * 0.2, life: 0.6 }); }); }
+        else { sfx.charge(); fx.gather(src.clone().addScaledVector(dir, -h * 0.2), glow, h * 0.3, 0.45); for (let i = 0; i < 6; i++) at(0.3 + i * 0.045, () => { const q = a.at.clone().lerp(d.at, i * 0.13); fx.puff(q.clone().setY(h * 0.12), i % 2 ? '#ff9a3c' : '#7fe6ff', 10, { speed: h * 0.5, size: h * 0.16, life: 0.35 }); }); at(impact, () => { sfx.thunder(); fx.shake = 0.1; }); }
+        at(impact, () => {
           sfx.boom(); fx.ring(a.at, color, h * 0.8, 0.5); fx.ring(d.at, glow, h * 1.3); fx.glow(mid, color, h * 2);
           if (pet === 'pyro') { for (let i = 0; i < 5; i++) { const q = d.at.clone().add(new THREE.Vector3(Math.cos(i * 1.26) * h * 0.42 * (i ? 1 : 0), 0, Math.sin(i * 1.26) * h * 0.42 * (i ? 1 : 0))); fx.pillar(q, i % 2 ? '#ff5a10' : '#ffae2e', h * (i ? 0.95 : 1.5), h * (i ? 0.12 : 0.24), 0.85, i * 0.05); } fx.puff(d.at, '#ff8a20', 90, { speed: h * 0.9, up: h * 2.2, size: h * 0.24, life: 1, grav: h * 2.4, spread: h * 0.4 }); }
           else if (pet === 'shadow') { fx.crystals(d.at, '#a453ff', h * 1.15, 11, h * 0.6); fx.puff(mid, glow, 60, { speed: h * 1.6, size: h * 0.16, life: 0.9 }); }

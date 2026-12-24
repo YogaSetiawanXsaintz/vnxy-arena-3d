@@ -1,6 +1,11 @@
 import { get } from './store';
 let ctx: AudioContext | null = null;
-function ac() { if (!get().sound) return null; try { ctx ??= new AudioContext(); if (ctx.state === 'suspended') void ctx.resume(); return ctx; } catch { return null; } }
+/** Mesin audio bersama untuk efek suara & musik. */
+export function audio() { try { ctx ??= new AudioContext(); if (ctx.state === 'suspended' && !document.hidden) void ctx.resume(); return ctx; } catch { return null; } }
+const ac = () => (get().sound ? audio() : null);
+// browser baru mengizinkan suara setelah layar disentuh; aplikasi yang disembunyikan harus diam
+for (const e of ['pointerup', 'keydown']) addEventListener(e, () => { if (ctx?.state === 'suspended' && !document.hidden) void ctx.resume(); }, true);
+document.addEventListener('visibilitychange', () => { if (ctx) void (document.hidden ? ctx.suspend() : ctx.resume()); });
 function tone(f0: number, f1: number, dur: number, type: OscillatorType, vol: number, at = 0) {
   const c = ac(); if (!c) return; const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
