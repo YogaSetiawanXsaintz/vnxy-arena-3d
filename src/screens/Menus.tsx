@@ -6,6 +6,7 @@ import { buy, chestReady, claimChest, loginReady, setTeam, claimGift, claimQuest
 import { stage } from '../three/stage';
 import { Art, Badge, Btn, Cover, ElBadge, Face, fmt, Modal, PetSpot, Price, Stats, Tags, Top, Wallet, type Go } from '../ui';
 import { LoginModal } from './Login';
+import { ModeModal } from './Mode';
 import { TeamModal, TeamRow } from './Team';
 
 export type Toast = (t: string) => void;
@@ -16,7 +17,7 @@ const HOME_AR = 2048 / 1152;
 /** Jendela login terbuka sendiri sekali saat game dibuka, bila hadiahnya belum diambil. */
 let greeted = false;
 export function Home({ go, toast, fight, settings }: P & { settings: () => void }) {
-  const s = useSave(), max = trainerExpMax(s.level), pet = PETS[s.pet], [login, setLogin] = useState(false);
+  const s = useSave(), max = trainerExpMax(s.level), pet = PETS[s.pet], [login, setLogin] = useState(false), [mode, setMode] = useState(false);
   useEffect(() => { if (!greeted && loginReady(s)) setLogin(true); greeted = true; }, []);
   const nav: [string, string, string][] = [['home', 'Home', 'home'], ['adventure', 'Adventure', 'map'], ['collection', 'Collection', 'cards'], ['shop', 'Shop', 'shop'], ['upgrade', 'Upgrade', 'up'], ['battle', 'Battle', 'battle']];
   return <main className="screen home">{UNLIMITED && <span className="uji">MODE UJI: koin dan diamond tanpa batas</span>}
@@ -30,8 +31,9 @@ export function Home({ go, toast, fight, settings }: P & { settings: () => void 
     <aside>
       <section className="panel quests"><h2>Daily Quest</h2>{QUESTS.map((q) => { const st = s.quest[q.id], r = q.reward as { coin?: number; gem?: number }; return <div key={q.id} className={`q st${st}`}><span className="tick">{st > 0 && <Icon n="check" s={2.4} />}</span><span className="qt">{q.text}</span>{st === 1 ? <Btn kind="green" className="mini" onClick={() => { if (claimQuest(q.id)) { sfx.coin(); toast('Hadiah quest diterima!'); } }}>Ambil</Btn> : <span className="rw">{r.gem ? <Gem s={2.800} /> : <Coin s={2.800} />}{fmt(r.gem || r.coin || 0)}</span>}</div>; })}</section>
       <section className="panel gift"><div><h2>Hadiah Harian</h2><p><Coin s={2.6} />{fmt(DAILY_GIFT.coin)} <Gem s={2.6} />{DAILY_GIFT.gem}</p></div><Btn kind="pink" disabled={s.gift} onClick={() => { if (claimGift()) { sfx.coin(); toast('Hadiah harian diterima!'); } }}><Icon n={s.gift ? 'check' : 'gift'} s={2.6} />{s.gift ? 'Sudah' : 'Ambil'}</Btn></section>
-      <Btn kind="gold" className="big" onClick={() => fight({ mode: 'ai', realm: 'cyber', stage: 0 })}><Icon n="battle" s={6.5} />BATTLE</Btn>
+      <Btn kind="gold" className="big" onClick={() => setMode(true)}><Icon n="battle" s={6.5} />MODE</Btn>
     </aside>
+    {mode && <ModeModal onClose={() => setMode(false)} onAdventure={() => go('adventure')} onAi={() => fight({ mode: 'ai', realm: 'cyber', stage: 0 })} />}
   </main>;
 }
 
