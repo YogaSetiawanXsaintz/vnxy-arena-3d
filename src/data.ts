@@ -197,11 +197,12 @@ export const statsAt = (id: PetId, lv: number) => {
 export const upgradeCost = (lv: number) => 200 * lv;
 export const trainerExpMax = (lv: number) => 100 + 50 * (lv - 1);
 
-/** Satu baris = satu realm. Tambah realm: isi RealmId di atas, tambahkan baris di sini, dan latar battle (gambar `bg` atau Scene.tsx).
+/** Satu baris = satu realm. Tambah realm: isi RealmId di atas, tambahkan baris di sini, dan gambar latar battle public/bg/<bg>.webp (16:9).
  *  Terbuka bila Stage 15 realm sebelumnya menang. pos = letak label di peta (%), from = level awal, grow = kenaikan level per stage,
- *  up = tambahan level bos stage 5/10/15, coin & gem = [hadiah stage 1, kenaikan per stage] (bos ×1,3), power = kekuatan lawan. */
+ *  up = tambahan level bos stage 5/10/15, coin & gem = [hadiah stage 1, kenaikan per stage] (bos ×1,3), power = kekuatan lawan,
+ *  floor = tinggi garis berdiri hero di gambar latar (0 atas, 1 bawah), dipakai supaya kaki pas di lantai arena. */
 export interface Realm {
-  id: RealmId; name: string; color: string; pos: [number, number]; bg?: string; from: number; grow: number; up: [number, number, number];
+  id: RealmId; name: string; color: string; pos: [number, number]; bg: string; floor?: number; from: number; grow: number; up: [number, number, number];
   guards: PetId[]; bosses: PetId[]; /** Nama bos Stage 15; model memakai bosses[2] sampai karakternya ada. */ bossName?: string;
   coin?: [number, number]; gem?: [number, number]; power?: number;
 }
@@ -209,9 +210,9 @@ export const REALMS: Realm[] = [
   { id: 'sakura', name: 'Sakura Realm', color: '#ff5fc1', pos: [8.8, 56], bg: 'sakura', from: 1, grow: 0.6, up: [1, 1, 1], guards: ['frosty', 'zappy', 'shadow', 'pyro'], bosses: ['zappy', 'robot', 'shadow'] },
   { id: 'volcano', name: 'Volcano Land', color: '#ff8a3a', pos: [27, 50], bg: 'volcano', from: 8, grow: 0.6, up: [1, 1, 1], guards: ['pyro', 'magma', 'robot', 'zappy'], bosses: ['robot', 'terron', 'ignara'] },
   { id: 'frozen', name: 'Frozen Realm', color: '#4bb8ff', pos: [43.8, 55], bg: 'frozen', from: 16, grow: 0.6, up: [1, 1, 1], guards: ['frosty', 'aquaris', 'voidra', 'solaris'], bosses: ['voltrix', 'frostyx', 'celestor'] },
-  { id: 'emerald', name: 'Emerald Grove', color: '#22c55e', pos: [60, 55], from: 18, grow: 1, up: [0, 0, 2], guards: ['aquaris', 'terron', 'frosty', 'solaris'], bosses: ['aquaris', 'solaris', 'terron'], bossName: 'SYLVARA', coin: [2200, 70], gem: [14, 0.5], power: 0.95 },
-  { id: 'thunder', name: 'Thunder Peaks', color: '#f2b01e', pos: [75.8, 53], from: 26, grow: 1, up: [0, 0, 2], guards: ['zappy', 'magma', 'voltrix', 'robot'], bosses: ['magma', 'robot', 'voltrix'], bossName: 'THUNDERION', coin: [2800, 80], gem: [18, 0.5], power: 0.88 },
-  { id: 'astral', name: 'Astral Realm', color: '#a259ff', pos: [91.2, 54], from: 35, grow: 1, up: [0, 0, 2], guards: ['voidra', 'shadow', 'celestor', 'robot'], bosses: ['shadow', 'voidra', 'celestor'], bossName: 'ASTRION', coin: [3500, 80], gem: [23, 0.55], power: 0.86 },
+  { id: 'emerald', name: 'Emerald Grove', color: '#22c55e', pos: [60, 55], bg: 'emerald', floor: 0.74, from: 18, grow: 1, up: [0, 0, 2], guards: ['aquaris', 'terron', 'frosty', 'solaris'], bosses: ['aquaris', 'solaris', 'terron'], bossName: 'SYLVARA', coin: [2200, 70], gem: [14, 0.5], power: 0.95 },
+  { id: 'thunder', name: 'Thunder Peaks', color: '#f2b01e', pos: [75.8, 53], bg: 'thunder', floor: 0.765, from: 26, grow: 1, up: [0, 0, 2], guards: ['zappy', 'magma', 'voltrix', 'robot'], bosses: ['magma', 'robot', 'voltrix'], bossName: 'THUNDERION', coin: [2800, 80], gem: [18, 0.5], power: 0.88 },
+  { id: 'astral', name: 'Astral Realm', color: '#a259ff', pos: [91.2, 54], bg: 'astral', floor: 0.74, from: 35, grow: 1, up: [0, 0, 2], guards: ['voidra', 'shadow', 'celestor', 'robot'], bosses: ['shadow', 'voidra', 'celestor'], bossName: 'ASTRION', coin: [3500, 80], gem: [23, 0.55], power: 0.86 },
 ];
 export const prevRealm = (id: RealmId): Realm | undefined => REALMS[REALMS.findIndex((x) => x.id === id) - 1];
 /** Bintang 3: menang paling lama sekian giliranmu untuk tiap lawan (3 lawan = 15 giliran). */

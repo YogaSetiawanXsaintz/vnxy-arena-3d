@@ -13,4 +13,9 @@ addEventListener('resize', () => { calc(); subs.forEach((f) => f()); });
 export const view = () => v;
 export const useView = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, view);
 /** Kotak gambar latar yang menutupi layar (seperti object-fit: cover) dengan titik fokus vertikal. */
+/** Latar arena rata bawah & tengah, menutup layar penuh, diperbesar secukupnya sampai kaki hero jatuh di garis `floor` gambar. */
+export function arenaCover(ar: number, floor: number) {
+  const c = cover(2096 / 1184), feet = v.h - (c.top + c.height * 0.64), w0 = Math.max(v.w, v.h * ar), k = Math.max(1, feet / ((1 - floor) * (w0 / ar))), w = w0 * k, h = w / ar;
+  return { left: (v.w - w) / 2, top: v.h - h, width: w, height: h };
+}
 export function cover(ar: number, fy = 0.5) { const w = Math.max(v.w, v.h * ar), h = w / ar; return { left: (v.w - w) / 2, top: (v.h - h) * fy, width: w, height: h }; }
