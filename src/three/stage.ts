@@ -9,7 +9,8 @@ import { sfx } from '../sound';
 import { COUNTER_FX, HERO_FX } from './heroFx';
 import { MYTHIC_COUNTER, MYTHIC_FX } from './mythicFx';
 import { ROYAL_COUNTER, ROYAL_FX } from './royalFx';
-const KITS = { ...HERO_FX, ...MYTHIC_FX, ...ROYAL_FX }, COUNTERS = { ...COUNTER_FX, ...MYTHIC_COUNTER, ...ROYAL_COUNTER };
+import { EPIC_COUNTER, EPIC_FX } from './epicFx';
+const KITS = { ...HERO_FX, ...MYTHIC_FX, ...ROYAL_FX, ...EPIC_FX }, COUNTERS = { ...COUNTER_FX, ...MYTHIC_COUNTER, ...ROYAL_COUNTER, ...EPIC_COUNTER };
 
 export interface Spot { key: string; pet: PetId; el: HTMLElement; yaw: number; turnable: boolean }
 /** Karakter gelap diberi cahaya sendiri lebih kuat supaya tetap terbaca di arena. */
@@ -37,6 +38,13 @@ const CLIPS: Record<PetId, Record<SkillKey, Clip>> = {
   nyxar: { s1: 'blink', s2: 'chains', s3: 'prism', ulti: 'eclipse' },
   aurelion: { s1: 'swing', s2: 'command', s3: 'guard', ulti: 'coronate' },
   pinkara: { s1: 'kiss', s2: 'waltz', s3: 'pray', ulti: 'finale' },
+  aquaron: { s1: 'bash', s2: 'vortex', s3: 'guard', ulti: 'leviathan' },
+  flareon: { s1: 'iai', s2: 'triple', s3: 'stance', ulti: 'dragonCut' },
+  solvex: { s1: 'disc', s2: 'sunflare', s3: 'pray', ulti: 'dawn' },
+  zephyra: { s1: 'feather', s2: 'cyclone', s3: 'pray', ulti: 'tempest' },
+  luxion: { s1: 'javelin', s2: 'magnet', s3: 'charge', ulti: 'rail' },
+  terravox: { s1: 'boulder', s2: 'fistUp', s3: 'guard', ulti: 'crush' },
+  cryon: { s1: 'cross', s2: 'skate', s3: 'prism', ulti: 'glacier' },
   robot: { s1: 'shoot', s2: 'plasma', s3: 'charge', ulti: 'megaBeam' },
 };
 /** Shadow menyelam ke lantai (S2): bagian di bawah lantai tidak digambar. */

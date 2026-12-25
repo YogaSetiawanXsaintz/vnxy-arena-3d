@@ -1,7 +1,8 @@
 // Semua angka & nama yang mudah diubah ada di file ini.
 export type PetId = 'frosty' | 'pyro' | 'zappy' | 'shadow' | 'magma' | 'robot'
   | 'aquaris' | 'terron' | 'solaris' | 'ignara' | 'voidra' | 'frostyx' | 'voltrix' | 'celestor'
-  | 'sylvara' | 'thunderion' | 'astrion' | 'frostbane' | 'pyrax' | 'nyxar' | 'aurelion' | 'pinkara';
+  | 'sylvara' | 'thunderion' | 'astrion' | 'frostbane' | 'pyrax' | 'nyxar' | 'aurelion' | 'pinkara'
+  | 'aquaron' | 'flareon' | 'solvex' | 'zephyra' | 'luxion' | 'terravox' | 'cryon';
 export type Rarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY' | 'MYTHIC';
 export type SkillKey = 's1' | 's2' | 's3' | 'ulti';
 export type RealmId = 'sakura' | 'volcano' | 'frozen' | 'emerald' | 'thunder' | 'astral';
@@ -263,9 +264,79 @@ export const PETS: Record<PetId, Pet> = {
       ulti: { name: "Grand Finale", icon: 'star', mult: 2.05, cd: 0, effect: 'charm', chance: 0.4, team: 0.08, desc: 'Hati raksasa meledak jadi hujan mawar. Peluang 40% terpesona, seluruh tim pulih 8% HP. Butuh energi 100%.' },
     },
   },
+  aquaron: {
+    id: 'aquaron', name: 'Aquaron', rarity: 'EPIC', el: 'air', role: 'fighter', element: 'Kesatria Laut', color: '#1f8fe0', glow: '#9fe9ff',
+    hp: 142, atk: 23, spd: 20, price: { coin: 10000 },
+    skills: {
+      s1: { name: 'Tide Bash', icon: 'shield', mult: 0.66, cd: 3, effect: 'slow', chance: 0.35, desc: 'Menerjang dengan perisai ombak. Peluang 35% melemahkan musuh.' },
+      s2: { name: 'Whirlpool', icon: 'swirl', mult: 1.02, cd: 13, effect: 'root', chance: 0.35, desc: 'Pusaran air menyeret musuh. Peluang 35% terikat.' },
+      s3: { name: 'Bubble Fortress', icon: 'shield', mult: 0, cd: 15, guard: { block: 0.55, heal: 0.08 }, desc: 'Gelembung laut menahan 55% damage berikutnya dan memulihkan 8% HP.' },
+      ulti: { name: 'Leviathan Surge', icon: 'wave', mult: 2.15, cd: 0, effect: 'slow', chance: 1, drain: 0.15, desc: 'Ular laut raksasa menerkam musuh, melemahkannya, dan menyerap 15% damage menjadi HP. Butuh energi 100%.' },
+    },
+  },
+  flareon: {
+    id: 'flareon', name: 'Flareon', rarity: 'EPIC', el: 'api', role: 'assassin', element: 'Samurai Api', color: '#e8321c', glow: '#ffc24a',
+    hp: 126, atk: 25, spd: 26, price: { coin: 10000 },
+    skills: {
+      s1: { name: 'Flame Iai', icon: 'sword', mult: 0.66, cd: 3, effect: 'burn', chance: 0.35, desc: 'Cabut pedang secepat kilat. Peluang 35% membakar musuh.' },
+      s2: { name: 'Triple Ember', icon: 'swords', mult: 1.05, cd: 12, effect: 'burn', chance: 1, desc: 'Tiga tebasan bara beruntun yang membakar musuh.' },
+      s3: { name: 'Samurai Stance', icon: 'shield', mult: 0, cd: 15, guard: { block: 0.45, reflect: 0.35 }, desc: 'Kuda-kuda samurai menahan 45% damage berikutnya dan membalas 35%.' },
+      ulti: { name: 'Crimson Dragon', icon: 'flame', mult: 2.2, cd: 0, effect: 'burn', chance: 1, execute: 0.25, desc: 'Tebasan naga merah. Membakar, dan damage +25% bila HP musuh di bawah 35%. Butuh energi 100%.' },
+    },
+  },
+  solvex: {
+    id: 'solvex', name: 'Solvex', rarity: 'EPIC', el: 'cahaya', role: 'mage', element: 'Matahari', color: '#ff9d1f', glow: '#ffe08a',
+    hp: 138, atk: 28, spd: 19, price: { coin: 10000 },
+    skills: {
+      s1: { name: 'Solar Disc', icon: 'orbit', mult: 0.64, cd: 3, charge: 6, desc: 'Cakram matahari melesat lalu kembali, menambah 6% energi.' },
+      s2: { name: 'Sunflare Ring', icon: 'sun', mult: 1.02, cd: 13, effect: 'stun', chance: 0.25, desc: 'Cincin silau mengurung musuh. Peluang 25% pingsan.' },
+      s3: { name: 'Halo Ward', icon: 'shield', mult: 0, cd: 15, guard: { block: 0.5, energy: 12 }, desc: 'Lingkaran cahaya menahan 50% damage berikutnya dan mengisi 12% energi.' },
+      ulti: { name: 'Supernova Dawn', icon: 'nova', mult: 2.15, cd: 0, effect: 'slow', chance: 1, team: 0.05, desc: 'Matahari terbit lalu meledak. Musuh lemah, seluruh tim pulih 5% HP. Butuh energi 100%.' },
+    },
+  },
+  zephyra: {
+    id: 'zephyra', name: 'Zephyra', rarity: 'EPIC', el: 'alam', role: 'support', element: 'Angin', color: '#3ecf98', glow: '#d6ffe9',
+    hp: 132, atk: 23, spd: 24, price: { coin: 10000 },
+    skills: {
+      s1: { name: 'Gale Feather', icon: 'leaf', mult: 0.62, cd: 3, charge: 5, desc: 'Tiga bulu angin tajam. Menambah 5% energi.' },
+      s2: { name: 'Cyclone Dance', icon: 'swirl', mult: 0.95, cd: 13, effect: 'slow', chance: 0.7, team: 0.05, desc: 'Menari di dalam topan. Peluang 70% melemahkan, seluruh tim pulih 5% HP.' },
+      s3: { name: 'Wind Veil', icon: 'shield', mult: 0, cd: 15, guard: { block: 0.45, heal: 0.08, energy: 8 }, desc: 'Tirai angin menahan 45% damage berikutnya, pulih 8% HP, dan mengisi 8% energi.' },
+      ulti: { name: 'Tempest Wings', icon: 'wing', mult: 2, cd: 0, team: 0.1, effect: 'slow', chance: 0.6, desc: 'Sayap badai menyapu arena. Peluang 60% melemahkan, seluruh tim pulih 10% HP. Butuh energi 100%.' },
+    },
+  },
+  luxion: {
+    id: 'luxion', name: 'Luxion', rarity: 'EPIC', el: 'petir', role: 'mage', element: 'Listrik Biru', color: '#1f7bff', glow: '#7ff0ff',
+    hp: 130, atk: 27, spd: 23, price: { coin: 10000 },
+    skills: {
+      s1: { name: 'Arc Javelin', icon: 'spear', mult: 0.64, cd: 3, sap: 4, desc: 'Lembing listrik yang mencuri 4% energi musuh.' },
+      s2: { name: 'Magnetic Field', icon: 'orbit', mult: 1.02, cd: 13, effect: 'stun', chance: 0.25, desc: 'Bola magnet menjepit musuh. Peluang 25% pingsan.' },
+      s3: { name: 'Capacitor', icon: 'shield', mult: 0, cd: 15, guard: { block: 0.45, energy: 18 }, desc: 'Menahan 45% damage berikutnya dan mengubahnya menjadi 18% energi.' },
+      ulti: { name: 'Plasma Railgun', icon: 'laser', mult: 2.2, cd: 0, pierce: 0.6, sap: 10, desc: 'Tembakan rel plasma menembus 60% perisai dan mencuri 10% energi. Butuh energi 100%.' },
+    },
+  },
+  terravox: {
+    id: 'terravox', name: 'Terravox', rarity: 'EPIC', el: 'alam', role: 'tank', element: 'Batu', color: '#4f9b3f', glow: '#b6f08a',
+    hp: 158, atk: 22, spd: 15, price: { coin: 10000 },
+    skills: {
+      s1: { name: 'Boulder Throw', icon: 'meteor', mult: 0.66, cd: 3, effect: 'slow', chance: 0.3, desc: 'Mencabut batu besar dan melemparnya. Peluang 30% melemahkan musuh.' },
+      s2: { name: 'Titan Fist', icon: 'fist', mult: 1.02, cd: 13, effect: 'stun', chance: 0.25, desc: 'Tinju batu raksasa muncul dari tanah. Peluang 25% pingsan.' },
+      s3: { name: 'Emerald Shell', icon: 'shield', mult: 0, cd: 16, guard: { block: 0.65, reflect: 0.2 }, desc: 'Cangkang zamrud menahan 65% damage berikutnya dan memantulkan 20%.' },
+      ulti: { name: 'Tectonic Crush', icon: 'mount', mult: 2.1, cd: 0, effect: 'stun', chance: 0.4, desc: 'Dua tebing menjepit musuh. Peluang 40% pingsan. Butuh energi 100%.' },
+    },
+  },
+  cryon: {
+    id: 'cryon', name: 'Cryon', rarity: 'EPIC', el: 'es', role: 'fighter', element: 'Kesatria Es', color: '#4aa8ff', glow: '#ecfaff',
+    hp: 140, atk: 24, spd: 22, price: { coin: 10000 },
+    skills: {
+      s1: { name: 'Twin Frost', icon: 'blade', mult: 0.66, cd: 3, effect: 'freeze', chance: 0.1, desc: 'Dua bilah es menyilang. Peluang 10% membekukan musuh.' },
+      s2: { name: 'Ice Skate', icon: 'dash', mult: 1.02, cd: 13, effect: 'freeze', chance: 0.3, desc: 'Meluncur mengitari musuh di atas es. Peluang 30% membekukan.' },
+      s3: { name: 'Mirror Ice', icon: 'shield', mult: 0, cd: 15, guard: { block: 0.5, reflect: 0.3 }, desc: 'Cermin es menahan 50% damage berikutnya dan memantulkan 30%.' },
+      ulti: { name: 'Glacier Break', icon: 'crystal', mult: 2.15, cd: 0, effect: 'freeze', chance: 0.45, pierce: 0.3, desc: 'Gletser raksasa jatuh dan pecah, menembus 30% perisai. Peluang 45% membekukan. Butuh energi 100%.' },
+    },
+  },
 };
 /** Urutan tampil di Collection & Shop (dari rarity terendah). */
-export const PET_IDS: PetId[] = ['frosty', 'pyro', 'zappy', 'shadow', 'magma',
+export const PET_IDS: PetId[] = ['frosty', 'pyro', 'zappy', 'aquaron', 'flareon', 'solvex', 'zephyra', 'luxion', 'terravox', 'cryon', 'shadow', 'magma',
   'sylvara', 'pinkara', 'frostbane', 'pyrax', 'thunderion', 'astrion', 'nyxar', 'aurelion', 'robot',
   'aquaris', 'terron', 'solaris', 'ignara', 'voidra', 'frostyx', 'voltrix', 'celestor'];
 export const SKILL_KEYS: SkillKey[] = ['s1', 's2', 's3', 'ulti'];

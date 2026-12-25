@@ -17,6 +17,13 @@ S = dict(
  pyrax=dict(k=K,j=[(815,835),(890,950),(985,1075),(1045,1160),745,(715,1130),(750,1240),(780,1400)]),
  thunderion=dict(k=K,j=[(835,850),(915,960),(965,1080),(960,1210),740,(700,1150),(735,1240),(770,1390)]),
  nyxar=dict(k=K,j=[(830,860),(915,970),(985,1080),(1050,1160),790,(700,1160),(745,1280),(770,1420)]),
+ aquaron=dict(telinga=333,yc=.07,j=[(395,425),(450,490),(505,560),(545,600),385,(352,610),(372,680),(380,755)]),
+ flareon=dict(telinga=330,j=[(395,420),(445,490),(500,555),(538,598),378,(350,610),(378,690),(385,755)]),
+ solvex=dict(telinga=292,it=20,j=[(425,365),(480,440),(520,500),(575,550),330,(385,560),(410,630),(430,710)]),
+ zephyra=dict(j=[(405,310),(445,375),(485,440),(548,490),272,(385,500),(400,565),(415,640)]),
+ luxion=dict(telinga=262,it=12,j=[(470,350),(515,420),(545,485),(560,550),303,(425,540),(460,610),(475,715)]),
+ terravox=dict(telinga=290,it=14,j=[(460,385),(510,460),(555,530),(580,600),335,(400,610),(445,675),(460,745)]),
+ cryon=dict(telinga=208,dagu=.075,it=14,j=[(290,265),(325,305),(350,345),(370,370),225,(255,375),(270,415),(277,470)]),
  pinkara=dict(j=[(322,530),(368,580),(410,625),(455,655),452,(300,700),(315,790),(325,905)]),
 )
 # warna utama (0-255): rambut & bahan dasar baju. Warna lain (kulit, emas, permata, garis) hanya menyebar dekat ke sumbernya.
@@ -28,8 +35,27 @@ MAIN = dict(
  pyrax=([(215,40,20),(170,25,15)], [(180,30,18),(30,28,30)]),
  nyxar=([(22,20,28),(60,25,160),(45,20,120)], [(20,18,28),(40,36,52)]),
  aurelion=([(238,228,215),(215,200,185)], [(238,228,215),(215,200,185)]),
+ aquaron=([(40,70,110),(30,45,85),(60,130,150)], [(50,110,165),(45,165,150),(35,60,100)]),
+ flareon=([(195,50,40),(150,30,30)], [(170,40,30),(45,40,40)]),
+ solvex=([(250,165,45),(235,140,30)], [(238,230,228),(235,130,20)]),
+ zephyra=([(150,215,175),(120,190,150)], [(240,238,235),(125,200,160)]),
+ luxion=([(250,200,60),(235,170,40)], [(25,100,200),(35,38,48)]),
+ terravox=([(75,58,52),(55,42,38)], [(95,70,58),(75,90,60)]),
+ cryon=([(235,242,252),(190,220,245)], [(232,238,248),(212,226,244)]),
  pinkara=([(250,160,205),(245,130,185)], [(245,95,165),(250,235,240)]),
 )
+def rahang(V, N, C, use, M, ye, hy, hi, tinggi=.045, yc0=None):
+    """Rahang & bawah dagu: warna kulit pipi. ye = y ujung bawah telinga. Rambut di belakang telinga dan kerah tidak disentuh."""
+    ax = np.abs(V[:, 0]); ys = np.arange(hy - .1, ye + .1, .01); zf = np.array([V[(np.abs(V[:, 1] - y) < .008) & (ax < .04), 2].max(initial=-9) for y in ys]); zm = zf[ys > ye - .03].max(); zn = zf[(ys < ye) & (zf > -8)].min(); yc = ys[(zf > zn + .5 * (zm - zn))].min()
+    yc = yc if yc0 is None else yc0
+    e = (V[:, 1] > ye) & (V[:, 1] < ye + .08); ze = V[e & (ax > np.quantile(ax[e], .97)), 2].mean(); pipi = (use == 0) & (ax < .14) & (V[:, 1] > yc + .06) & (V[:, 1] < ye + .04) & (N[:, 2] > .6); kulit = np.median(C[pipi], 0)
+    ny = N[:, 1].copy(); [ny.__setitem__(slice(None), .5 * ny + .5 * (M @ ny)) for _ in range(4)]; R = np.hypot(V[:, 0], V[:, 2] - ze); r0 = np.quantile(R[e], .9)
+    beda = np.linalg.norm(np.sqrt(np.clip(C, 0, 1)) - np.sqrt(kulit), axis=1); wil = (V[:, 1] > yc - .02) & (V[:, 1] < ye + .015) & (V[:, 2] > ze - .015) & ((ny < -.12) | (R > .72 * r0))
+    sub = np.where(wil)[0]; _, lb = sparse.csgraph.connected_components(M[sub][:, sub], False); wil[sub[~np.isin(lb, np.unique(lb[V[sub, 1] > ye - .012]))]] = False  # hanya yang menyambung ke pipi, bukan bahu/kerah
+    m = wil & ((use < 0) | ((beda > .16) & ((V[:, 1] < yc + tinggi) | ((V[:, 1] < yc + .115) & (ax > .11))))); C[m] = kulit
+    b = C.copy(); lunak = wil & (use < 0)
+    for _ in range(4): b[lunak] = (.5 * b + .5 * (M @ b))[lunak]
+    C[m] = b[m]; return m, (round(yc, 2), round(ze, 2), int(m.sum()))
 def cocok(im, sil, it=160):
     """Geser halus gambar supaya siluetnya pas dengan model. Mengembalikan (dy, dx) dalam satuan sel siluet."""
     a = ndimage.gaussian_filter(im.astype(float), 1.5); b = ndimage.gaussian_filter(sil.astype(float), 1.5); yy, xx = np.mgrid[:a.shape[0], :a.shape[1]].astype(float); dy = np.zeros_like(a); dx = np.zeros_like(a)
@@ -55,7 +81,7 @@ def run(id, gd, pd, od):
     P = np.einsum('sk,fkd->fsd', bw, V[F]).reshape(-1, 3); W = int((hi[0] - lo[0]) * s) + 2; gx = ((P[:, 0] - lo[0]) * s).astype(int); gy = ((hi[1] - P[:, 1]) * s).astype(int)
     for q, sg in ((0, 1), (1, -1)):
         half = A[:, :w2] if q == 0 else A[:, w2:w2 * 2]; al = half[..., 3] > .5; ys, xs = np.where(al); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
-        X = lambda v: x0 + ((v[:, 0] - lo[0]) if q == 0 else (hi[0] - v[:, 0])) / (hi[0] - lo[0]) * (x1 - x0); Y = lambda v: y0 + (hi[1] - v[:, 1]) / (hi[1] - lo[1]) * (y1 - y0)
+        X = lambda v, q=q, x0=x0, x1=x1: x0 + ((v[:, 0] - lo[0]) if q == 0 else (hi[0] - v[:, 0])) / (hi[0] - lo[0]) * (x1 - x0); Y = lambda v, y0=y0, y1=y1: y0 + (hi[1] - v[:, 1]) / (hi[1] - lo[1]) * (y1 - y0)
         z = np.full((H + 1) * W, -9.); np.maximum.at(z, gy * W + gx, sg * P[:, 2]); z = z.reshape(H + 1, W)
         sil = z > -8; q2 = np.asarray(Image.fromarray(al[y0:y1, x0:x1]).resize((W - 1, H))); q2 = q2 if q == 0 else q2[:, ::-1]; ss_ = sil[:H, :W - 1]; q2 = ndimage.binary_fill_holes(q2) if c.get('fill') else q2; dy, dx, q3 = cocok(q2, ss_); iou = lambda a, b: float((a & b).sum() / (a | b).sum()); info.append((round(iou(q2, ss_), 3), round(iou(q3, ss_), 3)))
         def geser(v, X=X, Y=Y, dy=dy, dx=dx, sx=(x1 - x0) / (W - 1), sy=(y1 - y0) / H, m=1 if q == 0 else -1):
@@ -99,6 +125,9 @@ def run(id, gd, pd, od):
     for it in range(c.get('it', 60)):
         q = gm(C); ww = np.exp(-((q[r] - q[cc]) ** 2).sum(1) / (2 * sig[r] ** 2)); wm = sparse.csr_matrix((ww, (r, cc)), shape=(n, n)); sw = np.asarray(wm.sum(1)).ravel(); C2 = (C + wm @ C) / (1 + sw)[:, None]; C[free] = C2[free]
     if 'fix' in globals() and id in fix: fix[id](V, N, C, free, hy)
+    if 'telinga' in c:
+        q0, q1 = side_y(im, w2)[:2]; m, ket = rahang(V, N, C, use, M, hi[1] - (c['telinga'] - q0) / q1 * (hi[1] - lo[1]), hy, hi, c.get('dagu', .045), c.get('yc')); info.append(ket); tex[0] = tex[0] & ~m; tex[1] = tex[1] & ~m
+    if id == 'zephyra': m = free & (V[:, 1] > -.06) & (V[:, 1] < .14) & (V[:, 2] > .06) & (np.abs(V[:, 0]) < .17); C[m] = lin(np.array([240, 238, 235]) / 255)
     # segitiga memakai gambar bila ketiga titiknya terlihat dari sisi yang sama
     ft = np.full(len(F), -1); [ft.__setitem__(tex[q][F].all(1), q) for q in (0, 1)]
     h = A.shape[0]; Hh = h + 16; atlas = np.ones((Hh, w2 * 2, 3)); atlas[:h, :w2] = side[0][0]; atlas[:h, w2:] = side[1][0]
