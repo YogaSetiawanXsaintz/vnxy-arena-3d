@@ -56,7 +56,9 @@ class Actor {
       // sisi samping diwarnai lewat COLOR_0; cahaya emisi harus ikut warnanya
       m.onBeforeCompile = (s) => {
         s.uniforms.uIce = this.iceU;
+        // sisi dalam badan (hanya terlihat lewat celah kecil di ketiak) diwarnai langsung tanpa hitungan cahaya: jauh lebih ringan
         s.fragmentShader = 'uniform float uIce;\n' + s.fragmentShader
+          .replace('#include <color_fragment>', '#include <color_fragment>\n#ifdef DOUBLE_SIDED\nif (!gl_FrontFacing) { gl_FragColor = vec4(diffuseColor.rgb * .8, 1.);\n#include <colorspace_fragment>\nreturn; }\n#endif')
           .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#if defined( USE_COLOR_ALPHA ) || defined( USE_COLOR )\ntotalEmissiveRadiance *= vColor.rgb;\n#endif')
           .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vec3(.16, .6, 1.) * (.4 + 1.3 * dot(outgoingLight, vec3(.36))), uIce * .82);\n#include <opaque_fragment>');
       }; } });
@@ -117,8 +119,6 @@ class Stage {
     for (const [id, p] of this.cache) { if (this.cache.size <= KEEP) return; if (used.has(id) || p === [...this.cache.values()].pop()) continue; this.cache.delete(id);
       void p.then((o) => o.traverse((x) => { const m = x as THREE.Mesh; if (!m.isMesh) return; m.geometry.dispose(); for (const v of Object.values(m.material as THREE.MeshStandardMaterial)) if (v instanceof THREE.Texture) v.dispose(); (m.material as THREE.Material).dispose(); }), () => undefined); }
   }
-  /** HP yang tidak kuat: ketajaman 3D turun bertahap supaya sentuhan tetap lancar. */
-  private slow = 0; private soft = 1; private pace(ms: number) { if (ms > 400 || this.frozen) return; this.slow += ((ms > 45 ? 1 : 0) - this.slow) * 0.03; if (this.slow > 0.7 && this.soft > 0.75) { this.soft -= 0.25; this.slow = 0; } }
   add(s: Spot) {
     this.spots.set(s.key, s); if (this.failed) return;
     void this.load(s.pet).then((src) => { if (this.spots.get(s.key) !== s) return; this.drop(s.key); const a = new Actor(src, s, this.fx); a.yaw = s.yaw; this.actors.set(s.key, a); this.scene.add(a.root); }).catch(() => undefined);
@@ -192,10 +192,10 @@ class Stage {
   private ray = new THREE.Raycaster(); private ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); private n = new THREE.Vector2(); private a = new THREE.Vector3(); private b = new THREE.Vector3();
   private place(x: number, y: number, out: THREE.Vector3) { this.n.set((x / this.w) * 2 - 1, 1 - (y / this.hh) * 2); this.ray.setFromCamera(this.n, this.cam); return this.ray.ray.intersectPlane(this.ground, out); }
   loop = (now: number) => {
-    if (!this.frozen) requestAnimationFrame(this.loop); if (this.covered) { this.last = now; return; } this.pace(now - this.last); this.step(Math.min(0.05, (now - this.last) / 1000 || 0.016)); this.last = now;
+    if (!this.frozen) requestAnimationFrame(this.loop); if (this.covered) { this.last = now; return; } this.step(Math.min(0.05, (now - this.last) / 1000 || 0.016)); this.last = now;
   };
   step(dt: number) {
-    const r = this.r!; this.time += dt; const { w, h } = view(); const pr = Math.min(devicePixelRatio || 1, this.hd ? 2 : 1) * this.soft;
+    const r = this.r!; this.time += dt; const { w, h } = view(); const pr = Math.min(devicePixelRatio || 1, this.hd ? 2 : 1); // hanya mengikuti pilihan pemain di Pengaturan, tidak pernah turun sendiri
     if (w !== this.w || h !== this.hh || r.getPixelRatio() !== pr) { this.w = w; this.hh = h; r.setPixelRatio(pr); r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.fx.mat.uniforms.k.value = (h * pr) / (2 * Math.tan(THREE.MathUtils.degToRad(14))); }
     if (!this.actors.size) { r.clear(); return; }
     this.cam.position.set(0, 3.6, 11); this.cam.updateMatrixWorld();
