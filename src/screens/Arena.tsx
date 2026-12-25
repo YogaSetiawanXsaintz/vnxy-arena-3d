@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { active, aiPick, aiSwap, bestReserve, burnTick, canUse, endTurn, makeFighter, makeTeam, nameOf, pay, resolve, stageStars, starsFor, supportHeal, teamHeal, swapTo, tickTeam, useRegen, type Fighter, type Side, type Team } from '../battle';
-import { AI_REWARD, EFFECT_NAME, elEdge, LOSE, PETS, PET_IDS, REALMS, REPLAY, stageInfo, STAGES, STAR_TURNS, SWAP_CD, TURN_TIME, type PetId, type SkillKey } from '../data';
+import { AI_REWARD, EFFECT_NAME, elEdge, LOSE, PETS, PET_IDS, REALMS, REPLAY, stageInfo, STAGES, STAR3_GEM, STAR_TURNS, SWAP_CD, TURN_TIME, type PetId, type SkillKey } from '../data';
 import { Coin, Gem, Icon } from '../icons';
 import { sfx } from '../sound';
-import { addReward, get, questDone, record, setStars } from '../store';
+import { addReward, aiGem, aiLeft, get, questDone, record, setStars } from '../store';
 import { stage } from '../three/stage';
 import { Art, Btn, Cover, ElBadge, Face, fmt, Modal, PetSpot, type Go } from '../ui';
 import { SkillPad } from './SkillPad';
@@ -13,7 +13,7 @@ import type { Match } from './Menus';
 const AR = 2096 / 1184, wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const SPOT = { me: { left: '24%', top: '36%', width: '21%', height: '29.500%' }, ai: { left: '59%', top: '36%', width: '21%', height: '29.500%' } };
 interface Pop { id: number; side: Side; text: string; cls: string }
-interface End { win: boolean; stars: number; coin: number; gem: number; exp: number }
+interface End { win: boolean; stars: number; coin: number; gem: number; exp: number; bonus: string[] }
 
 /** Penjaga stage biasa tidak punya Regen; bos dan AI BOT punya. */
 const foe = (pet: PetId, lv: number, name: string, power: number, regen: boolean) => ({ ...makeFighter('ai', pet, lv, name, power), canRegen: regen });
@@ -58,9 +58,9 @@ export function Arena({ match, go, again }: { match: Match; go: Go; again: (m: M
     };
     const finish = async (win: boolean) => {
       running.current = false; stage.play(win ? 'me' : 'ai', 'win'); stage.play(win ? 'ai' : 'me', 'lose'); setTurn(null); (win ? sfx.win : sfx.lose)(); await hold(1700); if (!alive) return;
-      let coin = 0, gem = 0, stars = 0; const exp = win ? (30 + F.ai.level * 6) * T.ai.list.length : 12;
-      if (match.mode === 'stage' && match.realm !== 'cyber') { questDone('explore'); if (win) { const i = stageInfo(match.realm, match.stage), had = get().stars[match.realm][match.stage - 1] || 0; stars = stageStars(T.me, T.ai.list.length, turns); coin = had ? Math.round(i.coin * REPLAY) : i.coin; gem = had ? Math.round(i.gem * REPLAY) : i.gem; setStars(match.realm, match.stage, stars); } else coin = Math.round(stageInfo(match.realm, match.stage).coin * LOSE); } else if (win) { stars = starsFor(T.me); coin = (AI_REWARD.coin + AI_REWARD.perLevel * F.ai.level) * T.ai.list.length; gem = AI_REWARD.gem; }
-      record(win, T.me.list.map((x) => PETS[x.pet].el)); if (win) questDone('win'); addReward(coin, gem, exp); setEnd({ win, stars, coin, gem, exp });
+      let coin = 0, gem = 0, stars = 0; const bonus: string[] = []; const exp = win ? (30 + F.ai.level * 6) * T.ai.list.length : 12;
+      if (match.mode === 'stage' && match.realm !== 'cyber') { questDone('explore'); if (win) { const i = stageInfo(match.realm, match.stage), had = get().stars[match.realm][match.stage - 1] || 0; stars = stageStars(T.me, T.ai.list.length, turns); coin = had ? Math.round(i.coin * REPLAY) : i.coin; gem = had ? Math.round(i.gem * REPLAY) : i.gem; if (stars >= 3 && had < 3) { gem += STAR3_GEM; bonus.push(`Bintang 3 pertama: +${STAR3_GEM} diamond`); } setStars(match.realm, match.stage, stars); } else coin = Math.round(stageInfo(match.realm, match.stage).coin * LOSE); } else if (win) { stars = starsFor(T.me); coin = (AI_REWARD.coin + AI_REWARD.perLevel * F.ai.level) * T.ai.list.length; gem = aiGem(); const n = aiLeft(get()); if (gem > AI_REWARD.gem) bonus.push(`Bonus VS AI ${AI_REWARD.times - n}/${AI_REWARD.times} hari ini: +${AI_REWARD.first} diamond`); }
+      record(win, T.me.list.map((x) => PETS[x.pet].el)); if (win) questDone('win'); const up = addReward(coin, gem, exp); if (up) { coin += up.coin; gem += up.gem; bonus.push(`Naik ke Trainer Lv.${up.level}: +${fmt(up.coin)} koin, +${up.gem} diamond`); } setEnd({ win, stars, coin, gem, exp, bonus });
     };
     const act = async (side: Side, k: SkillKey) => {
       if (side === 'me') turns++;
@@ -127,7 +127,7 @@ export function Arena({ match, go, again }: { match: Match; go: Go; again: (m: M
       <div className="log panel" aria-live="polite">{log}</div>
       {!ready && <Versus teams={T} boss={match.mode === 'stage' && match.stage % 5 === 0} load={load} out={out} err={err} onBack={() => go('home')} onFull={() => full.current()} />}
       {pause && !end && <Modal onClose={() => setPause(false)}><h2>Jeda</h2><p>Keluar sekarang berarti battle ini tidak dihitung.</p><div className="row"><Btn kind="navy" onClick={() => go(match.mode === 'stage' ? 'adventure' : 'home')}>Keluar</Btn><Btn kind="gold" onClick={() => setPause(false)}>Lanjut</Btn></div></Modal>}
-      {end && <Modal className={end.win ? 'win' : 'los'}><h1>{end.win ? 'MENANG!' : 'KALAH'}</h1>{end.win ? <div className="stars3">{[1, 2, 3].map((z) => <i key={z} className={end.stars >= z ? 'y' : ''} style={{ animationDelay: z * 0.18 + 's' }}><Icon n="star" s={8} /></i>)}</div> : <p>Upgrade karaktermu lalu coba lagi.</p>}{end.win && end.stars < 3 && match.mode === 'stage' && <p className="hint">Bintang 3: menang dalam {STAR_TURNS * T.ai.list.length} giliran.</p>}<div className="got">{end.coin > 0 && <span><Coin s={3.6} />{fmt(end.coin)}</span>}{end.gem > 0 && <span><Gem s={3.6} />{end.gem}</span>}<span>EXP +{end.exp}</span></div><div className="row"><Btn kind="navy" onClick={() => go(match.mode === 'stage' ? 'adventure' : 'home')}>{match.mode === 'stage' ? 'Peta' : 'Home'}</Btn>{!end.win && <Btn kind="cyan" onClick={() => go('upgrade')}>Upgrade</Btn>}{end.win && match.mode === 'stage' && match.stage < STAGES ? <Btn kind="gold" onClick={() => again({ ...match, stage: match.stage + 1 })}>Stage berikutnya</Btn> : <Btn kind="gold" onClick={() => again({ ...match })}>Main lagi</Btn>}</div></Modal>}
+      {end && <Modal className={end.win ? 'win' : 'los'}><h1>{end.win ? 'MENANG!' : 'KALAH'}</h1>{end.win ? <div className="stars3">{[1, 2, 3].map((z) => <i key={z} className={end.stars >= z ? 'y' : ''} style={{ animationDelay: z * 0.18 + 's' }}><Icon n="star" s={8} /></i>)}</div> : <p>Upgrade karaktermu lalu coba lagi.</p>}{end.win && end.stars < 3 && match.mode === 'stage' && <p className="hint">Bintang 3: menang dalam {STAR_TURNS * T.ai.list.length} giliran.</p>}<div className="got">{end.coin > 0 && <span><Coin s={3.6} />{fmt(end.coin)}</span>}{end.gem > 0 && <span><Gem s={3.6} />{end.gem}</span>}<span>EXP +{end.exp}</span></div>{end.bonus.length > 0 && <div className="bonus">{end.bonus.map((b) => <p key={b}><Icon n="gift" s={2.4} />{b}</p>)}</div>}<div className="row"><Btn kind="navy" onClick={() => go(match.mode === 'stage' ? 'adventure' : 'home')}>{match.mode === 'stage' ? 'Peta' : 'Home'}</Btn>{!end.win && <Btn kind="cyan" onClick={() => go('upgrade')}>Upgrade</Btn>}{end.win && match.mode === 'stage' && match.stage < STAGES ? <Btn kind="gold" onClick={() => again({ ...match, stage: match.stage + 1 })}>Stage berikutnya</Btn> : <Btn kind="gold" onClick={() => again({ ...match })}>Main lagi</Btn>}</div></Modal>}
     </div>
   </>;
 }

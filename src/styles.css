@@ -180,3 +180,6 @@ aside{right:0;top:12.200rem;bottom:16.500rem;width:42rem;padding-right:2rem;gap:
 .phome{position:absolute;left:4.800rem;top:2.600rem}
 .tag,.tag *{pointer-events:none}
 .edt{align-self:start;margin-top:1.500rem;padding:1.800rem 4rem 2rem}
+
+/* bonus hadiah */
+.bonus{display:grid;justify-items:center;gap:.5rem;margin-top:1.200rem;font-size:2.300rem;font-weight:700;color:#ffe58a}.bonus p{display:flex;align-items:center;gap:.8rem}.b3{display:flex;align-items:center;gap:.4rem;margin-left:1rem;color:#ffe58a;white-space:nowrap}.home .q{height:4.900rem}.home .wk .qt{color:#ffe58a}.home .wk .tick{color:#ffe58a}

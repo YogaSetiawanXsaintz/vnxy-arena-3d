@@ -348,7 +348,7 @@ export const statsAt = (id: PetId, lv: number) => {
   const p = PETS[id];
   return { hp: p.hp + 10 * (lv - 1), atk: p.atk + 2 * (lv - 1), spd: p.spd + Math.floor((lv - 1) / 2), skill: lv - 1 };
 };
-export const upgradeCost = (lv: number) => 200 * lv;
+export const upgradeCost = (lv: number) => 150 * lv;
 export const trainerExpMax = (lv: number) => 100 + 50 * (lv - 1);
 
 /** Satu baris = satu realm. Tambah realm: isi RealmId di atas, tambahkan baris di sini, dan gambar latar battle public/bg/<bg>.webp (16:9).
@@ -372,9 +372,14 @@ export const prevRealm = (id: RealmId): Realm | undefined => REALMS[REALMS.findI
 /** Bintang 3: menang paling lama sekian giliranmu untuk tiap lawan (3 lawan = 15 giliran). */
 export const STAR_TURNS = 5;
 /** Bagian hadiah saat mengulang stage, dan koin hiburan saat kalah. */
-export const REPLAY = 0.3, LOSE = 0.15;
-/** Hadiah VS AI per lawan: koin dasar + per level, dan diamond tiap menang. */
-export const AI_REWARD = { coin: 300, perLevel: 60, gem: 5 };
+export const REPLAY = 0.5, LOSE = 0.15;
+/** Bonus diamond sekali per stage saat pertama kali mendapat bintang 3. */
+export const STAR3_GEM = 10;
+/** Hadiah VS AI per lawan: koin dasar + per level. Diamond tiap menang: `first` untuk `times` kemenangan pertama tiap hari, sesudahnya `gem`. */
+export const AI_REWARD = { coin: 300, perLevel: 60, gem: 5, first: 20, times: 5 };
+/** Hadiah tiap naik level trainer. Diamond `gem` sampai level `until`, sesudahnya `late`. */
+export const LEVEL_UP = { coin: 1000, gem: 20, until: 30, late: 5 };
+export const levelReward = (lv: number) => ({ coin: LEVEL_UP.coin, gem: lv <= LEVEL_UP.until ? LEVEL_UP.gem : LEVEL_UP.late });
 /** Batas waktu memilih skill (detik); lewat dari ini otomatis S1. */
 export const TURN_TIME = 8;
 /** Tombol Regen: pulih sebagian HP & memadamkan api, tidak memakai giliran. cd dalam detik. */
@@ -401,6 +406,8 @@ export const QUESTS = [
   { id: 'explore', text: 'Mainkan 1 stage', reward: { gem: 60 } },
 ] as const;
 export type QuestId = (typeof QUESTS)[number]['id'];
+/** Quest mingguan, mulai lagi tiap Senin. */
+export const WEEKLY = { win: 15, reward: { coin: 10000, gem: 150 } };
 export const DAILY_GIFT = { coin: 3000, gem: 50 };
 /** Peti bintang tiap realm. Hadiah realm ke-n (mulai 0) = dasar + n × tambahan. */
 export const CHESTS = [{ stars: 15, coin: [2000, 1000], gem: [20, 5] }, { stars: 30, coin: [4000, 1500], gem: [40, 10] }, { stars: 45, coin: [8000, 2500], gem: [100, 20] }];
