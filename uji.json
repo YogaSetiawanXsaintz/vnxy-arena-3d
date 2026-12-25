@@ -1,7 +1,7 @@
 {
-  "code": 17,
-  "name": "0.10.3.17",
-  "size": 36042815,
-  "url": "https://github.com/YogaSetiawanXsaintz/vnxy-arena-3d/releases/download/uji-0.10.3.17/VNXY-Arena-TEST.apk",
-  "notes": "v0.10.3: perbaikan update dan bar tombol HP\n\n- Bar tombol HP sembunyi lagi setelah edit nama atau bio\n- Update bisa dipasang tanpa menghapus game dari daftar aplikasi\n- Update dicek lagi setiap kembali ke game\n- Kolom nama dan bio pindah ke atas supaya tidak tertutup keyboard\n\n"
+  "code": 18,
+  "name": "0.11.0.18",
+  "size": 43677701,
+  "url": "https://github.com/YogaSetiawanXsaintz/vnxy-arena-3d/releases/download/uji-0.11.0.18/VNXY-Arena-TEST.apk",
+  "notes": "7 hero Epic baru\n\n- Hero baru: Aquaron, Flareon, Solvex, Zephyra, Luxion, Terravox, dan Cryon\n- Tiap hero punya 4 skill, gerakan, dan efek sendiri\n- Total hero sekarang 29, semuanya ada di Shop dan Collection\n\n"
 }
