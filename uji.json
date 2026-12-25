@@ -1,7 +1,7 @@
 {
-  "code": 19,
-  "name": "0.12.0.19",
-  "size": 43678573,
-  "url": "https://github.com/YogaSetiawanXsaintz/vnxy-arena-3d/releases/download/uji-0.12.0.19/VNXY-Arena-TEST.apk",
-  "notes": "Koin dan diamond lebih mudah didapat\n\n- 5 kemenangan pertama lawan AI tiap hari: 20 diamond per menang\n- Bintang 3 pertama tiap stage +10 diamond, naik level trainer 1.000 koin + 20 diamond\n- Quest mingguan: menang 15 battle, hadiah 10.000 koin + 150 diamond\n- Biaya upgrade turun 25%, hadiah ulang stage naik jadi 50%\n\n"
+  "code": 20,
+  "name": "0.12.1.20",
+  "size": 43678585,
+  "url": "https://github.com/YogaSetiawanXsaintz/vnxy-arena-3d/releases/download/uji-0.12.1.20/VNXY-Arena-TEST.apk",
+  "notes": "Grafik battle tidak turun sendiri lagi\n\n- Ketajaman 3D selalu mengikuti pilihan di Pengaturan (Tajam atau Hemat baterai)\n- Hero Epic, dan sebagian Legendary dan Mythic, lebih ringan saat bertarung\n\n"
 }
