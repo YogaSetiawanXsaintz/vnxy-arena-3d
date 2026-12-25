@@ -1,7 +1,7 @@
 {
-  "code": 18,
-  "name": "0.11.0.18",
-  "size": 43677701,
-  "url": "https://github.com/YogaSetiawanXsaintz/vnxy-arena-3d/releases/download/uji-0.11.0.18/VNXY-Arena-TEST.apk",
-  "notes": "7 hero Epic baru\n\n- Hero baru: Aquaron, Flareon, Solvex, Zephyra, Luxion, Terravox, dan Cryon\n- Tiap hero punya 4 skill, gerakan, dan efek sendiri\n- Total hero sekarang 29, semuanya ada di Shop dan Collection\n\n"
+  "code": 19,
+  "name": "0.12.0.19",
+  "size": 43678573,
+  "url": "https://github.com/YogaSetiawanXsaintz/vnxy-arena-3d/releases/download/uji-0.12.0.19/VNXY-Arena-TEST.apk",
+  "notes": "Koin dan diamond lebih mudah didapat\n\n- 5 kemenangan pertama lawan AI tiap hari: 20 diamond per menang\n- Bintang 3 pertama tiap stage +10 diamond, naik level trainer 1.000 koin + 20 diamond\n- Quest mingguan: menang 15 battle, hadiah 10.000 koin + 150 diamond\n- Biaya upgrade turun 25%, hadiah ulang stage naik jadi 50%\n\n"
 }
