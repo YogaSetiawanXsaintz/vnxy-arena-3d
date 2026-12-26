@@ -3,7 +3,7 @@ export type PetId = 'frosty' | 'pyro' | 'zappy' | 'shadow' | 'magma' | 'robot'
   | 'aquaris' | 'terron' | 'solaris' | 'ignara' | 'voidra' | 'frostyx' | 'voltrix' | 'celestor'
   | 'sylvara' | 'thunderion' | 'astrion' | 'frostbane' | 'pyrax' | 'nyxar' | 'aurelion' | 'pinkara'
   | 'aquaron' | 'flareon' | 'solvex' | 'zephyra' | 'luxion' | 'terravox' | 'cryon'
-  | 'turnaround_fire' | 'elysia' | 'aurora' | 'noctis' | 'thalassian' | 'feniks' | 'stryker';
+  | 'turnaround_fire' | 'elysia' | 'aurora' | 'noctis' | 'thalassian' | 'feniks' | 'stryker' | 'viridis';
 export type Rarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY' | 'MYTHIC' | 'LIMITED';
 export type SkillKey = 's1' | 's2' | 's3' | 'ulti';
 export type RealmId = 'sakura' | 'volcano' | 'frozen' | 'emerald' | 'thunder' | 'astral';
@@ -450,12 +450,27 @@ export const PETS: Record<PetId, Pet> = {
         desc: 'Tipe: serangan semua musuh (AoE)\nDamage: 250% ATK elemen Golden Thunder ke musuh yang maju, cadangan kena 15% dari damage itu\nEfek: 30% peluang membuat musuh Pingsan dan kehilangan 1 giliran\nSyarat: Energi 100%, setelah dipakai energi jadi 0' },
     },
   },
+  viridis: {
+    id: 'viridis', name: 'VIRIDIS', rarity: 'LIMITED', el: 'alam', role: 'mage', element: 'Nature', color: '#5cc21f', glow: '#e2ffa0',
+    hp: 146, atk: 25, spd: 22, price: { gem: 1000 },
+    special: { role: 'Healer / Nature Mage', passive: 'Bloom', text: 'penyembuh yang menyerang, peluang Kritikal 12%. Unggul dan kalah elemen sama seperti Alam.', crit: 0.12 },
+    skills: {
+      s1: { name: 'Leaf Barrage', icon: 'leaf', img: 'viridis-s1', mult: 1, cd: 3, gain: 30, short: 'Hujan daun tajam 100% ATK, mengisi 30% energi.',
+        desc: 'Tipe: serangan 1 target musuh\nDamage: 100% ATK elemen Alam\nEfek: mengisi energi lebih banyak dari skill biasa, jadi Ulti lebih cepat siap\nCooldown: 3 detik\nEnergi: +30' },
+      s2: { name: 'Lotus Bloom', icon: 'petal', img: 'viridis-s2', mult: 1, cd: 14, gain: 15, aoe: true, team: 0.12, short: 'Teratai mekar di bawah musuh: 100% ATK area, tim pulih 12% HP.',
+        desc: 'Tipe: serangan semua musuh + penyembuhan (bukan perisai)\nDamage: 100% ATK elemen Alam ke musuh yang maju, cadangan kena 15% dari damage itu\nEfek: seluruh tim langsung pulih 12% HP\nCooldown: 14 detik\nEnergi: +15' },
+      s3: { name: 'Twin Gale', icon: 'swirl', img: 'viridis-s3', mult: 1.8, cd: 15, gain: 15, pierce: 0.5, execute: 0.35, short: 'Angin kembar 180% ATK, tembus 50% perisai tahan, +35% bila HP musuh rendah.',
+        desc: 'Tipe: serangan 1 target musuh\nDamage: 180% ATK elemen Alam\nEfek: menembus 50% perisai penahan (S3 hero biasa), dan damage +35% kalau HP musuh di bawah 35%\nCooldown: 15 detik\nEnergi: +15' },
+      ulti: { name: 'Tree of Life', icon: 'mount', img: 'viridis-ulti', mult: 2.3, cd: 0, aoe: true, team: 0.18, effect: 'root', chance: 0.45, short: 'Pohon kehidupan 230% ATK area, 45% terikat akar, tim pulih 18% HP.',
+        desc: 'Tipe: serangan semua musuh (AoE)\nDamage: 230% ATK elemen Alam ke musuh yang maju, cadangan kena 15% dari damage itu\nEfek: 45% peluang membuat musuh Terikat akar dan kehilangan 1 giliran, dan seluruh tim pulih 18% HP\nSyarat: Energi 100%, setelah dipakai energi jadi 0' },
+    },
+  },
 };
 /** Urutan tampil di Collection & Shop (dari rarity terendah). */
 export const PET_IDS: PetId[] = ['frosty', 'pyro', 'zappy', 'aquaron', 'flareon', 'solvex', 'zephyra', 'luxion', 'terravox', 'cryon', 'shadow', 'magma',
   'sylvara', 'pinkara', 'frostbane', 'pyrax', 'thunderion', 'astrion', 'nyxar', 'aurelion', 'robot',
   'aquaris', 'terron', 'solaris', 'ignara', 'voidra', 'frostyx', 'voltrix', 'celestor',
-  'turnaround_fire', 'elysia', 'aurora', 'noctis', 'thalassian', 'feniks', 'stryker'];
+  'turnaround_fire', 'elysia', 'aurora', 'noctis', 'thalassian', 'feniks', 'stryker', 'viridis'];
 export const SKILL_KEYS: SkillKey[] = ['s1', 's2', 's3', 'ulti'];
 export const RARITIES: Rarity[] = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC', 'LIMITED'];
 /** Nama rarity yang tampil di layar. */
