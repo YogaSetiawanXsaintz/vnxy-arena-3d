@@ -3,7 +3,7 @@ export type PetId = 'frosty' | 'pyro' | 'zappy' | 'shadow' | 'magma' | 'robot'
   | 'aquaris' | 'terron' | 'solaris' | 'ignara' | 'voidra' | 'frostyx' | 'voltrix' | 'celestor'
   | 'sylvara' | 'thunderion' | 'astrion' | 'frostbane' | 'pyrax' | 'nyxar' | 'aurelion' | 'pinkara'
   | 'aquaron' | 'flareon' | 'solvex' | 'zephyra' | 'luxion' | 'terravox' | 'cryon'
-  | 'turnaround_fire' | 'elysia' | 'aurora' | 'noctis' | 'thalassian';
+  | 'turnaround_fire' | 'elysia' | 'aurora' | 'noctis' | 'thalassian' | 'feniks';
 export type Rarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY' | 'MYTHIC' | 'LIMITED';
 export type SkillKey = 's1' | 's2' | 's3' | 'ulti';
 export type RealmId = 'sakura' | 'volcano' | 'frozen' | 'emerald' | 'thunder' | 'astral';
@@ -420,12 +420,27 @@ export const PETS: Record<PetId, Pet> = {
         desc: 'Tipe: serangan semua musuh (AoE)\nDamage: 230% ATK elemen Ocean ke musuh yang maju, cadangan kena 15% dari damage itu\nEfek: semua musuh yang kena jadi Lemah 2 giliran\nSyarat: Energi 100%, setelah dipakai energi jadi 0' },
     },
   },
+  feniks: {
+    id: 'feniks', name: 'FENIKS', rarity: 'LIMITED', el: 'api', role: 'mage', element: 'Phoenix Fire', color: '#ff5a1c', glow: '#ffdf9a',
+    hp: 138, atk: 25, spd: 26, price: { gem: 1000 },
+    special: { role: 'Mage / Fighter', passive: 'Phoenix', text: 'peluang Kritikal 15%. Burn dari FENIKS memberi damage 25% ATK di awal giliran, durasi 2 giliran, tidak bisa ditumpuk.', crit: 0.15, burn: 0.25 },
+    skills: {
+      s1: { name: 'Phoenix Strike', icon: 'wing', img: 'feniks-s1', mult: 1, cd: 3, gain: 20, effect: 'burn', chance: 0.3, short: 'Burung api menyambar 100% ATK, peluang 30% memberi Burn.',
+        desc: 'Tipe: serangan 1 target musuh\nDamage: 100% ATK elemen Fire\nEfek: 30% peluang memberi Burn 2 giliran\nCooldown: 3 detik\nEnergi: +20' },
+      s2: { name: 'Ember Rebirth', icon: 'flame', img: 'feniks-s2', mult: 0, cd: 15, gain: 15, veil: { self: 0.15, team: 0.08, turns: 2, heal: 0.1 }, short: 'Bara kelahiran: tim pulih 10% HP dan mendapat shield.',
+        desc: 'Tipe: pemulihan / shield\nEfek: seluruh tim langsung pulih 10% HP\nBonus: shield 15% Max HP untuk FENIKS dan 8% Max HP untuk semua teman satu tim, durasi 2 giliran\nCooldown: 15 detik\nEnergi: +15' },
+      s3: { name: 'Blazing Spiral', icon: 'swirl', img: 'feniks-s3', mult: 1.65, cd: 15, gain: 15, drain: 0.25, effect: 'burn', chance: 0.5, short: 'Tarian cincin api 165% ATK, 25% damage jadi HP, 50% Burn.',
+        desc: 'Tipe: serangan 1 target musuh\nDamage: 165% ATK elemen Fire\nEfek: 25% dari damage memulihkan HP FENIKS, dan 50% peluang memberi Burn 2 giliran\nCooldown: 15 detik\nEnergi: +15' },
+      ulti: { name: 'Supernova', icon: 'sun', img: 'feniks-ulti', mult: 2.35, cd: 0, aoe: true, effect: 'burn', chance: 1, short: 'Matahari jatuh: 235% ATK ke semua musuh dan memberi Burn.',
+        desc: 'Tipe: serangan semua musuh (AoE)\nDamage: 235% ATK elemen Fire ke musuh yang maju, cadangan kena 15% dari damage itu\nEfek: 100% memberi Burn 2 giliran ke semua yang kena\nSyarat: Energi 100%, setelah dipakai energi jadi 0' },
+    },
+  },
 };
 /** Urutan tampil di Collection & Shop (dari rarity terendah). */
 export const PET_IDS: PetId[] = ['frosty', 'pyro', 'zappy', 'aquaron', 'flareon', 'solvex', 'zephyra', 'luxion', 'terravox', 'cryon', 'shadow', 'magma',
   'sylvara', 'pinkara', 'frostbane', 'pyrax', 'thunderion', 'astrion', 'nyxar', 'aurelion', 'robot',
   'aquaris', 'terron', 'solaris', 'ignara', 'voidra', 'frostyx', 'voltrix', 'celestor',
-  'turnaround_fire', 'elysia', 'aurora', 'noctis', 'thalassian'];
+  'turnaround_fire', 'elysia', 'aurora', 'noctis', 'thalassian', 'feniks'];
 export const SKILL_KEYS: SkillKey[] = ['s1', 's2', 's3', 'ulti'];
 export const RARITIES: Rarity[] = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC', 'LIMITED'];
 /** Nama rarity yang tampil di layar. */

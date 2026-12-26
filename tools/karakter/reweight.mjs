@@ -15,7 +15,7 @@ export function reweight(doc,cfg){
  for(const S of ['Left','Right']){
   const s=abs(S+'Arm'),e=abs(S+'ForeArm'),h=abs(S+'Hand'),t0=abs(S+'HandTip'),tip=t0.map((v,i)=>v+(t0[i]-h[i])*1.2),u=nrm(sub(e,s)),f=nrm(sub(h,e)),bis=nrm(u.map((v,i)=>v+f[i]));
   const fl=Math.hypot(f[0],f[1]),sg=S==='Left'?1:-1,inner=c=>((c[1]-e[1])*f[0]*sg-(c[0]-e[0])*sg*f[1])/fl*-1,dist=c=>cfg.gi&&dot(sub(c,s),u)>.3*len(sub(e,s))&&c[0]*sg>gxAt(c[1],e)+.015?-1:dot(sub(c,e),bis)>0&&Math.abs(c[0])>gxAt(c[1],e)?-1:Math.min(segd(c,s,e)-cfg.rU,segd(c,e,h)-cfg.rF,segd(c,h,tip)-cfg.rH);
-  let seed=0,bd=9;pos.forEach((c,i)=>{if(hf[i]===3)return;const d=len(sub(c,t0));if(d<bd){bd=d;seed=i}});
+  let seed=0,bd=9;pos.forEach((c,i)=>{if(hf[i]===3||hf[i]===5)return;const d=len(sub(c,t0));if(d<bd){bd=d;seed=i}});
   const inA=new Uint8Array(N),st=[seed];inA[seed]=1;if(cfg.genggam)pos.forEach((c,i)=>{if(hf[i]!==3&&!inA[i]&&segd(c,h,t0)<cfg.genggam){inA[i]=1;st.push(i)}}); // tangan menggenggam senjata: permukaannya bisa terpotong-potong
   while(st.length){const i=st.pop();for(const j of adj[i])if(!inA[j]&&!hf[j]&&dist(pos[j])<0&&dot(sub(pos[j],s),u)>-cfg.bs&&pos[j][1]<cfg.top){inA[j]=1;st.push(j)}}
   let n=0;for(let i=0;i<N;i++)if(inA[i]){n++;const c=pos[i],a=ss(-cfg.bs,cfg.bs*.6,dot(sub(c,s),u)),k=ss(-cfg.be,cfg.be,dot(sub(c,e),bis));const w=new Map();for(const [q,v] of W[i])w.set(q,v*(1-a));w.set(S+'Arm',a*(1-k));w.set(S+'ForeArm',a*k);W[i]=w}
@@ -32,9 +32,9 @@ export function reweight(doc,cfg){
  const hy=abs('Head')[1]+(cfg.hoff||0);
  // rambut/telinga yang menggantung di bawah leher tetap ikut kepala: telusuri permukaan dari puncak, tidak lewat leher
  const hx=abs('Head'),hang=new Uint8Array(N);if(cfg.hang){const st=[];for(let i=0;i<N;i++)if(pos[i][1]>hy+.05){hang[i]=1;st.push(i)}const ok=c=>c[1]>hy-cfg.hang&&Math.hypot(c[0]-hx[0],c[2]-hx[2])>(cfg.rn||.24);while(st.length){const i=st.pop();for(const j of adj[i])if(!hang[j]&&!info.LeftA[j]&&!info.RightA[j]&&ok(pos[j])){hang[j]=1;st.push(j)}}}
- let nh=0;for(let i=0;i<N;i++)if(hang[i]&&pos[i][1]<hy-cfg.bh){nh++;W[i]=new Map([['Head',1]])}for(let i=0;i<N;i++)if(hf[i]===1){hang[i]=1;if(pos[i][1]<hy){nh++;const k=1-(1-cfg.hair)*Math.min(1,(hy-pos[i][1])/.4);W[i]=new Map([['Head',k],['Spine2',1-k]])}}info.nh=nh;for(let i=0;i<N;i++)if(hf[i]===3){hang[i]=1;W[i]=new Map([['LeftHandTip',1]])} // 3 = senjata di tangan kiri
+ let nh=0;for(let i=0;i<N;i++)if(hang[i]&&pos[i][1]<hy-cfg.bh){nh++;W[i]=new Map([['Head',1]])}for(let i=0;i<N;i++)if(hf[i]===1){hang[i]=1;if(pos[i][1]<hy){nh++;const k=1-(1-cfg.hair)*Math.min(1,(hy-pos[i][1])/.4);W[i]=new Map([['Head',k],['Spine2',1-k]])}}info.nh=nh;for(let i=0;i<N;i++)if(hf[i]===3||hf[i]===5){hang[i]=1;W[i]=new Map([[hf[i]===3?'LeftHandTip':'RightHandTip',1]])} // 3 / 5 = senjata di tangan kiri / kanan
 
- for(let i=0;i<N;i++){if(info.LeftA[i]||info.RightA[i]||hf[i]===3||(hang[i]&&pos[i][1]<hy))continue;const k=hf[i]===2?.6*ss(hy-.06,hy+.4,pos[i][1]):ss(hy-cfg.bh,hy+cfg.bh,pos[i][1]); // 2 = kerah jubah: hanya sebagian ikut kepala
+ for(let i=0;i<N;i++){if(info.LeftA[i]||info.RightA[i]||hf[i]===3||hf[i]===5||(hang[i]&&pos[i][1]<hy))continue;const k=hf[i]===2?.6*ss(hy-.06,hy+.4,pos[i][1]):ss(hy-cfg.bh,hy+cfg.bh,pos[i][1]); // 2 = kerah jubah: hanya sebagian ikut kepala
   if(k>0){const w=new Map();for(const [q,v] of W[i])w.set(q,v*(1-k));w.set('Head',k);W[i]=w}}
  for(let it=0;it<cfg.smooth;it++){const O=W.map(w=>w);for(let i=0;i<N;i++){const w=new Map(),m=adj[i];for(const [q,v] of O[i])w.set(q,v*.5);for(const j of m)for(const [q,v] of O[j])w.set(q,(w.get(q)||0)+v*.5/m.length);if(m.length)W[i]=w}}
  const jn=Object.fromEntries(J.map((j,i)=>[j.getName().replace('mixamorig',''),i]));

@@ -187,7 +187,45 @@ const thalassian: Kit = {
     at(impact + 0.12, () => scallop(fx, add(mid, 0, h * 0.25, -h * 0.3), h * 1.15, 0.8));
   },
 };
-export const LIMITED_FX: Partial<Record<PetId, Kit>> = { thalassian, turnaround_fire: turnaround, elysia, aurora, noctis };
+// ---- Feniks: burung api, bara kelahiran, cincin api, dan matahari ----
+const F1 = '#ff5a14', F2 = '#c81e08', F3 = '#ffae2a', F4 = '#fff0b0';
+const spark = (fx: Fx, p: THREE.Vector3, h: number, n: number) => { fx.puff(p, F1, n, { speed: h * 1.1, up: h * 0.9, size: h * 0.1, life: 0.9 }); fx.puff(p, F3, Math.round(n / 2), { speed: h * 0.9, up: h * 1.3, size: h * 0.06, life: 1.1 }); };
+const blaze = (fx: Fx, p: THREE.Vector3, h: number, r: number, delay = 0) => { fx.pillar(p, F2, h, r, 0.85, delay); fx.pillar(p, F1, h * 0.7, r * 0.6, 0.8, delay + 0.03); };
+/** Burung api dengan ekor bara. */
+const phoenix = (fx: Fx, c: THREE.Vector3, r: number, d: number, o: { to?: THREE.Vector3; rot?: number; from?: number; arc?: number; hold?: number } = {}) => { fx.icon('bird', c, F2, r * 1.16, d, { ...o, core: F1, gem: true }); const f = (p?: THREE.Vector3) => p?.clone().add(V(0, r * 0.03, 0.05)); fx.icon('bird', f(c)!, F3, r * 0.74, d, { ...o, to: f(o.to), core: F4, gem: true }); };
+/** Cincin api pipih yang berputar. */
+const hoop = (fx: Fx, c: THREE.Vector3, r: number, d: number, spin: number, o: { to?: THREE.Vector3; arc?: number } = {}) => { fx.icon('sun', c, F1, r * 1.25, d, { spin, from: 0.3, hold: 0.8, core: F2, gem: true, ...o }); fx.icon('sun', c.clone().add(V(0, 0, 0.04)), F3, r * 0.62, d, { spin: -spin, from: 0.3, hold: 0.8, core: F4, gem: true, ...o, to: o.to?.clone().add(V(0, 0, 0.04)) }); };
+const feniks: Kit = {
+  s1: ({ fx, a, h, mid, dir, at, impact }) => {
+    const s = Math.sign(dir.x) || 1, c = lift(a, h * 0.75).add(V(s * h * 0.5, 0, h * 0.25)); sfx.charge(); fx.gather(lift(a, h * 0.4), F1, h * 0.4, 0.45); fx.ring(a, F1, h * 0.85, 0.7);
+    for (let i = 0; i < 5; i++) at(0.08 + i * 0.05, () => blaze(fx, around(a, i, 5, h * 0.55), h * 0.4, h * 0.06)); at(0.3, () => phoenix(fx, c, h * 0.62, impact - 0.5, { from: 0.05, hold: 0.97 }));
+    at(impact - 0.2, () => { sfx.laser(); phoenix(fx, c, h * 0.78, 0.21, { to: mid, from: 0.8, rot: -s * 0.5, hold: 0.98 }); for (const m of [-1, 0, 1]) fx.stream([c, c.clone().lerp(mid, 0.5).add(V(0, h * (0.1 + m * 0.14), 0)), mid], m ? F1 : F3, h * 0.04, 0.45, { hold: 0.25 }); });
+    at(impact, () => { sfx.hit(); fx.shake = 0.09; fx.glow(mid, F1, h * 1.2); fx.ring(mid.clone().setY(0), F1, h * 1.2); phoenix(fx, add(mid, 0, h * 0.15, h * 0.1), h * 0.8, 0.5, { to: add(mid, 0, h * 0.75, h * 0.1), hold: 0.4 }); for (let i = 0; i < 8; i++) { const w = i * 0.785; fx.icon('petal', mid, i % 2 ? F1 : F3, h * 0.2, 0.5, { to: add(mid, Math.cos(w) * h * 0.75, Math.sin(w) * h * 0.65, h * 0.1), rot: w - Math.PI / 2, core: F4, gem: true, hold: 0.5 }); } blaze(fx, mid.clone().setY(0), h * 0.8, h * 0.13); spark(fx, mid, h, 34); });
+  },
+  s2: ({ fx, a, h, src, at, impact }) => {
+    const c = src.clone().add(V(0, 0, h * 0.35)), back = lift(a, h * 0.72).add(V(0, 0, -h * 0.35)); sfx.charge(); fx.gather(src, F1, h * 0.5, 0.5); fx.icon('drop', add(c, 0, h * 0.05), F2, h * 0.95, impact + 0.06, { from: 0.15, hold: 0.85, core: F1, gem: true }); fx.icon('drop', add(c, 0, -h * 0.06, 0.05), F3, h * 0.5, impact + 0.06, { from: 0.1, hold: 0.85, core: F4, gem: true });
+    for (let i = 0; i < 4; i++) at(0.08 + i * 0.09, () => fx.stream(spiral(a, h * 0.8, h * 0.4, h * 0.05, h * (0.5 + i * 0.2), 1.3, i * 1.571), [F1, F2, F3, F1][i], h * 0.045, 0.8, { hold: 0.4 }));
+    at(impact, () => { sfx.heal(); fx.glow(src, F3, h * 1.1, 0.3); phoenix(fx, back, h * 1.15, 1, { to: add(back, 0, h * 0.22), from: 0.1, hold: 0.65 }); fx.ring(a, F1, h * 1.15); fx.ring(a, F3, h * 0.85, 0.9, 0.12); for (let i = 0; i < 10; i++) blaze(fx, around(a, i, 10, h * 0.68), h * 0.42, h * 0.06, i * 0.025); for (let i = 0; i < 8; i++) { const w = i * 0.785; fx.icon('drop', c, i % 2 ? F1 : F3, h * 0.15, 0.7, { to: add(c, Math.cos(w) * h * 0.75, Math.sin(w) * h * 0.65), rot: w - Math.PI / 2, core: F4, gem: true, hold: 0.55 }); } spark(fx, src, h, 34); });
+  },
+  s3: ({ fx, a, d, h, mid, dir, at, impact }) => {
+    const s = Math.sign(dir.x) || 1, z = add(mid, 0, 0, h * 0.25); sfx.cast(); fx.gather(lift(a, h * 0.45), F1, h * 0.4, 0.35); fx.ring(a, F2, h * 0.9, 0.7);
+    for (let i = 0; i < 6; i++) at(0.34 + i * 0.09, () => { const q = a.clone().lerp(d, i * 0.13); fx.stream(spiral(q, h * 0.35, h * 0.8, h * (0.2 + (i % 3) * 0.12), h * (0.45 + (i % 3) * 0.14), 1.1, i * 2), [F1, F3, F2][i % 3], h * 0.05, 0.5, { hold: 0.25 }); blaze(fx, q, h * 0.4, h * 0.07); });
+    at(0.62, () => { sfx.laser(); for (const m of [-1, 1]) hoop(fx, add(lift(a, h * 0.5), s * h * 0.6, m * h * 0.15, h * 0.2), h * 0.34, impact - 0.6, 9 * m, { to: z, arc: m * h * 0.35 }); });
+    at(impact, () => { sfx.boom(); fx.shake = 0.15; fx.slash(z, F1, h, 0.8, 0.42); fx.slash(z, F3, h, 3.9, 0.42, 0.05); fx.glow(mid, F1, h * 1.3, 0.35); fx.ring(d, F1, h * 1.5); for (let i = 0; i < 5; i++) fx.stream(spiral(d, h * 0.45, h * (0.85 + i * 0.06), 0.04, h * (0.8 + i * 0.12), 1.7, i * 1.257), [F1, F2, F3, F1, F2][i], h * 0.055, 0.95, { hold: 0.45 }); for (let i = 0; i < 6; i++) blaze(fx, around(d, i, 6, h * 0.65), h * 0.75, h * 0.09, i * 0.03); spark(fx, mid, h, 55); });
+    at(impact + 0.3, () => { for (let i = 0; i < 6; i++) fx.icon('drop', add(mid, 0, (i - 2.5) * h * 0.08), F3, h * 0.11, 0.45, { to: lift(a, h * 0.5), arc: h * (0.2 + (i % 3) * 0.12), core: F4, gem: true, delay: i * 0.03 }); });
+  },
+  ulti: ({ fx, a, d, h, mid, dir, at, impact }) => {
+    const s = Math.sign(dir.x) || 1, sun = lift(a, h * 1.42).add(V(s * h * 0.25, 0, h * 0.05)), back = lift(a, h * 0.95).add(V(0, 0, -h * 0.4)); sfx.charge(); fx.ring(a, F1, h, 0.9); fx.ring(d, F2, h * 1.3, 1); fx.gather(sun, F1, h * 0.6, 1);
+    for (let i = 0; i < 8; i++) at(0.25 + i * 0.09, () => blaze(fx, around(a, i, 8, h * 0.72), h * 0.55, h * 0.08)); at(0.5, () => phoenix(fx, back, h * 1.05, impact - 0.6, { from: 0.05, hold: 0.95 }));
+    at(0.7, () => { fx.icon('sun', sun, F1, h * 1.05, impact - 0.9, { spin: 2.4, from: 0.05, hold: 0.98, core: F2, gem: true }); fx.icon('sun', add(sun, 0, 0, 0.04), F3, h * 0.72, impact - 0.9, { spin: -3, from: 0.05, hold: 0.98, core: F4, gem: true }); });
+    for (let i = 0; i < 9; i++) at(0.75 + i * 0.1, () => { const w = i * 1.3; fx.shard(add(sun, Math.cos(w) * h * 0.95, Math.sin(w) * h * 0.7), sun, i % 2 ? F1 : F3, h * 0.18, 0.32); blaze(fx, around(d, i, 9, h * 1.05), h * 0.35, h * 0.06); });
+    at(impact - 0.2, () => { sfx.laser(); fx.icon('sun', sun, F1, h * 1.05, 0.21, { to: mid, spin: 1, from: 1, hold: 0.98, core: F2, gem: true }); fx.icon('sun', add(sun, 0, 0, 0.04), F3, h * 0.72, 0.21, { to: add(mid, 0, 0, 0.04), spin: -1, from: 1, hold: 0.98, core: F4, gem: true }); fx.stream([sun, sun.clone().lerp(mid, 0.5).add(V(0, h * 0.2, 0)), mid], F1, h * 0.1, 0.45); });
+    at(impact, () => { sfx.boom(); fx.shake = 0.25; fx.glow(mid, F1, h * 1.6, 0.4); fx.ring(d, F1, h * 2.1, 1); fx.ring(d, F3, h * 1.5, 1, 0.12); fx.icon('sun', add(mid, 0, h * 0.1, -h * 0.35), F1, h * 2.3, 1, { spin: 0.7, from: 0.1, hold: 0.55, core: F2, gem: true }); fx.icon('sun', add(mid, 0, h * 0.1, -h * 0.3), F3, h * 1.5, 0.9, { spin: -0.9, from: 0.1, hold: 0.5, core: F1, gem: true });
+      for (let i = 0; i < 12; i++) blaze(fx, around(d, i, 12, h * (i % 2 ? 1.15 : 0.7)), h * (i % 2 ? 0.8 : 1.2), h * 0.11, i * 0.025); for (let i = 0; i < 12; i++) { const w = i * 0.524; fx.icon('petal', mid, i % 2 ? F1 : F3, h * 0.34, 0.7, { to: add(mid, Math.cos(w) * h * 1.35, Math.sin(w) * h * 1.05, h * 0.2), rot: w - Math.PI / 2, core: F4, gem: true, hold: 0.55 }); } spark(fx, mid, h, 90); });
+    at(impact + 0.18, () => phoenix(fx, add(mid, 0, h * 0.2, h * 0.1), h * 1.1, 0.85, { to: add(mid, 0, h * 1, h * 0.1), hold: 0.5 }));
+  },
+};
+export const LIMITED_FX: Partial<Record<PetId, Kit>> = { feniks, thalassian, turnaround_fire: turnaround, elysia, aurora, noctis };
 /** Perisai Crimson Veil membalas: api merah membakar penyerang. */
 export const LIMITED_COUNTER: Partial<Record<PetId, (fx: Fx, from: THREE.Vector3, to: THREE.Vector3, h: number) => void>> = {
   turnaround_fire: (fx, from, to, h) => { fx.shard(from, lift(to, h * 0.5), R2, h * 0.3, 0.2); flame(fx, to, h * 1.1, h * 0.22); embers(fx, lift(to, h * 0.4), h, 34); },
