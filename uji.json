@@ -1,7 +1,7 @@
 {
-  "code": 23,
-  "name": "0.13.0.23",
-  "size": 45119063,
-  "url": "https://github.com/YogaSetiawanXsaintz/vnxy-arena-3d/releases/download/uji-0.13.0.23/VNXY-Arena-TEST.apk",
-  "notes": "Hero Limited Edition: TURNAROUND (Fire)\n\n- Hero baru TURNAROUND (Fire), rarity Limited Edition, 1.000 diamond di Shop\n- Combo: Inferno Turn membakar semua musuh, lalu Ulti meledakkan Burn\n- Crimson Veil memberi shield ke seluruh tim dan membakar penyerang\n- Skill bergambar ikon, frame profil Limited\n\n"
+  "code": 24,
+  "name": "0.13.1.24",
+  "size": 45118947,
+  "url": "https://github.com/YogaSetiawanXsaintz/vnxy-arena-3d/releases/download/uji-0.13.1.24/VNXY-Arena-TEST.apk",
+  "notes": "TURNAROUND (Fire) diseimbangkan\n\n- Damage diturunkan ke tingkat wajar, sedikit di atas Mythic\n- Cooldown sekarang dalam detik seperti hero lain: S1 3, S2 13, S3 15\n- Serangan area: musuh yang maju kena penuh, cadangan kena 15%\n\n"
 }
