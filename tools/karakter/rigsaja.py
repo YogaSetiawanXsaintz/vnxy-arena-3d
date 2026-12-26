@@ -1,5 +1,6 @@
 """GLB yang teksturnya sudah bagus (tanpa rig) -> <id>-rigged.glb: hanya memasang 27 tulang mixamorig, tekstur asli tetap.
 - J: titik sendi sisi kiri karakter (koordinat model, x positif): bahu, siku, pergelangan, ujung tangan, paha, lutut, mata kaki; leher = y leher.
+- zjubah: titik di belakang z ini adalah jubah, tidak ikut kaki.
 - geser: x titik tengah badan; tanda: bagian per titik (1 = rambut ikut kepala, 2 = kerah jubah, 3 = senjata: ikut tulang LeftHandTip di titik `pegang`, 4 = jubah: tidak pernah ikut lengan, 5 = seperti 3 untuk tangan kanan); cat + warna: bagian belakang yang masih putih polos diwarnai gradasi dari tengah ke tepi.
 - rambut: warna rambut (sRGB) dan toleransi; bagian rambut di bawah leher ditandai (_HAIR) supaya ikut kepala, lihat reweight.mjs `hair`.
 Pakai: python3 rigsaja.py <glb tanpa kompresi> <folder keluar> <id>   (butuh numpy, scipy, pillow)"""
@@ -8,7 +9,7 @@ from PIL import Image
 from scipy import sparse
 def senjata(v):  # trisula Thalassian: batang di sepanjang garis, mata trisula di atas, ujung bawah
     a, b = np.array([.115, -.85, .31]), np.array([.505, .02, .24]); d = seg(v, a, b); x, y, z = v.T
-    return ((d < .034) & (z > .2)) | ((y > -.03) & (x > .43) & (z > .19)) | ((y > .1) & (x > .4) & (z > .19)) | ((y < -.7) & (d < .13) & (z > .235))
+    return ((d < .034) & (z > .2)) | ((d < .055) & (y < -.24) & (z > .19)) | ((y > -.03) & (x > .43) & (z > .19)) | ((y > .1) & (x > .4) & (z > .19)) | ((y < -.7) & (d < .13) & (z > .235))
 def tongkat(v):  # tongkat Viridis di tangan kanan: batang, daun-daunnya, dan kepala kristal
     q = np.array([(-.27, -.93, .2), (-.315, -.75, .21), (-.365, -.55, .23), (-.395, -.35, .245), (-.43, -.15, .26), (-.47, 0, .28), (-.535, .15, .31), (-.58, .3, .33), (-.615, .55, .36)]); d = np.min([seg(v, q[i], q[i + 1]) for i in range(len(q) - 1)], 0); x, y, z = v.T
     return (d < .034) | ((d < .06) & ((y < -.26) | (y > -.125))) | ((d < .1) & (y < -.36) & (z > .165)) | ((d < .13) & (y > -.07) & (z > .19) & (x < -.4)) | ((y > .15) & (d < .27) & (((x < -.44) & (z > .08)) | ((x < -.36) & (z > .22))))
@@ -19,13 +20,13 @@ C = dict(elysia=dict(J=[(.17, .02), (.275, -.1), (.38, -.22), (.46, -.31), (.1, 
    cat=lambda p, l: ((p[..., 2] < 0) & (p[..., 1] < -.25 - .33 * abs(p[..., 0]))) * np.clip((l - 185) / 35, 0, 1) * .8, warna=[(236, 244, 255), (150, 208, 250), (70, 140, 240)]),
  viridis=dict(geser=.06, J=[(.14, .13), (.24, -.03), (.375, -.165), (.435, -.28), (.11, -.33), (.135, -.53), (.17, -.85)], leher=.2, zbadan=.12, kaki=.11, pegangKanan=(-.425, -.19, .26),
    tanda=lambda v: np.where(tongkat(v), 5., 1. * (((v[:, 1] > -.2) & (v[:, 2] < -.04)) | ((v[:, 1] <= -.2) & (v[:, 2] < -.19))))),
- stryker=dict(geser=.02, J=[(.2, .2), (.32, .02), (.43, -.18), (.72, -.57), (.13, -.35), (.17, -.57), (.24, -.83)], leher=.33, zbadan=.04, kaki=.13,  # belati searah lengan bawah: ujung tangan = ujung belati
+ stryker=dict(zjubah=-0.1, geser=.02, J=[(.2, .2), (.32, .02), (.43, -.18), (.72, -.57), (.13, -.35), (.17, -.57), (.24, -.83)], leher=.33, zbadan=.04, kaki=.13,  # belati searah lengan bawah: ujung tangan = ujung belati
    tanda=lambda v: 4. * (((v[:, 2] < -.05) & (v[:, 1] < .2) & (abs(v[:, 0]) < .3 + .5 * np.maximum(0, -v[:, 1]))) | ((v[:, 1] < -.2) & ((abs(v[:, 0]) < .39) | ((v[:, 2] < .05) & (abs(v[:, 0]) < .46 + .6 * np.maximum(0, -.25 - v[:, 1])))))) + 1. * ((v[:, 2] < -.12) & (v[:, 1] > .27) & (abs(v[:, 0]) < .25))),
- feniks=dict(J=[(.2, .2), (.3, .03), (.4, -.11), (.47, -.2), (.13, -.35), (.16, -.57), (.23, -.83)], leher=.32, zbadan=.06, kaki=.13, pegang=(.475, -.21, .03), majukan=.23,
+ feniks=dict(zjubah=-0.1, J=[(.2, .2), (.3, .03), (.4, -.11), (.47, -.2), (.13, -.35), (.16, -.57), (.23, -.83)], leher=.32, zbadan=.06, kaki=.13, pegang=(.475, -.21, .03), majukan=.23,
    tanda=lambda v: np.where(cincin(v), np.where(v[:, 0] > 0, 3., 5.), 4. * ((v[:, 2] < -.04) & (v[:, 1] < .2) & (abs(v[:, 0]) < .3 + .45 * np.maximum(0, -v[:, 1]))) + 1. * ((v[:, 2] < -.1) & (v[:, 1] > .23) & (abs(v[:, 0]) < .25)))),
- thalassian=dict(geser=-.075, J=[(.2, .2), (.31, .05), (.41, -.1), (.48, -.2), (.13, -.35), (.19, -.55), (.2, -.82)], leher=.32, zbadan=.04, kaki=.13, pegang=(.435, -.15, .24),
+ thalassian=dict(zjubah=-0.105, geser=-.075, J=[(.2, .2), (.31, .05), (.41, -.1), (.48, -.2), (.13, -.35), (.19, -.55), (.2, -.82)], leher=.32, zbadan=.04, kaki=.13, pegang=(.435, -.15, .24),
    tanda=lambda v: np.where(senjata(v), 3., 4. * ((v[:, 2] < -.04) & (v[:, 1] < .2) & (abs(v[:, 0]) < .3 + .45 * np.maximum(0, -v[:, 1]))) + 1. * ((v[:, 2] < -.135) & (v[:, 1] > .24) & (abs(v[:, 0]) < .22)))),
- noctis=dict(geser=.017, J=[(.2, .06), (.31, -.12), (.42, -.22), (.5, -.33), (.1, -.3), (.16, -.6), (.165, -.84)], leher=.19, zbadan=.2, kaki=.13, tanda=lambda v: 2. * ((v[:, 2] < -.05) & (v[:, 1] < .56) & (v[:, 0] ** 2 + (v[:, 1] - .57) ** 2 > .385 ** 2)),
+ noctis=dict(zjubah=0.03, geser=.017, J=[(.2, .06), (.31, -.12), (.42, -.22), (.5, -.33), (.1, -.3), (.16, -.6), (.165, -.84)], leher=.19, zbadan=.2, kaki=.13, tanda=lambda v: 2. * ((v[:, 2] < -.05) & (v[:, 1] < .56) & (v[:, 0] ** 2 + (v[:, 1] - .57) ** 2 > .385 ** 2)),
    cat=lambda p, l: ((p[..., 2] < .02) & (p[..., 1] < .57) & (p[..., 0] ** 2 + (p[..., 1] - .57) ** 2 > .37 ** 2)) * np.clip((l - 95) / 45, 0, 1), warna=[(40, 26, 92), (92, 48, 190), (176, 92, 246)]))
 def smooth(a, b, x): k = np.clip((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k)
 def seg(p, a, b): ab = b - a; t = np.clip(((p - a) @ ab) / (ab @ ab), 0, 1); return np.linalg.norm(p - a - t[:, None] * ab, axis=1)
@@ -66,7 +67,7 @@ names = ['Hips'] + list(PAR); idx = {k: i for i, k in enumerate(names)}; W = np.
 ys = [J[k][1] for k in ('Hips', 'Spine', 'Spine1', 'Spine2')]; t1, t2, t3 = (smooth(ys[i], ys[i + 1], yv) for i in range(3)); W[:, 0] = 1 - t1; W[:, idx['Spine']] = t1 * (1 - t2); W[:, idx['Spine1']] = t1 * t2 * (1 - t3); W[:, idx['Spine2']] = t1 * t2 * t3
 kaki = []
 for s, g in (('Left', 1), ('Right', -1)):  # kaki ditelusuri dari sepatu ke atas; kelopak rok di luar jari-jari tetap ikut pinggul
-    U, K, T_ = J[s + 'UpLeg'], J[s + 'Leg'], J[s + 'Foot']; d = np.minimum(seg(V, U, K), seg(V, K, T_)); ok = ((d < c['kaki']) | (yv < T_[1] + .05) | ((yv < K[1]) & (d < .2) & (V[:, 2] > -.03))) & (g * V[:, 0] > -.005) & (yv < U[1] + .03)
+    U, K, T_ = J[s + 'UpLeg'], J[s + 'Leg'], J[s + 'Foot']; d = np.minimum(seg(V, U, K), seg(V, K, T_)); ok = ((d < c['kaki']) | (yv < T_[1] + .05) | ((yv < K[1]) & (d < .2) & (V[:, 2] > -.03))) & (g * V[:, 0] > -.005) & (yv < U[1] + .03) & ((V[:, 2] > c.get('zjubah', -9)) | (yv < T_[1] + .05))
     sub = np.where(ok)[0]; _, lb = sparse.csgraph.connected_components(G[sub][:, sub], False); good = np.unique(lb[yv[sub] < lo[1] + .05]); q = np.zeros(n, bool); q[sub[np.isin(lb, good)]] = True; kaki.append(int(q.sum()))
     a = smooth(U[1] + .03, U[1] - .07, yv) * q; k = smooth(K[1] + .035, K[1] - .035, yv); t = smooth(T_[1] + .03, T_[1] - .03, yv); W *= (1 - a)[:, None]; W[:, idx[s + 'UpLeg']] += a * (1 - k); W[:, idx[s + 'Leg']] += a * k * (1 - t); W[:, idx[s + 'Foot']] += a * k * t
 for _ in range(2): W = .5 * W + .5 * (M @ W)
@@ -79,7 +80,7 @@ else:
 o4 = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(W, o4, 1); w4 /= w4.sum(1)[:, None]
 HF = c['tanda'](V) if 'tanda' in c else H.astype(float); H = HF == 1
 if 'majukan' in c: P[np.isin(HF[own], (3, 5)), 2] += c['majukan']  # cincin digeser maju sampai tangan berada di tengahnya
-if (HF >= 3).any() and not (HF == 4).all(): w3_ = np.isin(HF[own][F], (3, 5)); F = F[(w3_.sum(1) == 0) | (w3_.sum(1) == 3)]; print('titik senjata', int(np.isin(HF, (3, 5)).sum()))
+if (HF >= 3).any(): print('titik senjata', int(np.isin(HF, (3, 5)).sum()))  # sambungan senjata-tangan dilepas di reweight.mjs (utuh), tidak dibuang
 ibm = np.tile(np.eye(4), (27, 1, 1)); [ibm.__setitem__((i, 3, slice(0, 3)), -J[k]) for i, k in enumerate(names)]; bio = io.BytesIO(); im.resize((2048, 2048), Image.LANCZOS).save(bio, 'PNG', compress_level=1)
 bufs = [P.astype('<f4'), UV, HF[own].astype('<f4'), o4[own].astype('<u2'), w4[own].astype('<f4'), F.reshape(-1).astype('<u4'), ibm.astype('<f4')]; ty = [('VEC3', 5126), ('VEC2', 5126), ('SCALAR', 5126), ('VEC4', 5123), ('VEC4', 5126), ('SCALAR', 5125), ('MAT4', 5126)]; cn = [len(P)] * 5 + [F.size, 27]
 bv, blob = [], b''
