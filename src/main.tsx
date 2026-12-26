@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Adventure, BattleMenu, Collection, Home, Shop, Upgrade, type Match } from './screens/Menus';
 import { Arena } from './screens/Arena';
+import { Opening } from './screens/Opening';
 import { Profile } from './screens/Profile';
 import { held } from './leave';
 import { LOBBIES, REALMS } from './data';
@@ -35,7 +36,7 @@ function Settings({ close, found }: { close: () => void; found: (u: Update) => v
 }
 
 function App() {
-  const lob = LOBBIES[useSave().lobby], v = useView(), [scr, setScr] = useState('home'), [match, setMatch] = useState<Match | null>(null), [cfg, setCfg] = useState(false), [msg, setMsg] = useState<{ t: string; k: number } | null>(null), cv = useRef<HTMLCanvasElement>(null), tm = useRef(0), [flat, setFlat] = useState(false), [upd, setUpd] = useState<Update | null>(null);
+  const lob = LOBBIES[useSave().lobby], v = useView(), [scr, setScr] = useState('home'), [match, setMatch] = useState<Match | null>(null), [cfg, setCfg] = useState(false), [msg, setMsg] = useState<{ t: string; k: number } | null>(null), cv = useRef<HTMLCanvasElement>(null), tm = useRef(0), [flat, setFlat] = useState(false), [open, setOpen] = useState(true), [upd, setUpd] = useState<Update | null>(null);
   useEffect(() => { stage.hd = get().hd; stage.attach(cv.current!); setFlat(stage.failed); const f = () => rollDay(); addEventListener('focus', f); return () => removeEventListener('focus', f); }, []);
   const go = useCallback((s: string) => { if (held(s)) return; setMatch(null); setScr(s); }, []), toast = useCallback((t: string) => { clearTimeout(tm.current); setMsg({ t, k: Date.now() }); tm.current = window.setTimeout(() => setMsg(null), 2200); }, []);
   // Tombol kembali Android: tutup jendela teratas, jeda battle, atau pulang ke Home. false = boleh keluar aplikasi
@@ -61,6 +62,7 @@ function App() {
     {flat && <p className="nogl">HP atau browser ini tidak mendukung tampilan 3D (WebGL).</p>}
     {cfg && <Settings close={() => setCfg(false)} found={(u) => { setCfg(false); setUpd(u); }} />}
     {upd && !match && <UpdateBox u={upd} close={() => { later.current = upd.code; setUpd(null); }} />}
+    {open && <Opening done={() => setOpen(false)} />}
     {msg && <div className="toast" key={msg.k}>{msg.t}</div>}
   </div>;
 }

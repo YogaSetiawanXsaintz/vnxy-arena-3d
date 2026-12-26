@@ -3,7 +3,7 @@ export type PetId = 'frosty' | 'pyro' | 'zappy' | 'shadow' | 'magma' | 'robot'
   | 'aquaris' | 'terron' | 'solaris' | 'ignara' | 'voidra' | 'frostyx' | 'voltrix' | 'celestor'
   | 'sylvara' | 'thunderion' | 'astrion' | 'frostbane' | 'pyrax' | 'nyxar' | 'aurelion' | 'pinkara'
   | 'aquaron' | 'flareon' | 'solvex' | 'zephyra' | 'luxion' | 'terravox' | 'cryon'
-  | 'turnaround_fire' | 'elysia' | 'aurora' | 'noctis';
+  | 'turnaround_fire' | 'elysia' | 'aurora' | 'noctis' | 'thalassian' | 'feniks' | 'stryker' | 'viridis';
 export type Rarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY' | 'MYTHIC' | 'LIMITED';
 export type SkillKey = 's1' | 's2' | 's3' | 'ulti';
 export type RealmId = 'sakura' | 'volcano' | 'frozen' | 'emerald' | 'thunder' | 'astral';
@@ -405,12 +405,72 @@ export const PETS: Record<PetId, Pet> = {
         desc: 'Tipe: serangan semua musuh (AoE)\nDamage: 270% ATK elemen Dark Abyss ke musuh yang maju, cadangan kena 15% dari damage itu\nEfek: musuh yang maju tertarik ke pusaran sebelum meledak\nSyarat: Energi 100%, setelah dipakai energi jadi 0' },
     },
   },
+  thalassian: {
+    id: 'thalassian', name: 'THALASSIAN', rarity: 'LIMITED', el: 'air', role: 'fighter', element: 'Ocean', color: '#1f9bff', glow: '#b8f3ff',
+    hp: 144, atk: 24, spd: 23, price: { gem: 1000 },
+    special: { role: 'Fighter / Support', passive: 'Tide', text: 'arus laut, peluang Kritikal 15%. Unggul dan kalah elemen sama seperti Air.', crit: 0.15, el: { name: 'Ocean', icon: 'wave', color: '#1583e0' } },
+    skills: {
+      s1: { name: 'Pearl Shell', icon: 'wave', img: 'thalassian-s1', mult: 1, cd: 3, gain: 20, effect: 'slow', chance: 0.3, short: 'Kerang menembakkan mutiara 100% ATK, peluang 30% melemahkan.',
+        desc: 'Tipe: serangan 1 target musuh\nDamage: 100% ATK elemen Ocean\nEfek: 30% peluang membuat musuh Lemah 2 giliran (damage musuh -30%)\nCooldown: 3 detik\nEnergi: +20' },
+      s2: { name: 'Ocean Blessing', icon: 'drop', img: 'thalassian-s2', mult: 0, cd: 14, gain: 15, veil: { self: 0.18, team: 0.1, turns: 2, heal: 0.06 }, short: 'Gelembung air: shield dan pulih HP untuk seluruh tim.',
+        desc: 'Tipe: shield / support\nEfek: shield 18% Max HP untuk THALASSIAN dan 10% Max HP untuk semua teman satu tim, durasi 2 giliran\nBonus: seluruh tim langsung pulih 6% HP\nCooldown: 14 detik\nEnergi: +15' },
+      s3: { name: 'Tidal Rush', icon: 'dash', img: 'thalassian-s3', mult: 1.8, cd: 15, gain: 15, effect: 'stun', chance: 0.3, short: 'Terjangan trisula 180% ATK, peluang 30% membuat pingsan.',
+        desc: 'Tipe: serangan 1 target musuh\nDamage: 180% ATK elemen Ocean\nEfek: 30% peluang membuat musuh Pingsan dan kehilangan 1 giliran\nCooldown: 15 detik\nEnergi: +15' },
+      ulti: { name: 'Maelstrom', icon: 'swirl', img: 'thalassian-ulti', mult: 2.3, cd: 0, aoe: true, effect: 'slow', chance: 1, short: 'Pusaran samudra 230% ATK ke semua musuh dan melemahkan.',
+        desc: 'Tipe: serangan semua musuh (AoE)\nDamage: 230% ATK elemen Ocean ke musuh yang maju, cadangan kena 15% dari damage itu\nEfek: semua musuh yang kena jadi Lemah 2 giliran\nSyarat: Energi 100%, setelah dipakai energi jadi 0' },
+    },
+  },
+  feniks: {
+    id: 'feniks', name: 'FENIKS', rarity: 'LIMITED', el: 'api', role: 'mage', element: 'Phoenix Fire', color: '#ff5a1c', glow: '#ffdf9a',
+    hp: 138, atk: 25, spd: 26, price: { gem: 1000 },
+    special: { role: 'Mage / Fighter', passive: 'Phoenix', text: 'peluang Kritikal 15%. Burn dari FENIKS memberi damage 25% ATK di awal giliran, durasi 2 giliran, tidak bisa ditumpuk.', crit: 0.15, burn: 0.25 },
+    skills: {
+      s1: { name: 'Phoenix Strike', icon: 'wing', img: 'feniks-s1', mult: 1, cd: 3, gain: 20, effect: 'burn', chance: 0.3, short: 'Burung api menyambar 100% ATK, peluang 30% memberi Burn.',
+        desc: 'Tipe: serangan 1 target musuh\nDamage: 100% ATK elemen Fire\nEfek: 30% peluang memberi Burn 2 giliran\nCooldown: 3 detik\nEnergi: +20' },
+      s2: { name: 'Ember Rebirth', icon: 'flame', img: 'feniks-s2', mult: 0, cd: 15, gain: 15, veil: { self: 0.15, team: 0.08, turns: 2, heal: 0.1 }, short: 'Bara kelahiran: tim pulih 10% HP dan mendapat shield.',
+        desc: 'Tipe: pemulihan / shield\nEfek: seluruh tim langsung pulih 10% HP\nBonus: shield 15% Max HP untuk FENIKS dan 8% Max HP untuk semua teman satu tim, durasi 2 giliran\nCooldown: 15 detik\nEnergi: +15' },
+      s3: { name: 'Blazing Spiral', icon: 'swirl', img: 'feniks-s3', mult: 1.65, cd: 15, gain: 15, drain: 0.25, effect: 'burn', chance: 0.5, short: 'Tarian cincin api 165% ATK, 25% damage jadi HP, 50% Burn.',
+        desc: 'Tipe: serangan 1 target musuh\nDamage: 165% ATK elemen Fire\nEfek: 25% dari damage memulihkan HP FENIKS, dan 50% peluang memberi Burn 2 giliran\nCooldown: 15 detik\nEnergi: +15' },
+      ulti: { name: 'Supernova', icon: 'sun', img: 'feniks-ulti', mult: 2.35, cd: 0, aoe: true, effect: 'burn', chance: 1, short: 'Matahari jatuh: 235% ATK ke semua musuh dan memberi Burn.',
+        desc: 'Tipe: serangan semua musuh (AoE)\nDamage: 235% ATK elemen Fire ke musuh yang maju, cadangan kena 15% dari damage itu\nEfek: 100% memberi Burn 2 giliran ke semua yang kena\nSyarat: Energi 100%, setelah dipakai energi jadi 0' },
+    },
+  },
+  stryker: {
+    id: 'stryker', name: 'STRYKER', rarity: 'LIMITED', el: 'petir', role: 'assassin', element: 'Golden Thunder', color: '#f5a90f', glow: '#fff0a8',
+    hp: 120, atk: 23, spd: 29, price: { gem: 1000 },
+    special: { role: 'Assassin / Control', passive: 'Overvolt', text: 'serangan secepat kilat, peluang Kritikal 25%. Unggul dan kalah elemen sama seperti Petir.', crit: 0.25, el: { name: 'Golden Thunder', icon: 'bolt', color: '#c98500' } },
+    skills: {
+      s1: { name: 'Thunder Fang', icon: 'bolt', img: 'stryker-s1', mult: 1.05, cd: 3, gain: 20, effect: 'stun', chance: 0.1, short: 'Tusukan belati petir 105% ATK, peluang 10% membuat pingsan.',
+        desc: 'Tipe: serangan 1 target musuh\nDamage: 105% ATK elemen Golden Thunder\nEfek: 10% peluang membuat musuh Pingsan dan kehilangan 1 giliran\nCooldown: 3 detik\nEnergi: +20' },
+      s2: { name: 'Serpent Bind', icon: 'vine', img: 'stryker-s2', mult: 0.9, cd: 13, gain: 15, sap: 20, effect: 'root', chance: 0.4, short: 'Ular petir melilit 90% ATK, 40% terikat, curi 20% energi.',
+        desc: 'Tipe: kontrol 1 target musuh (bukan perisai)\nDamage: 90% ATK elemen Golden Thunder\nEfek: 40% peluang membuat musuh Terikat dan kehilangan 1 giliran, dan mencuri sampai 20% energi musuh\nCooldown: 13 detik\nEnergi: +15' },
+      s3: { name: 'Golden Dragon', icon: 'dragon', img: 'stryker-s3', mult: 1.35, cd: 15, gain: 15, aoe: true, effect: 'slow', chance: 1, short: 'Naga emas menyapu semua musuh 135% ATK dan melemahkan.',
+        desc: 'Tipe: serangan semua musuh (AoE)\nDamage: 135% ATK elemen Golden Thunder ke musuh yang maju, cadangan kena 15% dari damage itu\nEfek: semua musuh yang kena jadi Lemah 2 giliran (damage musuh -30%)\nCooldown: 15 detik\nEnergi: +15' },
+      ulti: { name: 'Thunder Nova', icon: 'nova', img: 'stryker-ulti', mult: 2.5, cd: 0, aoe: true, effect: 'stun', chance: 0.3, short: 'Ledakan petir emas 250% ATK ke semua musuh, 30% pingsan.',
+        desc: 'Tipe: serangan semua musuh (AoE)\nDamage: 250% ATK elemen Golden Thunder ke musuh yang maju, cadangan kena 15% dari damage itu\nEfek: 30% peluang membuat musuh Pingsan dan kehilangan 1 giliran\nSyarat: Energi 100%, setelah dipakai energi jadi 0' },
+    },
+  },
+  viridis: {
+    id: 'viridis', name: 'VIRIDIS', rarity: 'LIMITED', el: 'alam', role: 'mage', element: 'Nature', color: '#5cc21f', glow: '#e2ffa0',
+    hp: 146, atk: 25, spd: 22, price: { gem: 1000 },
+    special: { role: 'Healer / Nature Mage', passive: 'Bloom', text: 'penyembuh yang menyerang, peluang Kritikal 12%. Unggul dan kalah elemen sama seperti Alam.', crit: 0.12 },
+    skills: {
+      s1: { name: 'Leaf Barrage', icon: 'leaf', img: 'viridis-s1', mult: 1, cd: 3, gain: 30, short: 'Hujan daun tajam 100% ATK, mengisi 30% energi.',
+        desc: 'Tipe: serangan 1 target musuh\nDamage: 100% ATK elemen Alam\nEfek: mengisi energi lebih banyak dari skill biasa, jadi Ulti lebih cepat siap\nCooldown: 3 detik\nEnergi: +30' },
+      s2: { name: 'Lotus Bloom', icon: 'petal', img: 'viridis-s2', mult: 1, cd: 14, gain: 15, aoe: true, team: 0.12, short: 'Teratai mekar di bawah musuh: 100% ATK area, tim pulih 12% HP.',
+        desc: 'Tipe: serangan semua musuh + penyembuhan (bukan perisai)\nDamage: 100% ATK elemen Alam ke musuh yang maju, cadangan kena 15% dari damage itu\nEfek: seluruh tim langsung pulih 12% HP\nCooldown: 14 detik\nEnergi: +15' },
+      s3: { name: 'Twin Gale', icon: 'swirl', img: 'viridis-s3', mult: 1.8, cd: 15, gain: 15, pierce: 0.5, execute: 0.35, short: 'Angin kembar 180% ATK, tembus 50% perisai tahan, +35% bila HP musuh rendah.',
+        desc: 'Tipe: serangan 1 target musuh\nDamage: 180% ATK elemen Alam\nEfek: menembus 50% perisai penahan (S3 hero biasa), dan damage +35% kalau HP musuh di bawah 35%\nCooldown: 15 detik\nEnergi: +15' },
+      ulti: { name: 'Tree of Life', icon: 'mount', img: 'viridis-ulti', mult: 2.3, cd: 0, aoe: true, team: 0.18, effect: 'root', chance: 0.45, short: 'Pohon kehidupan 230% ATK area, 45% terikat akar, tim pulih 18% HP.',
+        desc: 'Tipe: serangan semua musuh (AoE)\nDamage: 230% ATK elemen Alam ke musuh yang maju, cadangan kena 15% dari damage itu\nEfek: 45% peluang membuat musuh Terikat akar dan kehilangan 1 giliran, dan seluruh tim pulih 18% HP\nSyarat: Energi 100%, setelah dipakai energi jadi 0' },
+    },
+  },
 };
 /** Urutan tampil di Collection & Shop (dari rarity terendah). */
 export const PET_IDS: PetId[] = ['frosty', 'pyro', 'zappy', 'aquaron', 'flareon', 'solvex', 'zephyra', 'luxion', 'terravox', 'cryon', 'shadow', 'magma',
   'sylvara', 'pinkara', 'frostbane', 'pyrax', 'thunderion', 'astrion', 'nyxar', 'aurelion', 'robot',
   'aquaris', 'terron', 'solaris', 'ignara', 'voidra', 'frostyx', 'voltrix', 'celestor',
-  'turnaround_fire', 'elysia', 'aurora', 'noctis'];
+  'turnaround_fire', 'elysia', 'aurora', 'noctis', 'thalassian', 'feniks', 'stryker', 'viridis'];
 export const SKILL_KEYS: SkillKey[] = ['s1', 's2', 's3', 'ulti'];
 export const RARITIES: Rarity[] = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC', 'LIMITED'];
 /** Nama rarity yang tampil di layar. */
