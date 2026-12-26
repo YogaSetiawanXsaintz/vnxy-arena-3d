@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { active, aiPick, aiSwap, beginTurn, giveVeil, bestReserve, burnTick, canUse, endTurn, makeFighter, makeTeam, nameOf, pay, resolve, stageStars, starsFor, supportHeal, teamHeal, swapTo, tickTeam, useRegen, type Fighter, type Side, type Team } from '../battle';
+import { active, aiPick, aiSwap, beginTurn, giveVeil, bestReserve, burnTick, canUse, endTurn, makeFighter, makeTeam, nameOf, pay, resolve, splash, stageStars, starsFor, supportHeal, teamHeal, swapTo, tickTeam, useRegen, type Fighter, type Side, type Team } from '../battle';
 import { AI_REWARD, EFFECT_NAME, elEdge, LOSE, PETS, PET_IDS, REALMS, REPLAY, stageInfo, STAGES, STAR3_GEM, STAR_TURNS, SWAP_CD, TURN_TIME, type PetId, type SkillKey } from '../data';
 import { Coin, Gem, Icon } from '../icons';
 import { sfx } from '../sound';
@@ -69,7 +69,7 @@ export function Arena({ match, go, again }: { match: Match; go: Go; again: (m: M
       const { impact, total } = stage.skill(side, other, a.pet, k); await hold(impact * 1000); if (!alive) return;
       if (sk.veil) { setDark(''); const n = giveVeil(T[side]); stage.setShield(side, true); pop(side, `Shield ${n}`, 'nrg'); setLog(`${who}: ${sk.name}. Shield ${n} untuk ${PETS[a.pet].name} dan ${sk.veil.team * 100}% Max HP untuk teman, ${sk.veil.turns} giliran.`); re(); await hold(Math.max(500, (total - impact) * 1000)); endTurn(a); re(); return; }
       const h = resolve(a, d, k); setDark('');
-      const far = sk.aoe ? T[other].list.filter((x) => x !== d && x.hp > 0).map((x) => ({ x, h: resolve(a, x, k) })) : []; // serangan area juga mengenai cadangan
+      const far = sk.aoe ? splash(a, T[other], k) : []; // serangan area juga mengenai cadangan
       if (sk.guard) { const g = sk.guard, sup = supportHeal(T[side]); h.heal += sup; stage.setShield(side, true); if (sup) stage.heal(side); if (h.heal) pop(side, `+${h.heal}`, 'heal'); if (h.energy) pop(side, `+${h.energy}% Energi`, 'nrg'); setLog(`${who}: ${sk.name}. Tahan ${g.block * 100}% damage${g.reflect ? ' dan pantulkan sebagian' : g.heal ? ' dan pulihkan HP' : g.counter ? `, penyerang ${g.chance ? 'bisa ' : ''}${EFFECT_NAME[g.counter].toLowerCase()}` : ''}.`); }
       else {
         sfx.hit(); stage.setShield(other, d.shield || !!d.veil); stage.hit(other, k === 'ulti', d.hp <= 0); pop(other, `-${h.dmg}${h.edge > 0 ? ' ▲' : h.edge < 0 ? ' ▼' : ''}`, h.crit || k === 'ulti' ? 'crit' : h.blocked ? 'block' : 'dmg');

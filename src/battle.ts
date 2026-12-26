@@ -1,4 +1,4 @@
-import { EL_LOSE, EL_WIN, elEdge, PETS, REGEN, SKILL_KEYS, STAR_TURNS, statsAt, SWAP_CD, type Effect, type PetId, type SkillKey } from './data';
+import { EL_LOSE, EL_WIN, elEdge, PETS, REGEN, SKILL_KEYS, SPLASH, STAR_TURNS, statsAt, SWAP_CD, type Effect, type PetId, type SkillKey } from './data';
 
 export type Side = 'me' | 'ai';
 export interface Fighter {
@@ -9,6 +9,8 @@ export function makeFighter(side: Side, pet: PetId, level: number, trainer: stri
   const s = statsAt(pet, level), hp = Math.round(s.hp * power);
   return { side, pet, trainer, level, maxHp: hp, hp, atk: s.atk * power, spd: s.spd, bonus: 1 + s.skill * 0.01, energy: 0, cd: { s1: 0, s2: 0, s3: 0, ulti: 0 }, regen: 0, canRegen: true, shield: false, veil: null, burn: 0, burnDmg: 0, slow: 0, stun: false, ice: false };
 }
+/** Serangan area ke cadangan lawan yang masih berdiri. */
+export const splash = (a: Fighter, t: Team, k: SkillKey) => t.list.filter((x) => x !== active(t) && x.hp > 0).map((x) => ({ x, h: resolve(a, x, k, Math.random, SPLASH) }));
 export const canUse = (f: Fighter, k: SkillKey) => (k === 'ulti' ? f.energy >= 100 : f.cd[k] <= 0);
 
 export interface Hit { dmg: number; crit: boolean; blocked: boolean; effect?: Effect; reflect: number; counter?: Effect; energy: number; heal: number; drain: number; edge: number; absorbed: number; burst: number; /** penyerang terbakar karena perisai Veil */ veil: boolean }
@@ -29,8 +31,8 @@ function hurt(f: Fighter, n: number) {
   const s = f.veil ? Math.min(f.veil.hp, n) : 0; if (f.veil && (f.veil.hp -= s) <= 0) f.veil = null;
   f.hp = Math.max(0, f.hp - (n - s)); return s;
 }
-/** Terapkan hasil skill saat serangan mengenai lawan. */
-export function resolve(a: Fighter, d: Fighter, k: SkillKey, rnd = Math.random): Hit {
+/** Terapkan hasil skill saat serangan mengenai lawan. part = bagian damage (cadangan yang kena serangan area: SPLASH). */
+export function resolve(a: Fighter, d: Fighter, k: SkillKey, rnd = Math.random, part = 1): Hit {
   const s = PETS[a.pet].skills[k];
   if (s.guard) {
     const energy = Math.min(100 - a.energy, s.guard.energy ?? 0);
@@ -39,12 +41,12 @@ export function resolve(a: Fighter, d: Fighter, k: SkillKey, rnd = Math.random):
     return { dmg: 0, crit: false, blocked: false, reflect: 0, energy, heal, drain: 0, edge: 0, absorbed: 0, burst: 0, veil: false };
   }
   const A = PETS[a.pet], D = PETS[d.pet], edge = elEdge(A.el, D.el), crit = rnd() < (A.special?.crit ?? (A.role === 'assassin' ? 0.25 : 0.12)), blocked = d.shield, lit = d.burn > 0, veilBurn = d.veil?.burn ?? 0; // lit dicatat sebelum damage supaya ledakan Burn tetap berlaku
-  let n = a.atk * s.mult * a.bonus * (0.9 + rnd() * 0.2);
+  let n = part * a.atk * s.mult * a.bonus * (0.9 + rnd() * 0.2);
   if (edge) n *= edge > 0 ? EL_WIN : EL_LOSE;
   if (!A.special && A.role === 'fighter' && a.hp < a.maxHp * 0.5) n *= 1.15;
   if (!A.special && A.role === 'mage' && k !== 's1') n *= 1.12;
   if (!D.special && D.role === 'tank') n *= 0.9;
-  let boom = s.burst && lit ? a.atk * s.burst * a.bonus * (edge > 0 ? EL_WIN : edge < 0 ? EL_LOSE : 1) : 0;
+  let boom = s.burst && lit ? part * a.atk * s.burst * a.bonus * (edge > 0 ? EL_WIN : edge < 0 ? EL_LOSE : 1) : 0;
   if (crit) n *= 1.5;
   if (a.slow > 0) n *= 0.7;
   if (s.execute && d.hp < d.maxHp * 0.35) n *= 1 + s.execute;
@@ -73,10 +75,9 @@ export function giveVeil(t: Team) {
   for (const f of t.list) if (f.hp > 0) f.veil = { hp: Math.max(f.veil?.hp ?? 0, Math.round(f.maxHp * (f === a ? v.self : v.team))), turns: v.turns, burn: v.burn ? burnOf(a) : 0 };
   return a.veil!.hp;
 }
-/** Awal giliran satu sisi: perisai Veil tim dan cooldown giliran hero yang maju berkurang. */
+/** Awal giliran satu sisi: durasi perisai Veil tim berkurang. */
 export function beginTurn(t: Team) {
   for (const f of t.list) if (f.veil && --f.veil.turns <= 0) f.veil = null;
-  const a = active(t); for (const k of SKILL_KEYS) if (PETS[a.pet].skills[k].turn) a.cd[k] = Math.max(0, a.cd[k] - 1);
 }
 /** Awal giliran: damage terbakar. */
 export function burnTick(f: Fighter) {
@@ -84,7 +85,7 @@ export function burnTick(f: Fighter) {
   f.burn--; const n = f.burnDmg || Math.max(1, Math.round(f.maxHp * 0.04)); f.hp = Math.max(0, f.hp - n); return n;
 }
 /** Cooldown berjalan per detik, juga saat giliran lawan (seperti game MOBA). */
-export function tick(f: Fighter, dt: number) { for (const k of SKILL_KEYS) if (!PETS[f.pet].skills[k].turn) f.cd[k] = Math.max(0, f.cd[k] - dt); f.regen = Math.max(0, f.regen - dt); }
+export function tick(f: Fighter, dt: number) { for (const k of SKILL_KEYS) f.cd[k] = Math.max(0, f.cd[k] - dt); f.regen = Math.max(0, f.regen - dt); }
 /** Pakai Regen; hasil = HP yang pulih (0 = belum bisa). */
 export function useRegen(f: Fighter) {
   if (!f.canRegen || f.regen > 0 || f.hp <= 0 || f.hp >= f.maxHp) return 0;

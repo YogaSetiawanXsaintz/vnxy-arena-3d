@@ -15,9 +15,9 @@ export interface Guard { block: number; reflect?: number; counter?: Effect; chan
  *  sap = energi musuh yang dicuri, charge = energi tambahan, pierce = bagian perisai yang ditembus, execute = bonus damage bila HP musuh < 35%. */
 /** Perisai penyerap damage: self/team = bagian Max HP pemakai/teman, turns = lama (giliran), burn = penyerang pemegang perisai terbakar. Tidak menumpuk. */
 export interface Veil { self: number; team: number; turns: number; burn?: boolean }
-/** turn = cooldown dalam giliran hero ini (menggantikan detik), gain = energi yang didapat, aoe = kena semua musuh, burst = musuh terbakar meledak
+/** gain = energi yang didapat, aoe = kena semua musuh, burst = musuh terbakar meledak
  *  (tambahan sekian × ATK, lalu apinya hilang; yang belum terbakar memakai effect/chance), veil = perisai penyerap, img = gambar ikon, short = teks singkat. */
-export interface SkillX { turn?: boolean; gain?: number; aoe?: boolean; burst?: number; veil?: Veil; img?: string; short?: string }
+export interface SkillX { gain?: number; aoe?: boolean; burst?: number; veil?: Veil; img?: string; short?: string }
 export interface Skill extends SkillX { name: string; icon: string; mult: number; cd: number; guard?: Guard; drain?: number; team?: number; sap?: number; charge?: number; pierce?: number; execute?: number; effect?: Effect; chance?: number; desc: string }
 export type El = 'air' | 'api' | 'es' | 'alam' | 'petir' | 'cahaya' | 'gelap';
 export type Role = 'tank' | 'fighter' | 'mage' | 'assassin' | 'support';
@@ -44,6 +44,8 @@ export const ROLES: Record<Role, { name: string; icon: string; desc: string }> =
 export const TEAM_SIZE = 3;
 /** Tukar hero tidak memakai giliran; cd dalam detik. */
 export const SWAP_CD = 12;
+/** Serangan area (aoe): musuh yang maju kena penuh, cadangannya kena sebagian ini. */
+export const SPLASH = 0.15;
 /** Aturan khusus hero Limited: menggantikan pasif role. crit = peluang kritikal, burn = Terbakar sekian × ATK pemberi (hero lain 4% Max HP). */
 export interface Special { role: string; passive: string; text: string; crit: number; burn: number }
 export interface Pet {
@@ -348,14 +350,14 @@ export const PETS: Record<PetId, Pet> = {
     hp: 142, atk: 24, spd: 21, price: { gem: 1000 },
     special: { role: 'AoE Damage / Support Shield', passive: 'Burn', text: 'damage Fire sebesar 30% ATK pemberi efek di awal giliran, durasi 2 giliran. Tidak bisa ditumpuk, durasi diperbarui kalau kena lagi.', crit: 0.05, burn: 0.3 },
     skills: {
-      s1: { name: 'Ruby Shard', icon: 'crystal', img: 'turnaround_fire-s1', mult: 1.4, cd: 0, turn: true, gain: 15, effect: 'burn', chance: 0.35, short: 'Serpihan ruby 140% ATK, peluang 35% memberi Burn.',
-        desc: 'Tipe: serangan 1 target musuh\nDamage: 140% ATK elemen Fire\nEfek: 35% peluang memberi Burn 2 giliran\nCooldown: 0 (bisa dipakai tiap giliran)\nEnergi: +15\nAnimasi: ruby crown di dahi menyala, serpihan ruby tajam meluncur ke target' },
-      s2: { name: 'Crimson Veil', icon: 'shield', img: 'turnaround_fire-s2', mult: 0, cd: 3, turn: true, gain: 10, veil: { self: 0.25, team: 0.15, turns: 2, burn: true }, short: 'Shield untuk seluruh tim, penyerangnya kena Burn.',
-        desc: 'Tipe: shield / support\nEfek: shield 25% Max HP untuk TURNAROUND (Fire) dan 15% Max HP untuk semua teman satu tim, durasi 2 giliran\nBonus: musuh yang menyerang pemegang shield kena Burn 2 giliran\nCooldown: 3 giliran\nEnergi: +10\nAnimasi: cape berputar membungkus tubuh jadi perisai api' },
-      s3: { name: 'Inferno Turn', icon: 'erupt', img: 'turnaround_fire-s3', mult: 1.8, cd: 4, turn: true, gain: 20, aoe: true, effect: 'burn', chance: 1, short: 'Pusaran api 180% ATK ke semua musuh dan memberi Burn.',
-        desc: 'Tipe: serangan area baris depan musuh\nDamage: 180% ATK elemen Fire ke semua musuh di baris depan (kalau game tidak punya baris, kenakan ke semua musuh)\nEfek: 100% memberi Burn 2 giliran ke semua yang kena\nCooldown: 4 giliran\nEnergi: +20\nAnimasi: TURNAROUND berputar 360 derajat, cape dan serpihan ruby jadi pusaran api' },
-      ulti: { name: 'Crown of the Scarlet Sun', icon: 'crown', img: 'turnaround_fire-ulti', mult: 2.6, cd: 0, aoe: true, burst: 0.8, effect: 'burn', chance: 0.5, short: '260% ATK ke semua musuh, yang kena Burn meledak.',
-        desc: 'Tipe: serangan semua musuh (AoE)\nDamage: 260% ATK elemen Fire ke semua musuh\nEfek: musuh yang sedang kena Burn meledak, kena damage tambahan 80% ATK dan Burn-nya hilang. Musuh tanpa Burn 50% peluang kena Burn 2 giliran\nSyarat: Energi 100%, setelah dipakai energi jadi 0\nAnimasi: crown ruby membesar dan bercahaya, ledakan api merah ke semua musuh' },
+      s1: { name: 'Ruby Shard', icon: 'crystal', img: 'turnaround_fire-s1', mult: 1, cd: 3, gain: 15, effect: 'burn', chance: 0.35, short: 'Serpihan ruby 100% ATK, peluang 35% memberi Burn.',
+        desc: 'Tipe: serangan 1 target musuh\nDamage: 100% ATK elemen Fire\nEfek: 35% peluang memberi Burn 2 giliran\nCooldown: 3 detik\nEnergi: +15\nAnimasi: ruby crown di dahi menyala, serpihan ruby tajam meluncur ke target' },
+      s2: { name: 'Crimson Veil', icon: 'shield', img: 'turnaround_fire-s2', mult: 0, cd: 13, gain: 10, veil: { self: 0.25, team: 0.15, turns: 2, burn: true }, short: 'Shield untuk seluruh tim, penyerangnya kena Burn.',
+        desc: 'Tipe: shield / support\nEfek: shield 25% Max HP untuk TURNAROUND (Fire) dan 15% Max HP untuk semua teman satu tim, durasi 2 giliran\nBonus: musuh yang menyerang pemegang shield kena Burn 2 giliran\nCooldown: 13 detik\nEnergi: +10\nAnimasi: cape berputar membungkus tubuh jadi perisai api' },
+      s3: { name: 'Inferno Turn', icon: 'erupt', img: 'turnaround_fire-s3', mult: 1.5, cd: 15, gain: 20, aoe: true, effect: 'burn', chance: 1, short: 'Pusaran api 150% ATK ke semua musuh dan memberi Burn.',
+        desc: 'Tipe: serangan semua musuh (AoE)\nDamage: 150% ATK elemen Fire ke musuh yang maju, cadangan kena 15% dari damage itu\nEfek: 100% memberi Burn 2 giliran ke semua yang kena\nCooldown: 15 detik\nEnergi: +20\nAnimasi: TURNAROUND berputar 360 derajat, cape dan serpihan ruby jadi pusaran api' },
+      ulti: { name: 'Crown of the Scarlet Sun', icon: 'crown', img: 'turnaround_fire-ulti', mult: 2.5, cd: 0, aoe: true, burst: 0.6, effect: 'burn', chance: 0.5, short: '250% ATK ke semua musuh, yang kena Burn meledak.',
+        desc: 'Tipe: serangan semua musuh (AoE)\nDamage: 250% ATK elemen Fire ke musuh yang maju, cadangan kena 15% dari damage itu\nEfek: musuh yang sedang kena Burn meledak, kena damage tambahan 60% ATK dan Burn-nya hilang. Musuh tanpa Burn 50% peluang kena Burn 2 giliran\nSyarat: Energi 100%, setelah dipakai energi jadi 0\nAnimasi: crown ruby membesar dan bercahaya, ledakan api merah ke semua musuh' },
     },
   },
 };
@@ -370,7 +372,7 @@ export const RARITIES: Rarity[] = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHI
 export const rarityName = (r: Rarity) => (r === 'LIMITED' ? 'LIMITED EDITION' : r);
 /** Role & pasif yang tampil; hero Limited memakai miliknya sendiri. */
 export const roleOf = (p: Pet) => ({ icon: ROLES[p.role].icon, name: p.special?.role ?? ROLES[p.role].name, passive: p.special?.passive ?? `Pasif ${ROLES[p.role].name}`, desc: p.special?.text ?? ROLES[p.role].desc });
-export const cdText = (s: Skill) => (s.turn ? (s.cd ? `CD ${s.cd} giliran` : 'Tanpa CD') : `CD ${s.cd} dtk`);
+export const cdText = (s: Skill) => `CD ${s.cd} dtk`;
 export const EFFECT_NAME: Record<Effect, string> = { burn: 'Terbakar', slow: 'Lemah', stun: 'Pingsan', freeze: 'Beku', root: 'Terikat', charm: 'Terpesona' };
 
 export const MAX_LEVEL = 40;
