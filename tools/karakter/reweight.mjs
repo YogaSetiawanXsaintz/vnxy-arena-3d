@@ -23,12 +23,12 @@ export function reweight(doc,cfg){
  // haluskan batas lengan-badan yang tidak memotong sendi (kulit menyatu)
  // lengan yang menyatu dengan badan/rok (hasil AI): buang segitiga penyambungnya supaya tidak jadi selaput saat lengan diangkat
  {const al=(i,S)=>dot(sub(pos[i],abs(S+'Arm')),nrm(sub(abs(S+'ForeArm'),abs(S+'Arm')))),L={},cutAt=cfg.cut??cfg.bs*1.7;for(const S of ['Left','Right'])L[S]=[abs(S+'Arm'),nrm(sub(abs(S+'ForeArm'),abs(S+'Arm')))];
-  let keep=[],cut=0;const near=new Set();for(let t=0;t<ix.length;t+=3){const q=[own[ix[t]],own[ix[t+1]],own[ix[t+2]]];let bad=false;for(const S of ['Left','Right']){const f=q.map(i=>info[S+'A'][i]);const n=f[0]+f[1]+f[2];if(n&&n<3&&q.some((i,k)=>f[k]&&dot(sub(pos[i],L[S][0]),L[S][1])>cutAt))bad=true}if(bad){cut++;q.forEach(i=>near.add(i))}else keep.push(ix[t],ix[t+1],ix[t+2])}
+  let keep=[],cut=0;const tepi=[];const near=new Set();for(let t=0;t<ix.length;t+=3){const q=[own[ix[t]],own[ix[t+1]],own[ix[t+2]]];let bad=false;for(const S of ['Left','Right']){const f=q.map(i=>info[S+'A'][i]);const n=f[0]+f[1]+f[2];if(n&&n<3&&q.some((i,k)=>f[k]&&dot(sub(pos[i],L[S][0]),L[S][1])>cutAt))bad=true}if(bad){if(cfg.tambal)for(let k=0;k<3;k++){const m=(k+1)%3,ar=i=>info.LeftA[i]||info.RightA[i];if(!ar(q[k])&&!ar(q[m]))tepi.push([q[k],q[m],ix[t+k]])}cut++;q.forEach(i=>near.add(i))}else keep.push(ix[t],ix[t+1],ix[t+2])}
   if(cut&&cfg.gi){ // serpihan kecil bekas potongan dibuang
    const up=Int32Array.from({length:N},(_,i)=>i),fd=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i};for(let t=0;t<keep.length;t+=3){const a=fd(own[keep[t]]);up[fd(own[keep[t+1]])]=a;up[fd(own[keep[t+2]])]=a}const sz=new Map(),bad=new Set();for(let i=0;i<N;i++){const r=fd(i);sz.set(r,(sz.get(r)||0)+1)}for(const i of near)if(sz.get(fd(i))<400)bad.add(fd(i));
    const k2=[];for(let t=0;t<keep.length;t+=3)if(!bad.has(fd(own[keep[t]])))k2.push(keep[t],keep[t+1],keep[t+2]);keep=k2}
   if(cut){for(const m of adj)m.length=0;for(let t=0;t<keep.length;t+=3){const [a,b,c]=[own[keep[t]],own[keep[t+1]],own[keep[t+2]]];adj[a].push(b,c);adj[b].push(a,c);adj[c].push(a,b)}p.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(keep)).setBuffer(r.listBuffers()[0]));for(const m of r.listMaterials())m.setDoubleSided(true)}
-  info.cut=cut}
+  info.cut=cut;info.tepi=tepi}
  const hy=abs('Head')[1]+(cfg.hoff||0);
  // rambut/telinga yang menggantung di bawah leher tetap ikut kepala: telusuri permukaan dari puncak, tidak lewat leher
  const hx=abs('Head'),hang=new Uint8Array(N);if(cfg.hang){const st=[];for(let i=0;i<N;i++)if(pos[i][1]>hy+.05){hang[i]=1;st.push(i)}const ok=c=>c[1]>hy-cfg.hang&&Math.hypot(c[0]-hx[0],c[2]-hx[2])>(cfg.rn||.24);while(st.length){const i=st.pop();for(const j of adj[i])if(!hang[j]&&!info.LeftA[j]&&!info.RightA[j]&&ok(pos[j])){hang[j]=1;st.push(j)}}}
@@ -39,5 +39,14 @@ export function reweight(doc,cfg){
  for(let it=0;it<cfg.smooth;it++){const O=W.map(w=>w);for(let i=0;i<N;i++){const w=new Map(),m=adj[i];for(const [q,v] of O[i])w.set(q,v*.5);for(const j of m)for(const [q,v] of O[j])w.set(q,(w.get(q)||0)+v*.5/m.length);if(m.length)W[i]=w}}
  const jn=Object.fromEntries(J.map((j,i)=>[j.getName().replace('mixamorig',''),i]));
  for(let i=0;i<own.length;i++){const a=[...W[own[i]]].sort((x,y)=>y[1]-x[1]).slice(0,4),t=a.reduce((s,x)=>s+x[1],0);while(a.length<4)a.push(['Hips',0]);Q.setElement(i,a.map(x=>jn[x[0]]));V.setElement(i,a.map(x=>x[1]/t))}
- return `lengan ${info.Left}/${info.Right} dari ${N} gantung ${info.nh} potong ${info.cut}`;
+ // tambal: lubang di jubah/rok bekas potongan ditutup kipas segitiga sewarna tepinya
+ if(cfg.tambal&&info.tepi.length){
+  const cur=p.getIndices().getArray(),ed=new Set();for(let t=0;t<cur.length;t+=3)for(let k=0;k<3;k++)ed.add(own[cur[t+k]]+'_'+own[cur[t+(k+1)%3]]);
+  const E=info.tepi.filter(([a,b])=>ed.has(b+'_'+a)&&!ed.has(a+'_'+b)),up=new Map(),fd=i=>{while(up.has(i)&&up.get(i)!==i)i=up.get(i);return i};for(const [a,b] of E){if(!up.has(a))up.set(a,a);if(!up.has(b))up.set(b,b);up.set(fd(a),fd(b))}
+  const G=new Map();for(const e of E){const r=fd(e[0]);G.has(r)?G.get(r).push(e):G.set(r,[e])}
+  const sem=['POSITION','TEXCOORD_0','JOINTS_0','WEIGHTS_0'],A=sem.map(n=>p.getAttribute(n)),D=A.map(a=>Array.from(a.getArray())),nx=Array.from(cur);let n=A[0].getCount(),jml=0;const T=A[1];
+  const put=(i,uv,ps)=>{A.forEach((a,k)=>{const v=k===0&&ps?ps:k===1?uv:a.getElement(i,[]);D[k].push(...v)});return n++};
+  for(const L of G.values()){if(L.length<3)continue;const vs=[...new Set(L.flatMap(e=>[e[0],e[1]]))],c=[0,1,2].map(k=>vs.reduce((s,i)=>s+pos[i][k],0)/vs.length);if(vs.some(i=>len(sub(pos[i],c))>.14))continue;const rep=new Map();for(let i=0;i<own.length;i++)if(!rep.has(own[i]))rep.set(own[i],i);const uv=T.getElement(L[0][2],[]);jml++;for(const [a,b] of L)nx.push(put(rep.get(a),uv),put(rep.get(b),uv),put(rep.get(a),uv,c))}
+  const bf=r.listBuffers()[0];sem.forEach((nm,k)=>{const a=A[k],C=a.getArray().constructor;p.setAttribute(nm,doc.createAccessor().setType(a.getType()).setArray(new C(D[k])).setBuffer(bf))});p.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(nx)).setBuffer(bf));info.jml=jml}
+ return `lengan ${info.Left}/${info.Right} dari ${N} gantung ${info.nh} potong ${info.cut} tambal ${info.jml??0}`;
 }

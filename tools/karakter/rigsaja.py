@@ -14,6 +14,8 @@ def cincin(v):  # cincin api Feniks: bagian terpisah yang melayang di belakang t
 C = dict(elysia=dict(J=[(.17, .02), (.275, -.1), (.38, -.22), (.46, -.31), (.1, -.35), (.12, -.6), (.15, -.85)], leher=.16, zbadan=.1, kaki=.12, rambut=((226, 150, 192), 62)),
  aurora=dict(geser=.03, J=[(.17, .04), (.27, -.12), (.37, -.24), (.47, -.36), (.11, -.38), (.11, -.56), (.14, -.83)], leher=.17, zbadan=.17, kaki=.12, tanda=lambda v: 1. * ((v[:, 2] < .02) & (v[:, 1] > -.24 - .33 * abs(v[:, 0]))),
    cat=lambda p, l: ((p[..., 2] < 0) & (p[..., 1] < -.25 - .33 * abs(p[..., 0]))) * np.clip((l - 185) / 35, 0, 1) * .8, warna=[(236, 244, 255), (150, 208, 250), (70, 140, 240)]),
+ stryker=dict(geser=.02, J=[(.2, .2), (.32, .02), (.43, -.18), (.72, -.57), (.13, -.35), (.17, -.57), (.24, -.83)], leher=.33, zbadan=.04, kaki=.13,  # belati searah lengan bawah: ujung tangan = ujung belati
+   tanda=lambda v: 4. * (((v[:, 2] < -.05) & (v[:, 1] < .2) & (abs(v[:, 0]) < .3 + .5 * np.maximum(0, -v[:, 1]))) | ((v[:, 1] < -.2) & ((abs(v[:, 0]) < .39) | ((v[:, 2] < .05) & (abs(v[:, 0]) < .46 + .6 * np.maximum(0, -.25 - v[:, 1])))))) + 1. * ((v[:, 2] < -.12) & (v[:, 1] > .27) & (abs(v[:, 0]) < .25))),
  feniks=dict(J=[(.2, .2), (.3, .03), (.4, -.11), (.47, -.2), (.13, -.35), (.16, -.57), (.23, -.83)], leher=.32, zbadan=.06, kaki=.13, pegang=(.475, -.21, .03), majukan=.23,
    tanda=lambda v: np.where(cincin(v), np.where(v[:, 0] > 0, 3., 5.), 4. * ((v[:, 2] < -.04) & (v[:, 1] < .2) & (abs(v[:, 0]) < .3 + .45 * np.maximum(0, -v[:, 1]))) + 1. * ((v[:, 2] < -.1) & (v[:, 1] > .23) & (abs(v[:, 0]) < .25)))),
  thalassian=dict(geser=-.075, J=[(.2, .2), (.31, .05), (.41, -.1), (.48, -.2), (.13, -.35), (.19, -.55), (.2, -.82)], leher=.32, zbadan=.04, kaki=.13, pegang=(.435, -.15, .24),

@@ -15,7 +15,7 @@ const KITS = { ...HERO_FX, ...MYTHIC_FX, ...ROYAL_FX, ...EPIC_FX, ...LIMITED_FX 
 
 export interface Spot { key: string; pet: PetId; el: HTMLElement; yaw: number; turnable: boolean }
 /** Karakter gelap diberi cahaya sendiri lebih kuat supaya tetap terbaca di arena. */
-const BRIGHT: Partial<Record<PetId, number>> = { voidra: 1.5, shadow: 0.6, nyxar: 0.9, astrion: 0.6, thunderion: 0.45, noctis: 0.7, thalassian: 0.85, feniks: 0.65 };
+const BRIGHT: Partial<Record<PetId, number>> = { voidra: 1.5, shadow: 0.6, nyxar: 0.9, astrion: 0.6, thunderion: 0.45, noctis: 0.7, thalassian: 0.85, feniks: 0.65, stryker: 0.8 };
 /** Gerakan tiap skill per karakter. */
 const CLIPS: Record<PetId, Record<SkillKey, Clip>> = {
   pyro: { s1: 'jab', s2: 'erupt', s3: 'guard', ulti: 'sunThrow' },
@@ -46,6 +46,7 @@ const CLIPS: Record<PetId, Record<SkillKey, Clip>> = {
   luxion: { s1: 'javelin', s2: 'magnet', s3: 'charge', ulti: 'rail' },
   terravox: { s1: 'boulder', s2: 'fistUp', s3: 'guard', ulti: 'crush' },
   cryon: { s1: 'cross', s2: 'skate', s3: 'prism', ulti: 'glacier' },
+  stryker: { s1: 'thunderFang', s2: 'serpentBind', s3: 'goldDragon', ulti: 'thunderNova' },
   feniks: { s1: 'phoenixCall', s2: 'rebirth', s3: 'ringDance', ulti: 'supernova' },
   thalassian: { s1: 'pearlShot', s2: 'blessing', s3: 'tidalRush', ulti: 'maelstrom' },
   aurora: { s1: 'iceLance', s2: 'frostGuard', s3: 'iceTempest', ulti: 'absoluteZero' },

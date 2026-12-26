@@ -225,7 +225,45 @@ const feniks: Kit = {
     at(impact + 0.18, () => phoenix(fx, add(mid, 0, h * 0.2, h * 0.1), h * 1.1, 0.85, { to: add(mid, 0, h * 1, h * 0.1), hold: 0.5 }));
   },
 };
-export const LIMITED_FX: Partial<Record<PetId, Kit>> = { feniks, thalassian, turnaround_fire: turnaround, elysia, aurora, noctis };
+// ---- Stryker: petir emas, ular petir, naga emas, dan nova ----
+const G1 = '#ffb01a', G2 = '#c97400', G3 = '#ffe070', G4 = '#fffbe2', GB = '#3f7dff';
+const zap = (fx: Fx, p: THREE.Vector3, h: number, n: number) => { fx.puff(p, G1, n, { speed: h * 1.5, size: h * 0.09, life: 0.7 }); fx.puff(p, G3, Math.round(n / 2), { speed: h * 1.9, up: h * 0.4, size: h * 0.05, life: 0.8 }); };
+/** Sambaran dari langit ke titik p. */
+const smite = (fx: Fx, p: THREE.Vector3, h: number, w = 0.012) => { fx.bolts(p.clone().add(V((Math.random() - 0.5) * h * 0.5, h * 2.3, 0)), p, G3, 3, h * w, 0.45); fx.ring(p, G1, h * 0.45, 0.45); };
+/** Kepala ular/naga menghadap arah s. */
+const beast = (fx: Fx, c: THREE.Vector3, r: number, s: number, d: number, to: THREE.Vector3, arc: number) => { const o = (x: number, y: number, z: number) => V(s * r * x, r * y, z), put = (k: 'dragon' | 'star', v: THREE.Vector3, col: string, q: number, core: string) => fx.icon(k, c.clone().add(v), col, q, d, { to: to.clone().add(v), arc, flip: s, from: 0.5, hold: 0.9, core, gem: true }); put('dragon', o(0, 0, 0), G2, r * 1.55, G1); put('dragon', o(0.02, 0.02, 0.08), G1, r * 1.25, G3); put('star', o(0.12, 0.14, 0.16), GB, r * 0.4, G4); };
+const stryker: Kit = {
+  s1: ({ fx, a, d, h, mid, dir, at, impact }) => {
+    const s = Math.sign(dir.x) || 1, z = add(mid, 0, 0, h * 0.25); sfx.charge(); fx.ring(a, G1, h * 0.8, 0.5); fx.bolts(lift(a, 0.05), lift(a, h), G3, 3, h * 0.009, 0.35);
+    at(0.2, () => { sfx.thunder(); for (let i = 0; i < 3; i++) fx.bolts(lift(a, h * (0.25 + i * 0.2)), add(lift(d, h * (0.3 + i * 0.18)), -s * h * 0.2, 0), i === 1 ? G4 : G1, 2, h * 0.011, 0.45); });
+    at(0.42, () => { sfx.hit(); fx.slash(z, G1, h * 0.62, 0.3, 0.3); fx.glow(mid, G1, h * 0.7); });
+    at(impact, () => { sfx.hit(); fx.shake = 0.09; fx.icon('bolt', add(z, 0, h * 0.12), G1, h * 1.05, 0.5, { from: 0.3, hold: 0.5, core: G4, gem: true }); fx.slash(z, G3, h * 0.8, 3.4, 0.35); fx.glow(mid, G1, h * 1.2); fx.ring(d, G1, h * 1.1); for (let i = 0; i < 5; i++) fx.bolts(mid, add(mid, Math.cos(i * 1.257) * h * 0.75, Math.sin(i * 1.257) * h * 0.65), i % 2 ? GB : G3, 1, h * 0.01, 0.4); zap(fx, mid, h, 34); });
+  },
+  s2: ({ fx, a, d, h, src, mid, dir, at, impact }) => { // berbeda dari Limited lain: ular melilit dan mencuri energi, tanpa perisai
+    const s = Math.sign(dir.x) || 1, c = lift(a, h * 0.5).add(V(s * h * 0.45, 0, h * 0.2)); sfx.charge(); fx.gather(c, G1, h * 0.35, 0.5); for (let i = 0; i < 4; i++) at(0.1 + i * 0.1, () => fx.bolts(add(c, -h * 0.22, (i % 2 ? 1 : -1) * h * 0.22), add(c, h * 0.22, (i % 2 ? -1 : 1) * h * 0.22), i % 2 ? GB : G3, 2, h * 0.008, 0.25));
+    const path = (m: number) => Array.from({ length: 16 }, (_, i) => { const k = i / 15; return c.clone().lerp(add(d, -s * h * 0.4, h * 0.3), k).add(V(0, Math.sin(k * 11 + m) * h * 0.2 * (1 - k * 0.4), Math.cos(k * 11 + m) * h * 0.12)); });
+    at(0.5, () => { sfx.cast(); fx.stream(path(0), G1, h * 0.075, 0.62, { solid: true, hold: 0.3 }); fx.stream(path(3.1), GB, h * 0.03, 0.6, { hold: 0.3 }); beast(fx, c, h * 0.3, s, 0.34, add(d, -s * h * 0.35, h * 0.35, h * 0.2), h * 0.12); });
+    at(impact - 0.14, () => { sfx.thunder(); fx.stream(spiral(d, h * 0.62, h * 0.4, h * 0.06, h * 0.98, 3.2, s > 0 ? 3.14 : 0, 60), G1, h * 0.06, 1.25, { solid: true, hold: 1 }); fx.stream(spiral(d, h * 0.64, h * 0.42, h * 0.02, h * 0.94, 3.2, s > 0 ? 3.4 : 0.26, 60), G3, h * 0.022, 1.25, { hold: 1 }); beast(fx, add(lift(d, h * 0.7), -s * h * 0.45, 0, h * 0.35), h * 0.34, s, 1.15, add(lift(d, h * 1.02), -s * h * 0.35, 0, h * 0.4), 0); });
+    at(impact, () => { fx.shake = 0.1; fx.glow(mid, G1, h * 1.1, 0.35); fx.ring(d, G1, h * 1.1); for (let i = 0; i < 6; i++) at(i * 0.09, () => fx.bolts(around(lift(d, h * (0.15 + i * 0.13)), i * 2, 6, h * 0.5), around(lift(d, h * (0.25 + i * 0.13)), i * 2 + 3, 6, h * 0.5), i % 2 ? GB : G3, 1, h * 0.009, 0.3)); zap(fx, mid, h, 28); });
+    at(impact + 0.28, () => { for (let i = 0; i < 7; i++) fx.icon('bolt', add(mid, 0, (i - 3) * h * 0.09, h * 0.2), GB, h * 0.17, 0.5, { to: src, arc: h * (0.12 + (i % 3) * 0.13), core: G4, gem: true, delay: i * 0.035 }); at(0.5, () => { fx.ring(a, GB, h * 0.8, 0.6); fx.gather(src, GB, h * 0.35, 0.3); }); });
+  },
+  s3: ({ fx, a, d, h, mid, dir, at, impact }) => {
+    const s = Math.sign(dir.x) || 1; sfx.charge(); fx.ring(a, G2, h * 1.05, 0.9); for (let i = 0; i < 6; i++) at(0.12 + i * 0.05, () => fx.bolts(a, around(a, i, 6, h * 0.8), G3, 1, h * 0.01, 0.35));
+    const up = spiral(a, h * 0.25, h * 0.75, h * 0.02, h * 1.45, 1.6, 0, 30); at(0.4, () => { sfx.cast(); fx.stream(up, G1, h * 0.09, 0.75, { solid: true, hold: 0.3 }); fx.stream(up.map((q) => q.clone().add(V(0, h * 0.08, 0))), G3, h * 0.03, 0.75, { hold: 0.3 }); });
+    const top = up[up.length - 1], fly = [top, top.clone().lerp(mid, 0.3).add(V(0, h * 0.35, 0)), top.clone().lerp(mid, 0.65).add(V(0, -h * 0.05, h * 0.2)), add(mid, 0, h * 0.05, h * 0.3), add(mid, s * h * 0.75, h * 0.25, 0), add(mid, s * h * 0.35, h * 0.85, -h * 0.4), add(mid, -s * h * 0.6, h * 0.5, -h * 0.4), add(mid, -s * h * 0.5, -h * 0.15, h * 0.35), add(mid, s * h * 0.55, -h * 0.25, h * 0.3)];
+    at(impact - 0.3, () => { fx.stream(fly, G1, h * 0.1, 1.2, { solid: true, hold: 0.6 }); fx.stream(fly.map((q) => q.clone().add(V(0, h * 0.09, 0))), G3, h * 0.035, 1.2, { hold: 0.6 }); beast(fx, top, h * 0.6, s, 0.32, add(mid, 0, h * 0.1, h * 0.35), h * 0.2); });
+    at(impact, () => { sfx.boom(); sfx.thunder(); fx.shake = 0.14; fx.glow(mid, G1, h * 1.4, 0.35); fx.ring(d, G1, h * 1.6); fx.ring(d, G3, h * 1.15, 0.9, 0.1); for (let i = 0; i < 6; i++) at(i * 0.06, () => smite(fx, around(d, i * 2 + 1, 6, h * 0.85), h)); for (let i = 0; i < 9; i++) { const w = i * 0.698; fx.icon('petal', mid, i % 2 ? G1 : G2, h * 0.24, 0.6, { to: add(mid, Math.cos(w) * h * 0.95, Math.sin(w) * h * 0.8, h * 0.1), rot: w - Math.PI / 2, core: G4, gem: true, hold: 0.5 }); } zap(fx, mid, h, 55); });
+  },
+  ulti: ({ fx, a, d, h, mid, dir, at, impact }) => {
+    const s = Math.sign(dir.x) || 1, top = lift(a, h * 1.2).add(V(s * h * 0.12, 0, h * 0.3)); sfx.charge(); fx.ring(a, G1, h, 0.9); fx.ring(d, G2, h * 1.4, 1.2); fx.gather(top, G1, h * 0.6, 1);
+    for (let i = 0; i < 8; i++) at(0.45 + i * 0.13, () => { smite(fx, around(a, i, 8, h * 0.8), h, 0.009); if (i % 3 === 0) sfx.thunder(); }); at(0.75, () => { fx.icon('sun', add(top, 0, 0, -h * 0.55), G1, h * 1.5, impact - 0.95, { spin: 1.6, from: 0.05, hold: 0.96, core: G2, gem: true }); fx.icon('star', add(top, 0, 0, -h * 0.5), G3, h * 1.3, impact - 0.95, { spin: -1, from: 0.05, hold: 0.96, core: G4, gem: true }); });
+    for (let i = 0; i < 6; i++) at(1.05 + i * 0.1, () => fx.bolts(top, add(top, Math.cos(i * 2.2) * h * 0.95, Math.sin(i * 2.2) * h * 0.6), i % 2 ? GB : G3, 2, h * 0.01, 0.3));
+    at(impact - 0.18, () => { sfx.laser(); fx.bolts(top, mid, G4, 5, h * 0.02, 0.4); fx.bolts(top, mid, G1, 4, h * 0.03, 0.45); fx.icon('bolt', add(mid, 0, h * 0.95, h * 0.1), G1, h * 2.3, 0.75, { from: 0.4, hold: 0.45, core: G4, gem: true }); });
+    at(impact, () => { sfx.boom(); sfx.thunder(); fx.shake = 0.26; fx.glow(mid, G1, h * 1.5, 0.4); fx.ring(d, G1, h * 2.1, 1); fx.ring(d, G3, h * 1.5, 1, 0.12); fx.icon('sun', add(mid, 0, 0, -h * 0.4), G1, h * 2.5, 1, { spin: 0.5, from: 0.1, hold: 0.5, core: G2, gem: true }); fx.icon('star', add(mid, 0, 0, -h * 0.35), G3, h * 2.5, 0.9, { spin: 0.4, from: 0.1, hold: 0.45, core: G4, gem: true }); fx.crystals(d, G1, h * 0.75, 8, h * 0.85, 1.1);
+      for (let i = 0; i < 10; i++) { at(i * 0.05, () => smite(fx, around(d, i * 3, 10, h * (i % 2 ? 1.2 : 0.75)), h, 0.013)); fx.bolts(mid, add(mid, Math.cos(i * 0.628) * h * 1.35, Math.sin(i * 0.628) * h), i % 2 ? GB : G3, 1, h * 0.012, 0.55); } zap(fx, mid, h, 100); });
+  },
+};
+export const LIMITED_FX: Partial<Record<PetId, Kit>> = { stryker, feniks, thalassian, turnaround_fire: turnaround, elysia, aurora, noctis };
 /** Perisai Crimson Veil membalas: api merah membakar penyerang. */
 export const LIMITED_COUNTER: Partial<Record<PetId, (fx: Fx, from: THREE.Vector3, to: THREE.Vector3, h: number) => void>> = {
   turnaround_fire: (fx, from, to, h) => { fx.shard(from, lift(to, h * 0.5), R2, h * 0.3, 0.2); flame(fx, to, h * 1.1, h * 0.22); embers(fx, lift(to, h * 0.4), h, 34); },

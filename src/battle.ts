@@ -96,6 +96,7 @@ export function endTurn(f: Fighter) { if (f.slow > 0) f.slow--; }
 export function aiPick(f: Fighter, rnd = Math.random): SkillKey {
   if (canUse(f, 'ulti') && rnd() < 0.85) return 'ulti';
   if (PETS[f.pet].skills.s2.veil) return canUse(f, 's3') && rnd() < 0.85 ? 's3' : canUse(f, 's2') && !f.veil && rnd() < 0.6 ? 's2' : 's1';
+  if (PETS[f.pet].special && !PETS[f.pet].skills.s3.guard) return canUse(f, 's3') && rnd() < 0.85 ? 's3' : canUse(f, 's2') && rnd() < 0.8 ? 's2' : 's1'; // Limited tanpa perisai: S2 dan S3 sama-sama serangan
   if (canUse(f, 's3') && !f.shield && f.hp < f.maxHp * 0.75 && rnd() < 0.45) return 's3';
   if (canUse(f, 's2') && rnd() < 0.6) return 's2';
   return 's1';
