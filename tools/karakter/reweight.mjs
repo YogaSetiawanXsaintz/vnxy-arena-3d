@@ -6,6 +6,8 @@ export function reweight(doc,cfg){
  const id=n=>J.findIndex(j=>j.getName()==='mixamorig'+n),abs=n=>{let a=[0,0,0],x=J[id(n)];while(x&&x.getTranslation){a=a.map((v,i)=>v+x.getTranslation()[i]);x=x.getParentNode()}return a};
  const map=new Map(),pos=[],own=new Int32Array(P.getCount());for(let i=0;i<P.getCount();i++){const c=P.getElement(i,[]),k=c.map(v=>v.toFixed(5)).join();let q=map.get(k);if(q===undefined){q=pos.length;pos.push(c);map.set(k,q)}own[i]=q}
  const N=pos.length,adj=Array.from({length:N},()=>[]);for(let t=0;t<ix.length;t+=3){const a=own[ix[t]],b=own[ix[t+1]],c=own[ix[t+2]];adj[a].push(b,c);adj[b].push(a,c);adj[c].push(a,b)}
+ // hair = bagian gerak kepala yang diikuti ujung rambut panjang (sisanya ikut punggung); rambut ditandai _HAIR oleh rigsaja.py
+ const HA=cfg.hair!=null?p.getAttribute('_HAIR'):null,hf=new Uint8Array(N);if(HA){for(let i=0;i<own.length;i++)if(HA.getElement(i,[])[0]>.5)hf[own[i]]=1;p.setAttribute('_HAIR',null)}
  const W=Array.from({length:N},()=>null);for(let i=0;i<own.length;i++)if(!W[own[i]]){const w=new Map(),q=Q.getElement(i,[]),v=V.getElement(i,[]);for(let k=0;k<4;k++)if(v[k]>0){let n=J[q[k]].getName().replace('mixamorig','');if(/Arm|Hand|Shoulder|Head|Neck/.test(n))n='Spine2';w.set(n,(w.get(n)||0)+v[k])}W[own[i]]=w}
  // batas tangan-badan: sempit (gi) di pinggang, melebar ke gx di bagian bawah rok; gy = [y pinggang, y ujung rok]
  const gxAt=(y,e)=>{const g=cfg.gx||Math.abs(e[0])-cfg.rF*1.15;if(!cfg.gi)return g;const k=Math.min(1,Math.max(0,(cfg.gy[0]-y)/(cfg.gy[0]-cfg.gy[1])));return cfg.gi+(g-cfg.gi)*k};
@@ -14,7 +16,7 @@ export function reweight(doc,cfg){
   const s=abs(S+'Arm'),e=abs(S+'ForeArm'),h=abs(S+'Hand'),t0=abs(S+'HandTip'),tip=t0.map((v,i)=>v+(t0[i]-h[i])*1.2),u=nrm(sub(e,s)),f=nrm(sub(h,e)),bis=nrm(u.map((v,i)=>v+f[i]));
   const fl=Math.hypot(f[0],f[1]),sg=S==='Left'?1:-1,inner=c=>((c[1]-e[1])*f[0]*sg-(c[0]-e[0])*sg*f[1])/fl*-1,dist=c=>cfg.gi&&dot(sub(c,s),u)>.3*len(sub(e,s))&&c[0]*sg>gxAt(c[1],e)+.015?-1:dot(sub(c,e),bis)>0&&Math.abs(c[0])>gxAt(c[1],e)?-1:Math.min(segd(c,s,e)-cfg.rU,segd(c,e,h)-cfg.rF,segd(c,h,tip)-cfg.rH);
   let seed=0,bd=9;pos.forEach((c,i)=>{const d=len(sub(c,t0));if(d<bd){bd=d;seed=i}});
-  const inA=new Uint8Array(N),st=[seed];inA[seed]=1;while(st.length){const i=st.pop();for(const j of adj[i])if(!inA[j]&&dist(pos[j])<0&&dot(sub(pos[j],s),u)>-cfg.bs&&pos[j][1]<cfg.top){inA[j]=1;st.push(j)}}
+  const inA=new Uint8Array(N),st=[seed];inA[seed]=1;while(st.length){const i=st.pop();for(const j of adj[i])if(!inA[j]&&!hf[j]&&dist(pos[j])<0&&dot(sub(pos[j],s),u)>-cfg.bs&&pos[j][1]<cfg.top){inA[j]=1;st.push(j)}}
   let n=0;for(let i=0;i<N;i++)if(inA[i]){n++;const c=pos[i],a=ss(-cfg.bs,cfg.bs*.6,dot(sub(c,s),u)),k=ss(-cfg.be,cfg.be,dot(sub(c,e),bis));const w=new Map();for(const [q,v] of W[i])w.set(q,v*(1-a));w.set(S+'Arm',a*(1-k));w.set(S+'ForeArm',a*k);W[i]=w}
   info[S]=n;info[S+'A']=inA}
  // haluskan batas lengan-badan yang tidak memotong sendi (kulit menyatu)
@@ -29,7 +31,7 @@ export function reweight(doc,cfg){
  const hy=abs('Head')[1]+(cfg.hoff||0);
  // rambut/telinga yang menggantung di bawah leher tetap ikut kepala: telusuri permukaan dari puncak, tidak lewat leher
  const hx=abs('Head'),hang=new Uint8Array(N);if(cfg.hang){const st=[];for(let i=0;i<N;i++)if(pos[i][1]>hy+.05){hang[i]=1;st.push(i)}const ok=c=>c[1]>hy-cfg.hang&&Math.hypot(c[0]-hx[0],c[2]-hx[2])>(cfg.rn||.24);while(st.length){const i=st.pop();for(const j of adj[i])if(!hang[j]&&!info.LeftA[j]&&!info.RightA[j]&&ok(pos[j])){hang[j]=1;st.push(j)}}}
- let nh=0;for(let i=0;i<N;i++)if(hang[i]&&pos[i][1]<hy-cfg.bh){nh++;W[i]=new Map([['Head',1]])}info.nh=nh;
+ let nh=0;for(let i=0;i<N;i++)if(hang[i]&&pos[i][1]<hy-cfg.bh){nh++;W[i]=new Map([['Head',1]])}for(let i=0;i<N;i++)if(hf[i]){hang[i]=1;if(pos[i][1]<hy){nh++;const k=1-(1-cfg.hair)*Math.min(1,(hy-pos[i][1])/.4);W[i]=new Map([['Head',k],['Spine2',1-k]])}}info.nh=nh;
  for(let i=0;i<N;i++){if(info.LeftA[i]||info.RightA[i]||(hang[i]&&pos[i][1]<hy))continue;const k=ss(hy-cfg.bh,hy+cfg.bh,pos[i][1]);if(k>0){const w=new Map();for(const [q,v] of W[i])w.set(q,v*(1-k));w.set('Head',k);W[i]=w}}
  for(let it=0;it<cfg.smooth;it++){const O=W.map(w=>w);for(let i=0;i<N;i++){const w=new Map(),m=adj[i];for(const [q,v] of O[i])w.set(q,v*.5);for(const j of m)for(const [q,v] of O[j])w.set(q,(w.get(q)||0)+v*.5/m.length);if(m.length)W[i]=w}}
  const jn=Object.fromEntries(J.map((j,i)=>[j.getName().replace('mixamorig',''),i]));

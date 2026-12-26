@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
-import { ELEMENTS, EL_SCENE, PETS, powerOf, type PetId } from '../data';
+import { elOf, EL_SCENE, PETS, powerOf, type PetId } from '../data';
 import { active, nameOf, type Side, type Team } from '../battle';
 import { Icon } from '../icons';
 import { view } from '../view';
@@ -65,8 +65,8 @@ export function Versus({ teams, boss, load, out, err, onBack, onFull }: { teams:
       void pic(`lobby/${EL_SCENE[PETS[id].el]}-kecil.webp`).then((i) => { if (panel[s].current) drawPanel(panel[s].current, s, c[s], i); }).catch(() => undefined); }
     void Promise.all([pic('vs/v.webp'), pic('vs/s.webp')]).then(([v, s]) => { if (vs.current) { drawLetters(vs.current, v, s, c.me, c.ai); vs.current.classList.add('in'); } }).catch(() => undefined);
   }, []);
-  const half = (s: Side) => { const e = ELEMENTS[PETS[f[s].pet].el]; return <><canvas ref={panel[s]} className={`vh ${s}`} style={{ width: (s === 'me' ? TOP.me : 100 - BOT.ai) + '%' }} /><span className={`vbits ${s}`} style={{ color: css(c[s], 0.8) }} aria-hidden>{[0, 1, 2, 3, 4].map((i) => <span key={i} style={{ left: 6 + i * 19 + '%', animationDelay: -i * 1.3 + 's', animationDuration: 4 + (i % 3) + 's' }}><Icon n={e.icon} s={1.6 + (i % 3)} /></span>)}</span><canvas ref={hero[s]} className={`vhero ${s}`} /></>; };
-  const plate = (s: Side) => { const x = f[s], e = ELEMENTS[PETS[x.pet].el], t = teams[s]; return <div className={`vplate ${s}`} style={{ ['--c' as string]: col[s] }}><span className="vel"><Icon n={e.icon} s={5.4} /></span><div className="vname"><small>{x.trainer}</small><b className={nameOf(x).length > 12 ? 'long' : ''}>{nameOf(x)}</b><p><span>Lv.{x.level}</span><i>Power</i><strong>{fmt(powerOf({ hp: x.maxHp, atk: x.atk, spd: x.spd }))}</strong></p></div>{t.list.length > 1 && <div className="mates">{t.list.map((m, i) => m !== x && <Face key={i} id={m.pet} />)}</div>}</div>; };
+  const half = (s: Side) => { const e = elOf(PETS[f[s].pet]); return <><canvas ref={panel[s]} className={`vh ${s}`} style={{ width: (s === 'me' ? TOP.me : 100 - BOT.ai) + '%' }} /><span className={`vbits ${s}`} style={{ color: css(c[s], 0.8) }} aria-hidden>{[0, 1, 2, 3, 4].map((i) => <span key={i} style={{ left: 6 + i * 19 + '%', animationDelay: -i * 1.3 + 's', animationDuration: 4 + (i % 3) + 's' }}><Icon n={e.icon} s={1.6 + (i % 3)} /></span>)}</span><canvas ref={hero[s]} className={`vhero ${s}`} /></>; };
+  const plate = (s: Side) => { const x = f[s], e = elOf(PETS[x.pet]), t = teams[s]; return <div className={`vplate ${s}`} style={{ ['--c' as string]: col[s] }}><span className="vel"><Icon n={e.icon} s={5.4} /></span><div className="vname"><small>{x.trainer}</small><b className={nameOf(x).length > 12 ? 'long' : ''}>{nameOf(x)}</b><p><span>Lv.{x.level}</span><i>Power</i><strong>{fmt(powerOf({ hp: x.maxHp, atk: x.atk, spd: x.spd }))}</strong></p></div>{t.list.length > 1 && <div className="mates">{t.list.map((m, i) => m !== x && <Face key={i} id={m.pet} />)}</div>}</div>; };
   return <div className={`vsx ${out ? 'out' : ''}`} style={{ ['--a' as string]: col.me, ['--b' as string]: col.ai } as CSSProperties}>
     {half('me')}{half('ai')}
     <svg className="vbolt" viewBox="400 0 300 1000" preserveAspectRatio="none" aria-hidden><path className="g" d={BOLT} />{TWIG.map((d) => <path key={d} className="t" d={d} />)}<path className="w" d={BOLT} /></svg>

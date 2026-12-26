@@ -3,7 +3,7 @@ export type PetId = 'frosty' | 'pyro' | 'zappy' | 'shadow' | 'magma' | 'robot'
   | 'aquaris' | 'terron' | 'solaris' | 'ignara' | 'voidra' | 'frostyx' | 'voltrix' | 'celestor'
   | 'sylvara' | 'thunderion' | 'astrion' | 'frostbane' | 'pyrax' | 'nyxar' | 'aurelion' | 'pinkara'
   | 'aquaron' | 'flareon' | 'solvex' | 'zephyra' | 'luxion' | 'terravox' | 'cryon'
-  | 'turnaround_fire';
+  | 'turnaround_fire' | 'elysia';
 export type Rarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY' | 'MYTHIC' | 'LIMITED';
 export type SkillKey = 's1' | 's2' | 's3' | 'ulti';
 export type RealmId = 'sakura' | 'volcano' | 'frozen' | 'emerald' | 'thunder' | 'astral';
@@ -14,7 +14,7 @@ export interface Guard { block: number; reflect?: number; counter?: Effect; chan
 /** cd = cooldown dalam detik (Ulti memakai energi 100%), drain = bagian damage yang jadi HP, team = bagian HP seluruh tim yang pulih,
  *  sap = energi musuh yang dicuri, charge = energi tambahan, pierce = bagian perisai yang ditembus, execute = bonus damage bila HP musuh < 35%. */
 /** Perisai penyerap damage: self/team = bagian Max HP pemakai/teman, turns = lama (giliran), burn = penyerang pemegang perisai terbakar. Tidak menumpuk. */
-export interface Veil { self: number; team: number; turns: number; burn?: boolean }
+export interface Veil { self: number; team: number; turns: number; burn?: boolean; /** seluruh tim langsung pulih sekian × Max HP */ heal?: number }
 /** gain = energi yang didapat, aoe = kena semua musuh, burst = musuh terbakar meledak
  *  (tambahan sekian × ATK, lalu apinya hilang; yang belum terbakar memakai effect/chance), veil = perisai penyerap, img = gambar ikon, short = teks singkat. */
 export interface SkillX { gain?: number; aoe?: boolean; burst?: number; veil?: Veil; img?: string; short?: string }
@@ -46,8 +46,8 @@ export const TEAM_SIZE = 3;
 export const SWAP_CD = 12;
 /** Serangan area (aoe): musuh yang maju kena penuh, cadangannya kena sebagian ini. */
 export const SPLASH = 0.15;
-/** Aturan khusus hero Limited: menggantikan pasif role. crit = peluang kritikal, burn = Terbakar sekian × ATK pemberi (hero lain 4% Max HP). */
-export interface Special { role: string; passive: string; text: string; crit: number; burn: number }
+/** Aturan khusus hero Limited: menggantikan pasif role. el = nama/ikon/warna elemen yang tampil (hitungan unggul-kalah tetap memakai Pet.el). crit = peluang kritikal, burn = Terbakar sekian × ATK pemberi (hero lain 4% Max HP). */
+export interface Special { role: string; passive: string; text: string; crit: number; burn?: number; el?: { name: string; icon: string; color: string } }
 export interface Pet {
   special?: Special;
   id: PetId; name: string; rarity: Rarity; el: El; role: Role; element: string; color: string; glow: string;
@@ -360,18 +360,35 @@ export const PETS: Record<PetId, Pet> = {
         desc: 'Tipe: serangan semua musuh (AoE)\nDamage: 250% ATK elemen Fire ke musuh yang maju, cadangan kena 15% dari damage itu\nEfek: musuh yang sedang kena Burn meledak, kena damage tambahan 60% ATK dan Burn-nya hilang. Musuh tanpa Burn 50% peluang kena Burn 2 giliran\nSyarat: Energi 100%, setelah dipakai energi jadi 0\nAnimasi: crown ruby membesar dan bercahaya, ledakan api merah ke semua musuh' },
     },
   },
+  elysia: {
+    id: 'elysia', name: 'ELYSIA', rarity: 'LIMITED', el: 'cahaya', role: 'support', element: 'Crystal', color: '#e65fd0', glow: '#ffd0f6',
+    hp: 138, atk: 23, spd: 24, price: { gem: 1000 },
+    special: { role: 'Crystal Mage / Support', passive: 'Crystal', text: 'kristal tajam, peluang Kritikal 20%. Unggul dan kalah elemen sama seperti Cahaya.', crit: 0.2, el: { name: 'Crystal', icon: 'crystal', color: '#c23fd6' } },
+    skills: {
+      s1: { name: 'Panah Kristal', icon: 'crystal', img: 'elysia-s1', mult: 0.95, cd: 3, gain: 20, effect: 'slow', chance: 0.3, short: 'Panah kristal 95% ATK, peluang 30% melemahkan.',
+        desc: 'Tipe: serangan 1 target musuh\nDamage: 95% ATK elemen Crystal\nEfek: 30% peluang membuat musuh Lemah 2 giliran (damage musuh -30%)\nCooldown: 3 detik\nEnergi: +20' },
+      s2: { name: 'Teratai Pelindung', icon: 'shield', img: 'elysia-s2', mult: 0, cd: 14, gain: 15, veil: { self: 0.2, team: 0.1, turns: 2, heal: 0.05 }, short: 'Teratai kristal: shield dan pulih HP untuk seluruh tim.',
+        desc: 'Tipe: shield / support\nEfek: shield 20% Max HP untuk ELYSIA dan 10% Max HP untuk semua teman satu tim, durasi 2 giliran\nBonus: seluruh tim langsung pulih 5% HP\nCooldown: 14 detik\nEnergi: +15' },
+      s3: { name: 'Badai Kelopak', icon: 'petal', img: 'elysia-s3', mult: 1.35, cd: 15, gain: 15, aoe: true, effect: 'charm', chance: 0.35, short: 'Badai kelopak 135% ATK ke semua musuh, bisa Terpesona.',
+        desc: 'Tipe: serangan semua musuh (AoE)\nDamage: 135% ATK elemen Crystal ke musuh yang maju, cadangan kena 15% dari damage itu\nEfek: 35% peluang membuat musuh Terpesona dan kehilangan 1 giliran\nCooldown: 15 detik\nEnergi: +15' },
+      ulti: { name: 'Mahkota Kristal Abadi', icon: 'crown', img: 'elysia-ulti', mult: 2.2, cd: 0, aoe: true, team: 0.05, effect: 'slow', chance: 1, short: '220% ATK ke semua musuh, tim pulih 5% HP.',
+        desc: 'Tipe: serangan semua musuh (AoE)\nDamage: 220% ATK elemen Crystal ke musuh yang maju, cadangan kena 15% dari damage itu\nEfek: semua musuh yang kena jadi Lemah 2 giliran, dan seluruh tim pulih 5% HP\nSyarat: Energi 100%, setelah dipakai energi jadi 0' },
+    },
+  },
 };
 /** Urutan tampil di Collection & Shop (dari rarity terendah). */
 export const PET_IDS: PetId[] = ['frosty', 'pyro', 'zappy', 'aquaron', 'flareon', 'solvex', 'zephyra', 'luxion', 'terravox', 'cryon', 'shadow', 'magma',
   'sylvara', 'pinkara', 'frostbane', 'pyrax', 'thunderion', 'astrion', 'nyxar', 'aurelion', 'robot',
   'aquaris', 'terron', 'solaris', 'ignara', 'voidra', 'frostyx', 'voltrix', 'celestor',
-  'turnaround_fire'];
+  'turnaround_fire', 'elysia'];
 export const SKILL_KEYS: SkillKey[] = ['s1', 's2', 's3', 'ulti'];
 export const RARITIES: Rarity[] = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC', 'LIMITED'];
 /** Nama rarity yang tampil di layar. */
 export const rarityName = (r: Rarity) => (r === 'LIMITED' ? 'LIMITED EDITION' : r);
 /** Role & pasif yang tampil; hero Limited memakai miliknya sendiri. */
 export const roleOf = (p: Pet) => ({ icon: ROLES[p.role].icon, name: p.special?.role ?? ROLES[p.role].name, passive: p.special?.passive ?? `Pasif ${ROLES[p.role].name}`, desc: p.special?.text ?? ROLES[p.role].desc });
+/** Elemen yang tampil di layar. */
+export const elOf = (p: Pet) => ({ ...ELEMENTS[p.el], ...p.special?.el });
 export const cdText = (s: Skill) => `CD ${s.cd} dtk`;
 export const EFFECT_NAME: Record<Effect, string> = { burn: 'Terbakar', slow: 'Lemah', stun: 'Pingsan', freeze: 'Beku', root: 'Terikat', charm: 'Terpesona' };
 

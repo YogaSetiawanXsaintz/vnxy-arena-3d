@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ELEMENTS, LOBBIES, PETS, trainerExpMax, type LobbyId, type PetId } from '../data';
+import { elOf, LOBBIES, PETS, trainerExpMax, type LobbyId, type PetId } from '../data';
 import { ACHIEVEMENTS, achDone, BIO_MAX, cosOwned, FRAMES, frameOf, howTo, itemOf, KINDS, KIND_IDS, NAME_MAX, nameError, tidy, titleOf, type Frame, type Item, type Kind, type Title } from '../cosmetics';
 import { Coin, Gem, Icon } from '../icons';
 import { setGuard } from '../leave';
@@ -48,7 +48,7 @@ export function Profile({ go, toast }: { go: Go; toast: Toast }) {
   const save = () => { set(chg as Partial<Save>); setChg({}); dr.current = false; setPick(null); sfx.up(); toast('Profil disimpan!'); };
   const quit = (keep: boolean) => { const t = to!; if (keep) save(); dr.current = false; setTo(null); go(t); };
 
-  const fav = d.fav as PetId, hero = PETS[fav], el = ELEMENTS[hero.el], avatar = d.avatar as PetId, max = trainerExpMax(s.level), done = useMemo(() => ACHIEVEMENTS.filter((a) => achDone(s, a)).length, [s]);
+  const fav = d.fav as PetId, hero = PETS[fav], el = elOf(hero), avatar = d.avatar as PetId, max = trainerExpMax(s.level), done = useMemo(() => ACHIEVEMENTS.filter((a) => achDone(s, a)).length, [s]);
   const rate = s.stat.battle ? Math.round((s.stat.win / s.stat.battle) * 100) : 0;
   const copy = async () => { let ok = false; try { await navigator.clipboard.writeText(s.uid); ok = true; } catch { const t = document.createElement('textarea'); t.value = s.uid; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select(); try { ok = document.execCommand('copy'); } catch { /* tidak didukung */ } t.remove(); } toast(ok ? 'ID disalin!' : `ID kamu: ${s.uid}`); };
   const choose = (k: Kind, x: Item) => { if (cosOwned(s, k, x)) { sfx.tap(); put(k, x.id); } else { sfx.no(); setAsk(x); } };

@@ -46,6 +46,7 @@ const CLIPS: Record<PetId, Record<SkillKey, Clip>> = {
   luxion: { s1: 'javelin', s2: 'magnet', s3: 'charge', ulti: 'rail' },
   terravox: { s1: 'boulder', s2: 'fistUp', s3: 'guard', ulti: 'crush' },
   cryon: { s1: 'cross', s2: 'skate', s3: 'prism', ulti: 'glacier' },
+  elysia: { s1: 'bowShot', s2: 'lotus', s3: 'petalStorm', ulti: 'eternal' },
   turnaround_fire: { s1: 'crownShot', s2: 'veil', s3: 'inferno', ulti: 'scarlet' },
   robot: { s1: 'shoot', s2: 'plasma', s3: 'charge', ulti: 'megaBeam' },
 };

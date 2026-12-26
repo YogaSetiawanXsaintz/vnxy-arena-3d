@@ -4,7 +4,7 @@ import { sfx } from '../sound';
 import type { Fx } from './fx';
 import { around, V, type Kit } from './heroFx';
 import { blast, spiral } from './mythicFx';
-/** Efek skill hero Limited Edition: TURNAROUND (Fire). */
+/** Efek skill hero Limited Edition: TURNAROUND (Fire) dan Elysia. */
 const R1 = '#e3142e', R2 = '#ff5a6a', R3 = '#ff9a6a', P1 = '#ff9aa6', W = '#ffffff';
 const lift = (p: THREE.Vector3, y: number) => p.clone().setY(y);
 const add = (p: THREE.Vector3, x: number, y: number, z = 0) => p.clone().add(V(x, y, z));
@@ -39,7 +39,41 @@ const turnaround: Kit = {
     at(impact, () => { blast(fx, d, mid, h * 0.8, R1, R2, 110); fx.ring(d, R1, h * 1.7, 1, 0.1); for (let i = 0; i < 10; i++) flame(fx, around(d, i, 10, h * (i % 2 ? 1.15 : 0.6)), h * (i % 2 ? 0.9 : 1.35), h * 0.12, i * 0.03); for (let i = 0; i < 12; i++) fx.shard(mid, add(mid, Math.cos(i * 0.524) * h * 1.25, Math.sin(i * 0.524) * h * 0.95, h * 0.2), i % 2 ? R1 : R2, h * 0.36, 0.55); fx.crystals(d, R1, h * 0.8, 8, h * 0.6, 1.1); fx.icon('crown', add(mid, 0, h * 0.75), W, h * 0.9, 0.9, { core: R1, hold: 0.6 }); embers(fx, mid, h, 80); });
   },
 };
-export const LIMITED_FX: Partial<Record<PetId, Kit>> = { turnaround_fire: turnaround };
+// ---- Elysia: kristal merah muda-ungu, teratai, dan mahkota ----
+const K1 = '#e64fd0', K2 = '#8f4dff', K3 = '#ff9ce6', K4 = '#ffcf9a';
+const dust = (fx: Fx, p: THREE.Vector3, h: number, n: number) => { fx.puff(p, K1, n, { speed: h * 1.1, up: h * 0.5, size: h * 0.11, life: 0.9 }); fx.puff(p, K4, Math.round(n / 4), { speed: h * 0.8, up: h * 0.7, size: h * 0.06, life: 1.1 }); };
+/** Teratai: kelopak mengembang dari satu titik, menghadap kamera. */
+const bloom = (fx: Fx, c: THREE.Vector3, h: number, n: number, r: number, size: number, col: string, d: number, delay = 0) => { for (let i = 0; i < n; i++) { const w = (i / n) * 6.283 + (delay ? 0.26 : 0); fx.icon('petal', add(c, Math.cos(w) * r, Math.sin(w) * r, (delay ? -h * 0.05 : 0) + i * 0.002), col, size, d, { rot: w - Math.PI / 2, from: 0.1, hold: 0.7, core: col === K2 ? '#c9a6ff' : '#ffc4f0', delay, gem: true }); } };
+const elysia: Kit = {
+  s1: ({ fx, a, h, mid, dir, at, impact }) => {
+    const s = Math.sign(dir.x) || 1, c = lift(a, h * 0.52).add(V(s * h * 0.42, 0, h * 0.2)); sfx.charge(); fx.gather(c, K1, h * 0.3, 0.5);
+    const bow = Array.from({ length: 15 }, (_, i) => { const w = (i / 14 - 0.5) * 2.5; return add(c, s * h * (0.3 * Math.cos(w) - 0.12), Math.sin(w) * h * 0.42); });
+    at(0.12, () => { fx.stream(bow, K4, h * 0.035, 0.75, { solid: true, hold: 0.7 }); fx.stream(bow, K1, h * 0.06, 0.75, { hold: 0.7 }); fx.icon('star', c, K2, h * 0.32, 0.5, { spin: 3, core: K3 }); });
+    at(impact - 0.2, () => { sfx.laser(); fx.shard(c, mid, K1, h * 0.75, 0.2); for (let i = 0; i < 4; i++) fx.shard(add(c, 0, (i - 1.5) * h * 0.14), add(mid, 0, (i - 1.5) * h * 0.16), i % 2 ? K2 : K3, h * 0.26, 0.22 + i * 0.015); });
+    at(impact, () => { sfx.hit(); fx.shake = 0.07; fx.glow(mid, K1, h * 1.2); for (let i = 0; i < 8; i++) fx.shard(mid, add(mid, Math.cos(i * 0.785) * h * 0.7, Math.sin(i * 0.785) * h * 0.6, h * 0.1), i % 2 ? K1 : K2, h * 0.2, 0.36); fx.crystals(mid.clone().setY(0), K2, h * 0.35, 5, h * 0.35, 0.7); dust(fx, mid, h, 28); });
+  },
+  s2: ({ fx, a, h, src, at, impact }) => {
+    const c = src.clone().add(V(0, 0, -h * 0.35)); sfx.guard(); fx.gather(src, K3, h * 0.5, 0.45); fx.ring(a, K2, h * 0.9, 0.8);
+    at(impact - 0.12, () => { bloom(fx, c, h, 8, h * 0.6, h * 0.44, K2, 1.05, 0.08); bloom(fx, c, h, 8, h * 0.44, h * 0.46, K1, 1); });
+    at(impact, () => { sfx.heal(); fx.ring(a, K1, h * 1.15); fx.ring(a, K4, h * 0.85, 0.9, 0.12); for (let i = 0; i < 6; i++) fx.crystals(around(a, i, 6, h * 0.62), i % 2 ? K1 : K2, h * 0.24, 2, h * 0.08, 1); dust(fx, src, h, 30); });
+  },
+  s3: ({ fx, a, d, h, mid, dir, at, impact }) => {
+    const s = Math.sign(dir.x) || 1; sfx.cast();
+    for (let i = 0; i < 3; i++) at(0.08 + i * 0.1, () => fx.stream(spiral(a, h * 0.3, h * 0.85, h * 0.1, h * (0.6 + i * 0.2), 1.5, i * 2.09), [K1, K2, K1][i], h * 0.05, 0.8, { hold: 0.4 }));
+    for (let i = 0; i < 12; i++) at(0.3 + i * 0.04, () => { const p = around(lift(a, h * (0.3 + (i % 4) * 0.16)), i, 12, h * 0.6); fx.icon('petal', p, i % 3 ? K1 : K2, h * 0.17, 0.6, { to: add(mid, (Math.random() - 0.5) * h * 0.8, (Math.random() - 0.5) * h * 0.7, h * 0.15), spin: 6 * s, arc: h * 0.25, core: '#ffc4f0', hold: 0.85, gem: true }); });
+    at(impact, () => { sfx.boom(); fx.shake = 0.12; for (let i = 0; i < 4; i++) fx.stream(spiral(d, h * 0.9, h * 0.25, 0.04, h * (0.95 + i * 0.12), 1.7, i * 1.571), [K1, K2, '#c43fb4', K2][i], h * 0.055, 0.95, { hold: 0.45 }); fx.ring(d, K1, h * 1.5); fx.glow(mid, K1, h * 1.4, 0.35);
+      for (let i = 0; i < 12; i++) fx.icon('petal', around(lift(d, h * (0.15 + (i % 4) * 0.2)), i, 12, h * 0.5), i % 2 ? K1 : K2, h * 0.2, 0.85, { to: around(lift(d, h * (0.5 + (i % 4) * 0.22)), i + 4, 12, h * 0.95), spin: 5, core: '#ffc4f0', hold: 0.6, gem: true }); for (let i = 0; i < 6; i++) fx.shard(around(lift(d, h * 0.2), i, 6, h * 0.9), add(mid, 0, h * 0.2), i % 2 ? K2 : K1, h * 0.28, 0.4); dust(fx, mid, h, 50); });
+  },
+  ulti: ({ fx, a, d, h, mid, dir, at, impact }) => {
+    const s = Math.sign(dir.x) || 1, top = lift(a, h * 1.3), sky = add(lift(d, h * 1.25), 0, 0, h * 0.15); sfx.charge(); fx.ring(a, K2, h, 0.9); fx.gather(lift(a, h * 0.5), K1, h * 0.55, 0.6);
+    for (let i = 0; i < 8; i++) at(0.35 + i * 0.1, () => fx.crystals(around(a, i, 8, h * 0.75), i % 2 ? K1 : K2, h * 0.36, 2, h * 0.1, 1.1));
+    at(0.6, () => { fx.icon('crown', top, K4, h * 0.42, impact - 0.85, { from: 0.1, hold: 0.95, core: K1, gem: true }); });
+    at(0.95, () => { for (const m of [-1, 1]) for (let i = 0; i < 5; i++) { const w = 0.15 + i * 0.3; fx.icon('petal', lift(a, h * 0.72).add(V(m * Math.cos(w) * h * 0.62, Math.sin(w) * h * 0.62, -h * 0.3 - i * 0.004)), i % 2 ? K2 : K1, h * (0.66 - i * 0.04), impact - 1, { rot: m > 0 ? w - Math.PI / 2 : Math.PI / 2 - w, from: 0.1, hold: 0.9, core: i % 2 ? '#c9a6ff' : '#ffc4f0', delay: i * 0.04, gem: true }); } });
+    at(impact - 0.34, () => { sfx.laser(); fx.icon('crown', top, K4, h * 0.95, 0.34, { to: add(mid, 0, h * 0.35), arc: h * 0.4, from: 0.8, hold: 0.98, core: K1, gem: true }); for (let i = 0; i < 7; i++) fx.shard(add(sky, (i - 3) * h * 0.25, h * 0.5), add(mid, (i - 3) * h * 0.16, -h * 0.2), i % 2 ? K2 : K1, h * 0.5, 0.28 + (i % 3) * 0.04); });
+    at(impact, () => { sfx.boom(); fx.shake = 0.2; fx.glow(mid, K1, h * 1.5, 0.3); fx.ring(d, K2, h * 1.7, 1, 0.1); fx.crystals(d, K1, h * 0.85, 9, h * 0.75, 1.2); fx.crystals(d, K2, h * 0.6, 8, h * 1.05, 1.15); bloom(fx, add(mid, 0, 0, -h * 0.3), h, 10, h * 0.85, h * 0.55, K2, 1, 0.06); bloom(fx, add(mid, 0, 0, -h * 0.25), h, 10, h * 0.6, h * 0.55, K1, 1); for (let i = 0; i < 12; i++) fx.shard(mid, add(mid, Math.cos(i * 0.524) * h * 1.25, Math.sin(i * 0.524) * h * 0.95, h * 0.2), i % 2 ? K1 : K2, h * 0.36, 0.55); fx.icon('crown', add(mid, 0, h * 0.55), K4, h * 0.6, 0.95, { core: K1, hold: 0.6, gem: true }); dust(fx, mid, h, 70); });
+  },
+};
+export const LIMITED_FX: Partial<Record<PetId, Kit>> = { turnaround_fire: turnaround, elysia };
 /** Perisai Crimson Veil membalas: api merah membakar penyerang. */
 export const LIMITED_COUNTER: Partial<Record<PetId, (fx: Fx, from: THREE.Vector3, to: THREE.Vector3, h: number) => void>> = {
   turnaround_fire: (fx, from, to, h) => { fx.shard(from, lift(to, h * 0.5), R2, h * 0.3, 0.2); flame(fx, to, h * 1.1, h * 0.22); embers(fx, lift(to, h * 0.4), h, 34); },

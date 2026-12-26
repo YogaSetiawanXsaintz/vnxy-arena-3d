@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ELEMENTS, PETS, rarityName, roleOf, statsAt, type PetId, type Rarity } from './data';
+import { elOf, PETS, rarityName, roleOf, statsAt, type PetId, type Rarity } from './data';
 import { Coin, Gem, Icon } from './icons';
 import { sfx } from './sound';
 import { UNLIMITED, useSave } from './store';
@@ -46,6 +46,6 @@ export function Cover({ ar, fy, children, className = '' }: { ar: number; fy?: n
 /** Jendela selalu di atas karakter 3D, jadi dipasang langsung di akar game. */
 export function Modal({ children, onClose, className = '' }: { children: ReactNode; onClose?: () => void; className?: string }) { return createPortal(<div className="modal" onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}><div className={`panel box ${className}`} role="dialog">{children}</div></div>, document.getElementById('game')!); }
 
-export const ElBadge = ({ id, s = 3.800, className = '' }: { id: PetId; s?: number; className?: string }) => { const e = ELEMENTS[PETS[id].el]; return <span className={`elb ${className}`} title={e.name} style={{ width: s + 'rem', height: s + 'rem', background: e.color }}><Icon n={e.icon} s={s * 0.68} /></span>; };
-export const Tags = ({ id }: { id: PetId }) => { const p = PETS[id], e = ELEMENTS[p.el], r = roleOf(p); return <div className="tags"><span style={{ background: e.color }}><Icon n={e.icon} s={2.4} />{e.name}</span><span><Icon n={r.icon} s={2.4} />{r.name}</span></div>; };
+export const ElBadge = ({ id, s = 3.800, className = '' }: { id: PetId; s?: number; className?: string }) => { const e = elOf(PETS[id]); return <span className={`elb ${className}`} title={e.name} style={{ width: s + 'rem', height: s + 'rem', background: e.color }}><Icon n={e.icon} s={s * 0.68} /></span>; };
+export const Tags = ({ id }: { id: PetId }) => { const p = PETS[id], e = elOf(p), r = roleOf(p); return <div className="tags"><span style={{ background: e.color }}><Icon n={e.icon} s={2.4} />{e.name}</span><span><Icon n={r.icon} s={2.4} />{r.name}</span></div>; };
 export const Face = ({ id, children, className = '', ...r }: { id: PetId; children?: ReactNode; className?: string } & React.HTMLAttributes<HTMLSpanElement>) => <span {...r} className={`ava ${className}`} style={{ background: `radial-gradient(circle at 50% 30%, ${PETS[id].color}, #0a1238 78%)` }}><Art id={id} />{children}</span>;
