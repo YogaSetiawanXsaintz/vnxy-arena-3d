@@ -183,3 +183,12 @@ aside{right:0;top:12.200rem;bottom:16.500rem;width:42rem;padding-right:2rem;gap:
 
 /* bonus hadiah */
 .bonus{display:grid;justify-items:center;gap:.5rem;margin-top:1.200rem;font-size:2.300rem;font-weight:700;color:#ffe58a}.bonus p{display:flex;align-items:center;gap:.8rem}.b3{display:flex;align-items:center;gap:.4rem;margin-left:1rem;color:#ffe58a;white-space:nowrap}.home .q{height:4.900rem}.home .wk .qt{color:#ffe58a}.home .wk .tick{color:#ffe58a}
+
+/* Limited Edition + ikon skill bergambar */
+.r-LIMITED{--r:#ff4a5e;--r2:#b30d26}.badge.r-LIMITED{background:linear-gradient(100deg,#c4142c,#ff6b7a 45%,#fff 52%,#ff6b7a 60%,#c4142c);border-color:#fff}
+.sk .skimg{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}.skpic{width:9rem;height:9rem;border-radius:1.600rem;flex:none;border:.2rem solid #ff8f9b}.sklist{max-height:44rem;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a8cf0 transparent;touch-action:pan-y}.sklist p{white-space:pre-line}
+.pop.burst{color:#ff5a6a;font-size:5.400rem;margin-top:8rem}.pop.bench{color:#ffd0a8;font-size:3.600rem;margin-top:15rem}.mates .ava{position:relative}.mates .ava.lit{border-color:#ff6a2a;box-shadow:0 0 .8rem #ff5a1a}.mhp{position:absolute;left:8%;right:8%;bottom:0;height:.7rem;border-radius:.4rem;background:#200a12;overflow:hidden}.mhp i{display:block;height:100%;background:#5dff7a}
+.hb b.long{display:block;font-size:1.800rem;white-space:nowrap;line-height:1.850}.hb b.long i{font-size:1.600rem}.vname>b.long{font-size:3.300rem;line-height:1.400;white-space:nowrap}
+.card>b{max-width:100%;overflow-wrap:anywhere;text-align:center}
+.shop .card{max-width:44rem}.dh:has(h2.long){flex-wrap:wrap;row-gap:.4rem}.dh h2.long{font-size:2.700rem;width:100%}
+.sklist{width:auto;min-width:86rem}.box:has(.sklist) .pasif{max-width:96rem;margin-inline:auto}.sk small.long{white-space:normal;width:15rem;text-align:center;line-height:1.050;margin-top:1rem}

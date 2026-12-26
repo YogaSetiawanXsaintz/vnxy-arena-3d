@@ -10,7 +10,8 @@ import { COUNTER_FX, HERO_FX } from './heroFx';
 import { MYTHIC_COUNTER, MYTHIC_FX } from './mythicFx';
 import { ROYAL_COUNTER, ROYAL_FX } from './royalFx';
 import { EPIC_COUNTER, EPIC_FX } from './epicFx';
-const KITS = { ...HERO_FX, ...MYTHIC_FX, ...ROYAL_FX, ...EPIC_FX }, COUNTERS = { ...COUNTER_FX, ...MYTHIC_COUNTER, ...ROYAL_COUNTER, ...EPIC_COUNTER };
+import { LIMITED_COUNTER, LIMITED_FX, scarletBurst } from './limitedFx';
+const KITS = { ...HERO_FX, ...MYTHIC_FX, ...ROYAL_FX, ...EPIC_FX, ...LIMITED_FX }, COUNTERS = { ...COUNTER_FX, ...MYTHIC_COUNTER, ...ROYAL_COUNTER, ...EPIC_COUNTER, ...LIMITED_COUNTER };
 
 export interface Spot { key: string; pet: PetId; el: HTMLElement; yaw: number; turnable: boolean }
 /** Karakter gelap diberi cahaya sendiri lebih kuat supaya tetap terbaca di arena. */
@@ -45,6 +46,7 @@ const CLIPS: Record<PetId, Record<SkillKey, Clip>> = {
   luxion: { s1: 'javelin', s2: 'magnet', s3: 'charge', ulti: 'rail' },
   terravox: { s1: 'boulder', s2: 'fistUp', s3: 'guard', ulti: 'crush' },
   cryon: { s1: 'cross', s2: 'skate', s3: 'prism', ulti: 'glacier' },
+  turnaround_fire: { s1: 'crownShot', s2: 'veil', s3: 'inferno', ulti: 'scarlet' },
   robot: { s1: 'shoot', s2: 'plasma', s3: 'charge', ulti: 'megaBeam' },
 };
 /** Shadow menyelam ke lantai (S2): bagian di bawah lantai tidak digambar. */
@@ -185,6 +187,8 @@ class Stage {
     else if (pet === 'shadow') { this.fx.beam(d.at.clone().setY(h * 0.5), p, color, h * 0.05, 0.35); this.fx.crystals(a.at, color, h * 0.5, 4, h * 0.35, 0.7); } else { this.fx.pillar(a.at, '#ff7a1a', h, h * 0.2, 0.7); this.fx.puff(p, color, 40, { speed: h * 0.8, up: h, size: h * 0.18, life: 0.8 }); }
     this.fx.glow(p, glow, h); a.flash = 1;
   }
+  /** Burn meledak karena Ulti TURNAROUND (Fire). */
+  burst(k: string) { const a = this.actors.get(k); if (!a) return; a.flash = 1; scarletBurst(this.fx, a.at, a.h); }
   heal(k: string) {
     const a = this.actors.get(k); if (!a) return; const h = a.h, m = a.at.clone().setY(h * 0.45); sfx.heal(); this.fx.ring(a.at, '#5dff9b', h * 0.8, 0.8); this.fx.ring(a.at, '#c6ffd9', h * 0.6, 0.8, 0.2);
     this.fx.puff(m, '#7dffb0', 45, { speed: h * 0.35, up: h * 0.9, size: h * 0.14, life: 1.2, spread: h * 0.6 });

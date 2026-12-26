@@ -24,6 +24,7 @@ S = dict(
  luxion=dict(telinga=262,it=12,j=[(470,350),(515,420),(545,485),(560,550),303,(425,540),(460,610),(475,715)]),
  terravox=dict(telinga=290,it=14,j=[(460,385),(510,460),(555,530),(580,600),335,(400,610),(445,675),(460,745)]),
  cryon=dict(telinga=208,dagu=.075,it=14,j=[(290,265),(325,305),(350,345),(370,370),225,(255,375),(270,415),(277,470)]),
+ turnaround_fire=dict(sub=1,telinga=892,it=20,j=[(455,990),(508,1090),(552,1160),(602,1262),932,(378,1245),(412,1335),(425,1432)]),
  pinkara=dict(j=[(322,530),(368,580),(410,625),(455,655),452,(300,700),(315,790),(325,905)]),
 )
 # warna utama (0-255): rambut & bahan dasar baju. Warna lain (kulit, emas, permata, garis) hanya menyebar dekat ke sumbernya.
@@ -42,6 +43,7 @@ MAIN = dict(
  luxion=([(250,200,60),(235,170,40)], [(25,100,200),(35,38,48)]),
  terravox=([(75,58,52),(55,42,38)], [(95,70,58),(75,90,60)]),
  cryon=([(235,242,252),(190,220,245)], [(232,238,248),(212,226,244)]),
+ turnaround_fire=([(242,232,230),(236,205,203),(235,160,160)], [(236,233,236),(214,210,214),(226,120,125)]),
  pinkara=([(250,160,205),(245,130,185)], [(245,95,165),(250,235,240)]),
 )
 def rahang(V, N, C, use, M, ye, hy, hi, tinggi=.045, yc0=None):
@@ -70,10 +72,16 @@ def load(f):
         a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); c = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3}[a['type']]; t = {5126: '<f4', 5125: '<u4', 5123: '<u2'}[a['componentType']]
         return np.frombuffer(B, t, a['count'] * c, o).reshape(-1, c)
     return acc(p['attributes']['POSITION']).astype(float), acc(p['indices']).reshape(-1, 3).astype(int)
+def bagi(V, F, k):
+    """Model dengan sedikit segitiga dibagi empat (bentuk tetap), supaya batas warna samping halus."""
+    for _ in range(k):
+        E = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); U, i = np.unique(E, axis=0, return_inverse=True); a, b, c = np.split(i.reshape(-1) + len(V), 3); V = np.r_[V, V[U].mean(1)]
+        F = np.r_[np.c_[F[:, 0], a, c], np.c_[a, F[:, 1], b], np.c_[c, b, F[:, 2]], np.c_[a, b, c]]
+    return V, F
 def smooth(a, b, x): k = np.clip((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k)
 def seg(p, a, b): ab = b - a; t = np.clip(((p - a) @ ab) / (ab @ ab), 0, 1); return np.linalg.norm(p - a - t[:, None] * ab, axis=1), t
 def run(id, gd, pd, od):
-    c = S[id]; V, F = load(f'{gd}/{id}.glb'); _, i0, inv = np.unique(np.round(V, 5), axis=0, return_index=True, return_inverse=True); V = V[i0]; F = inv.reshape(-1)[F]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; n = len(V)
+    c = S[id]; V, F = load(f'{gd}/{id}.glb'); _, i0, inv = np.unique(np.round(V, 5), axis=0, return_index=True, return_inverse=True); V = V[i0]; F = inv.reshape(-1)[F]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; V, F = bagi(V, F, c.get('sub', 0)); n = len(V)
     im = Image.open(f'{pd}/{id}.png').convert('RGBA'); w2 = im.width // 2; A = np.asarray(im).astype(float) / 255
     fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); ar = np.linalg.norm(fn, axis=1) + 1e-12; N = np.zeros((n, 3)); [np.add.at(N, F[:, k], fn) for k in range(3)]; N /= np.linalg.norm(N, axis=1)[:, None] + 1e-12; fu = fn / ar[:, None]
     lo, hi = V.min(0), V.max(0); side = []; vis = []; info = []

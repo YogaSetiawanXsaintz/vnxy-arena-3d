@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { active, aiPick, aiSwap, bestReserve, burnTick, canUse, endTurn, makeFighter, makeTeam, nameOf, pay, resolve, stageStars, starsFor, supportHeal, teamHeal, swapTo, tickTeam, useRegen, type Fighter, type Side, type Team } from '../battle';
+import { active, aiPick, aiSwap, beginTurn, giveVeil, bestReserve, burnTick, canUse, endTurn, makeFighter, makeTeam, nameOf, pay, resolve, stageStars, starsFor, supportHeal, teamHeal, swapTo, tickTeam, useRegen, type Fighter, type Side, type Team } from '../battle';
 import { AI_REWARD, EFFECT_NAME, elEdge, LOSE, PETS, PET_IDS, REALMS, REPLAY, stageInfo, STAGES, STAR3_GEM, STAR_TURNS, SWAP_CD, TURN_TIME, type PetId, type SkillKey } from '../data';
 import { Coin, Gem, Icon } from '../icons';
 import { sfx } from '../sound';
@@ -20,8 +20,8 @@ const foe = (pet: PetId, lv: number, name: string, power: number, regen: boolean
 function setup(m: Match): Record<Side, Team> {
   const s = get(), ids = s.team.filter((x) => s.owned[x]), me = makeTeam(ids.map((x) => makeFighter('me', x, s.owned[x]!, s.name || 'Trainer')));
   if (m.mode === 'stage' && m.realm !== 'cyber') { const i = stageInfo(m.realm, m.stage), r = REALMS.find((x) => x.id === m.realm)!, w = r.name.split(' ')[0].toUpperCase(); return { me, ai: makeTeam(i.enemies.map((e, k) => { const boss = i.boss && k === i.enemies.length - 1; return { ...foe(e, i.level, `${boss ? 'BOS' : 'PENJAGA'} ${w}`, i.power(k), i.boss), ...(boss && i.legend && { name: i.name }) }; })) }; }
-  const lv = Math.round(ids.reduce((a, x) => a + s.owned[x]!, 0) / ids.length), high = (x: PetId) => PETS[x].rarity === 'MYTHIC', myth = ids.filter(high).length; let left = Math.max(myth, lv >= 8 ? 1 : 0); // jumlah hero Mythic lawan setara tim pemain
-  const pool = PET_IDS.filter((x) => !ids.includes(x)).sort(() => Math.random() - 0.5), team: PetId[] = [];
+  const lv = Math.round(ids.reduce((a, x) => a + s.owned[x]!, 0) / ids.length), high = (x: PetId) => PETS[x].rarity === 'MYTHIC' || PETS[x].rarity === 'LIMITED', myth = ids.filter(high).length; let left = Math.max(myth, lv >= 8 ? 1 : 0); // jumlah hero Mythic lawan setara tim pemain
+  const pool = PET_IDS.filter((x) => !ids.includes(x) && PETS[x].rarity !== 'LIMITED') /* AI BOT tidak memakai hero Limited */.sort(() => Math.random() - 0.5), team: PetId[] = [];
   for (const x of [...pool, ...ids]) { if (team.length === ids.length) break; if (high(x)) { if (left <= 0) continue; left--; } team.push(x); }
   return { me, ai: makeTeam(team.map((x) => makeFighter('ai', x, Math.max(1, lv + Math.floor(Math.random() * 3) - 1), 'AI BOT', 0.9))) };
 }
@@ -44,7 +44,7 @@ export function Arena({ match, go, again }: { match: Match; go: Go; again: (m: M
     const enter = async (side: Side, i: number, free: boolean) => {
       swapping.current = true; const old = stage.actor(side); if (old) { stage.fx.ring(old.at, '#bfe6ff', old.h * 0.8, 0.5); stage.fx.puff(old.at.clone().setY(old.h * 0.5), '#cfe6ff', 40, { speed: old.h * 0.8, up: old.h * 0.5, size: old.h * 0.18, life: 0.6 }); }
       sfx.cast(); const n = swapTo(T[side], i, free); re(); try { await stage.load(n.pet); } catch { /* tampil tanpa model */ } await hold(420); if (!alive) return;
-      stage.setShield(side, n.shield); stage.setFrozen(side, n.ice); const a = stage.actor(side); if (a) { stage.fx.ring(a.at, PETS[n.pet].glow, a.h); stage.fx.pillar(a.at, PETS[n.pet].color, a.h * 1.2, a.h * 0.32, 0.6); } await hold(250); swapping.current = false; re();
+      stage.setShield(side, n.shield || !!n.veil); stage.setFrozen(side, n.ice); const a = stage.actor(side); if (a) { stage.fx.ring(a.at, PETS[n.pet].glow, a.h); stage.fx.pillar(a.at, PETS[n.pet].color, a.h * 1.2, a.h * 0.32, 0.6); } await hold(250); swapping.current = false; re();
     };
     swap.current = (i) => {
       const t = T.me; if (!running.current || paused.current || swapping.current) return;
@@ -67,17 +67,23 @@ export function Arena({ match, go, again }: { match: Match; go: Go; again: (m: M
       const a = F[side], other: Side = side === 'me' ? 'ai' : 'me', d = F[other], sk = PETS[a.pet].skills[k], who = side === 'me' ? 'Kamu' : a.trainer;
       pay(a, k); re(); setLog(`${who} memakai ${sk.name}!`); if (k === 'ulti') setDark(PETS[a.pet].color);
       const { impact, total } = stage.skill(side, other, a.pet, k); await hold(impact * 1000); if (!alive) return;
+      if (sk.veil) { setDark(''); const n = giveVeil(T[side]); stage.setShield(side, true); pop(side, `Shield ${n}`, 'nrg'); setLog(`${who}: ${sk.name}. Shield ${n} untuk ${PETS[a.pet].name} dan ${sk.veil.team * 100}% Max HP untuk teman, ${sk.veil.turns} giliran.`); re(); await hold(Math.max(500, (total - impact) * 1000)); endTurn(a); re(); return; }
       const h = resolve(a, d, k); setDark('');
+      const far = sk.aoe ? T[other].list.filter((x) => x !== d && x.hp > 0).map((x) => ({ x, h: resolve(a, x, k) })) : []; // serangan area juga mengenai cadangan
       if (sk.guard) { const g = sk.guard, sup = supportHeal(T[side]); h.heal += sup; stage.setShield(side, true); if (sup) stage.heal(side); if (h.heal) pop(side, `+${h.heal}`, 'heal'); if (h.energy) pop(side, `+${h.energy}% Energi`, 'nrg'); setLog(`${who}: ${sk.name}. Tahan ${g.block * 100}% damage${g.reflect ? ' dan pantulkan sebagian' : g.heal ? ' dan pulihkan HP' : g.counter ? `, penyerang ${g.chance ? 'bisa ' : ''}${EFFECT_NAME[g.counter].toLowerCase()}` : ''}.`); }
       else {
-        sfx.hit(); if (h.blocked) stage.setShield(other, false); stage.hit(other, k === 'ulti', d.hp <= 0); pop(other, `-${h.dmg}${h.edge > 0 ? ' ▲' : h.edge < 0 ? ' ▼' : ''}`, h.crit || k === 'ulti' ? 'crit' : h.blocked ? 'block' : 'dmg');
+        sfx.hit(); stage.setShield(other, d.shield || !!d.veil); stage.hit(other, k === 'ulti', d.hp <= 0); pop(other, `-${h.dmg}${h.edge > 0 ? ' ▲' : h.edge < 0 ? ' ▼' : ''}`, h.crit || k === 'ulti' ? 'crit' : h.blocked ? 'block' : 'dmg');
+        if (h.burst) setTimeout(() => { if (!alive) return; stage.burst(other); sfx.boom(); pop(other, `Ledakan -${h.burst}`, 'burst'); }, 380);
+        if (far.length) setTimeout(() => alive && pop(other, `Cadangan ${far.map((z) => `-${z.h.dmg + z.h.burst}`).join('  ')}`, 'bench'), 620);
+        if (h.absorbed) pop(other, `Diserap ${h.absorbed}`, 'block');
+        if (h.veil) setTimeout(() => { if (!alive) return; stage.counter(other, side, 'turnaround_fire'); pop(side, EFFECT_NAME.burn, 'burn'); re(); }, 300);
         if (h.reflect || h.counter) setTimeout(() => { if (!alive) return; stage.counter(other, side, d.pet); sfx.guard(); if (h.reflect) pop(side, `-${h.reflect}`, 'refl'); if (h.counter) pop(side, EFFECT_NAME[h.counter], h.counter); stage.setFrozen(side, a.ice); re(); }, 300);
         if (h.drain) pop(side, `+${h.drain}`, 'heal');
         if (h.energy) pop(side, `+${h.energy}% Energi`, 'nrg');
         if (sk.team && a.hp > 0) { const n = teamHeal(T[side], sk.team); stage.heal(side); if (n) setTimeout(() => alive && pop(side, `+${n}`, 'heal'), h.drain ? 350 : 0); }
         stage.setFrozen(other, d.ice);
         if (h.effect) setTimeout(() => alive && pop(other, EFFECT_NAME[h.effect!], h.effect!), 260);
-        setLog(`${who}: ${sk.name}, ${h.dmg} damage.${h.edge > 0 ? ' Elemen unggul!' : h.edge < 0 ? ' Kalah elemen.' : ''}${h.crit ? ' Kritikal!' : ''}${h.blocked ? h.reflect ? ` Dipantulkan ${h.reflect}!` : h.counter ? ` Penyerang ${EFFECT_NAME[h.counter].toLowerCase()}!` : ' Sebagian ditahan perisai.' : ''}${h.effect ? ` ${nameOf(d)} ${EFFECT_NAME[h.effect].toLowerCase()}.` : ''}`);
+        setLog(`${who}: ${sk.name}, ${h.dmg} damage${far.length ? ' ke semua musuh' : ''}.${h.burst ? ` Burn meledak, +${h.burst}!` : ''}${h.edge > 0 ? ' Elemen unggul!' : h.edge < 0 ? ' Kalah elemen.' : ''}${h.crit ? ' Kritikal!' : ''}${h.blocked ? h.reflect ? ` Dipantulkan ${h.reflect}!` : h.counter ? ` Penyerang ${EFFECT_NAME[h.counter].toLowerCase()}!` : ' Sebagian ditahan perisai.' : ''}${h.effect ? ` ${nameOf(d)} ${EFFECT_NAME[h.effect].toLowerCase()}.` : ''}`);
       }
       re(); await hold(Math.max(500, (total - impact) * 1000)); endTurn(a); re();
     };
@@ -99,7 +105,7 @@ export function Arena({ match, go, again }: { match: Match; go: Go; again: (m: M
       stage.cover = null; setOut(true); await wait(VS_OUT);
       if (!alive) return; void (async () => { for (const t of [T.me, T.ai]) for (const x of t.list) { if (!alive) return; await stage.load(x.pet).catch(() => undefined); await wait(500); } })(); /* cadangan dimuat satu per satu supaya awal battle tidak tersendat */ setReady(true); running.current = true; let side: Side = F.me.spd >= F.ai.spd ? 'me' : 'ai', n = 0; setLog(side === 'me' ? 'Kamu lebih cepat, serang duluan!' : `${nameOf(F.ai)} lebih cepat dan menyerang duluan.`); await hold(1000);
       while (alive) {
-        const a = F[side]; setTurn(side); setRound(Math.floor(n / 2) + 1); const b = burnTick(a);
+        const a = F[side]; beginTurn(T[side]); stage.setShield(side, a.shield || !!a.veil); setTurn(side); setRound(Math.floor(n / 2) + 1); const b = burnTick(a);
         if (b) { pop(side, `-${b}`, 'burn'); re(); if (a.hp <= 0) { if (await fallen(side)) return finish(side !== 'me'); if (!alive) return; side = side === 'me' ? 'ai' : 'me'; n++; continue; } await hold(450); }
         if (a.stun) { setLog(`${nameOf(a)} ${a.ice ? 'membeku' : a.held === 'root' ? 'terikat' : a.held === 'charm' ? 'terpesona' : 'pingsan'} dan kehilangan giliran.`); await hold(1100); a.stun = a.ice = false; stage.setFrozen(side, false); endTurn(a); re(); }
         else {
@@ -114,7 +120,7 @@ export function Arena({ match, go, again }: { match: Match; go: Go; again: (m: M
 
   const my = turn === 'me' && !!pick.current;
   const edge = elEdge(PETS[me.pet].el, PETS[ai.pet].el);
-  const hud = (x: Fighter) => { const p = PETS[x.pet], t = T[x.side], pc = (x.hp / x.maxHp) * 100; return <div className={`hud ${x.side} ${turn === x.side ? 'on' : ''}`} style={{ ['--c' as string]: x.side === 'me' ? p.color : '#ff4d5e' }}><span className="ava" style={{ background: `radial-gradient(circle at 50% 30%, ${p.color}, #0a1238 78%)` }}><Art id={x.pet} /></span><div className="hb"><small>{x.trainer}</small><b>{nameOf(x)} <i>Lv.{x.level}</i></b><ElBadge id={x.pet} s={3.200} className="hel" /><div className={`bar hp ${pc < 30 ? 'low' : ''}`}><i style={{ width: pc + '%' }} /><span>{x.hp}/{x.maxHp}</span></div><div className="bar en"><i style={{ width: x.energy + '%' }} /><span>ENERGI {x.energy}%</span></div></div>{t.list.length > 1 && <div className="mates">{t.list.map((m, i) => i !== t.i && <Face key={i} id={m.pet} className={m.hp <= 0 ? 'dead' : ''} />)}</div>}<div className="fxs">{x.side === 'ai' && edge !== 0 && <em className={edge > 0 ? 'adv' : 'dis'}>{edge > 0 ? '▲ Kamu unggul' : '▼ Kamu kalah elemen'}</em>}{x.burn > 0 && <em className="burn">Terbakar</em>}{x.slow > 0 && <em className="slow">Lemah</em>}{x.stun && <em className="stun">{x.ice ? 'Beku' : x.held === 'root' ? 'Terikat' : 'Pingsan'}</em>}{x.shield && <em className="shd">Perisai</em>}</div></div>; };
+  const hud = (x: Fighter) => { const p = PETS[x.pet], t = T[x.side], pc = (x.hp / x.maxHp) * 100; return <div className={`hud ${x.side} ${turn === x.side ? 'on' : ''}`} style={{ ['--c' as string]: x.side === 'me' ? p.color : '#ff4d5e' }}><span className="ava" style={{ background: `radial-gradient(circle at 50% 30%, ${p.color}, #0a1238 78%)` }}><Art id={x.pet} /></span><div className="hb"><small>{x.trainer}</small><b className={nameOf(x).length > 12 ? 'long' : ''}>{nameOf(x)} <i>Lv.{x.level}</i></b><ElBadge id={x.pet} s={3.200} className="hel" /><div className={`bar hp ${pc < 30 ? 'low' : ''}`}><i style={{ width: pc + '%' }} /><span>{x.hp}/{x.maxHp}</span></div><div className="bar en"><i style={{ width: x.energy + '%' }} /><span>ENERGI {x.energy}%</span></div></div>{t.list.length > 1 && <div className="mates">{t.list.map((m, i) => i !== t.i && <Face key={i} id={m.pet} className={m.hp <= 0 ? 'dead' : m.burn > 0 ? 'lit' : ''}>{m.hp > 0 && m.hp < m.maxHp && <span className="mhp"><i style={{ width: (m.hp / m.maxHp) * 100 + '%' }} /></span>}</Face>)}</div>}<div className="fxs">{x.side === 'ai' && edge !== 0 && <em className={edge > 0 ? 'adv' : 'dis'}>{edge > 0 ? '▲ Kamu unggul' : '▼ Kamu kalah elemen'}</em>}{x.burn > 0 && <em className="burn">Terbakar</em>}{x.slow > 0 && <em className="slow">Lemah</em>}{x.stun && <em className="stun">{x.ice ? 'Beku' : x.held === 'root' ? 'Terikat' : 'Pingsan'}</em>}{x.shield && <em className="shd">Perisai</em>}{x.veil && <em className="shd">Shield {x.veil.hp}</em>}</div></div>; };
   return <>
     <main className="screen arena"><Cover ar={AR}><PetSpot name="me" pet={me.pet} yaw={0.85} turnable={false} style={SPOT.me} /><PetSpot name="ai" pet={ai.pet} yaw={-0.85} turnable={false} style={SPOT.ai} /></Cover><div className="dim" style={{ opacity: dark ? 1 : 0, ['--c' as string]: dark || '#000' }} /></main>
     <div className="over">

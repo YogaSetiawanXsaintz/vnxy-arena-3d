@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ELEMENTS, PETS, PET_IDS, ROLES, TEAM_SIZE, type El, type PetId, type Role } from '../data';
+import { ELEMENTS, PETS, PET_IDS, roleOf, ROLES, TEAM_SIZE, type El, type PetId, type Role } from '../data';
 import { Icon } from '../icons';
 import { sfx } from '../sound';
 import { setTeam, useSave } from '../store';
@@ -18,7 +18,7 @@ export function TeamModal({ onClose }: { onClose: () => void }) {
   const s = useSave(), [role, setRole] = useState<Role | null>(null), [last, setLast] = useState<PetId>(s.pet), mine = PET_IDS.filter((x) => s.owned[x] && (!role || PETS[x].role === role));
   const toggle = (id: PetId) => { setLast(id); if (s.team.includes(id)) { if (s.team.length > 1) { sfx.tap(); setTeam(s.team.filter((x) => x !== id)); } else sfx.no(); } else { sfx.up(); setTeam(s.team.length < TEAM_SIZE ? [...s.team, id] : [...s.team.slice(0, TEAM_SIZE - 1), id]); } };
   return <Modal onClose={onClose} className="team"><div className="th"><h2>Atur Tim</h2><Btn kind="gold" className="mini" onClick={onClose}>Selesai</Btn></div>
-    <div className="tb"><div className="tl"><TeamRow onTap={(i) => { const id = s.team[i]; if (id) { setLast(id); setTeam([id, ...s.team.filter((x) => x !== id)]); } }} /><p>Ketuk slot untuk menjadikannya ketua. Ketua maju duluan.</p><div className="tinfo"><b>{PETS[last].name}</b><Tags id={last} /><p>{ROLES[PETS[last].role].desc}</p></div></div>
+    <div className="tb"><div className="tl"><TeamRow onTap={(i) => { const id = s.team[i]; if (id) { setLast(id); setTeam([id, ...s.team.filter((x) => x !== id)]); } }} /><p>Ketuk slot untuk menjadikannya ketua. Ketua maju duluan.</p><div className="tinfo"><b>{PETS[last].name}</b><Tags id={last} /><p>{roleOf(PETS[last]).desc}</p></div></div>
       <div className="tr"><div className="rf"><button type="button" className={!role ? 'on' : ''} onClick={() => setRole(null)}>Semua</button>{(Object.keys(ROLES) as Role[]).map((r) => <button type="button" key={r} className={role === r ? 'on' : ''} onClick={() => { sfx.tap(); setRole(r); }}>{ROLES[r].name}</button>)}</div>
         <div className="roster scr">{mine.map((id) => { const n = s.team.indexOf(id); return <button type="button" key={id} className={n >= 0 ? 'in' : ''} onClick={() => toggle(id)}><Face id={id} /><ElBadge id={id} s={3} />{n >= 0 && <u>{n + 1}</u>}<small>{PETS[id].name}</small><em>Lv.{s.owned[id]}</em></button>; })}{!mine.length && <p className="empty">Belum punya hero dengan role ini.</p>}</div></div></div>
     <Chart /></Modal>;
