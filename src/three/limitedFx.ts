@@ -149,7 +149,45 @@ const noctis: Kit = {
       for (let i = 0; i < 5; i++) fx.stream(spiral(d, h * 0.3, h * 1.25, h * 0.1, h * (0.5 + i * 0.2), 1.3, i * 1.257), [D1, D2, D3, D1, D2][i], h * 0.06, 0.9, { hold: 0.35 }); for (let i = 0; i < 14; i++) fx.shard(mid, add(mid, Math.cos(i * 0.449) * h * 1.4, Math.sin(i * 0.449) * h, h * 0.2), i % 2 ? D1 : D3, h * 0.34, 0.55); fx.bolts(add(mid, -h * 0.8, -h * 0.4), add(mid, h * 0.8, h * 0.5), D3, 3, h * 0.01, 0.5); dark(fx, mid, h, 100); });
   },
 };
-export const LIMITED_FX: Partial<Record<PetId, Kit>> = { turnaround_fire: turnaround, elysia, aurora, noctis };
+// ---- Thalassian: ombak, kerang mutiara, tetes air, dan pusaran samudra ----
+const O1 = '#1f8fff', O2 = '#0b4fc4', O3 = '#3fdcff', O4 = '#e6fcff', OP = '#a46bff';
+const splashUp = (fx: Fx, p: THREE.Vector3, h: number, n: number) => { fx.puff(p, O1, n, { speed: h * 0.9, up: h * 1.3, size: h * 0.11, life: 0.9, grav: h * 2.6 }); fx.puff(p, O3, Math.round(n / 2), { speed: h * 1.1, up: h * 1.5, size: h * 0.07, life: 1, grav: h * 2.6 }); };
+/** Kerang kipas biru dengan rusuk ungu yang membuka dari pangkalnya. */
+const scallop = (fx: Fx, c: THREE.Vector3, r: number, d: number) => { fx.icon('shell', c, O2, r * 1.5, d, { from: 0.1, hold: 0.75, core: O1, gem: true }); for (let i = 0; i < 8; i++) { const w = 0.37 + (i / 7) * 2.4; fx.icon('crystal', add(c, Math.cos(w) * r * 0.5, Math.sin(w) * r * 0.54 - r * 0.42, 0.02 + i * 0.002), i % 2 ? O3 : OP, r * 0.86, d, { rot: w - Math.PI / 2, from: 0.1, hold: 0.75, core: O4, gem: true }); } fx.icon('drop', add(c, 0, -r * 0.55, 0.05), O4, r * 0.24, d, { hold: 0.75, core: OP, gem: true }); };
+/** Air mancur melingkar. */
+const geyser = (fx: Fx, p: THREE.Vector3, h: number, r: number) => { fx.pillar(p, O1, h, r, 0.8); fx.pillar(p, O3, h * 0.7, r * 0.55, 0.75, 0.05); };
+const thalassian: Kit = {
+  s1: ({ fx, a, h, mid, dir, at, impact }) => {
+    const s = Math.sign(dir.x) || 1, c = lift(a, h * 0.52).add(V(s * h * 0.62, 0, h * 0.25)); sfx.charge(); fx.gather(c, O3, h * 0.3, 0.45); fx.ring(a, O1, h * 0.8, 0.7);
+    at(0.14, () => scallop(fx, c, h * 0.5, impact + 0.2)); at(0.3, () => fx.icon('star', add(c, 0, 0, 0.05), OP, h * 0.34, 0.3, { spin: 3, core: O4, gem: true }));
+    at(impact - 0.2, () => { sfx.laser(); fx.orbFall(c, mid, O3, O4, h * 0.1, 0.2); for (const m of [-1, 1]) { fx.stream([c, c.clone().lerp(mid, 0.4).add(V(0, m * h * 0.13, 0)), mid], m > 0 ? O1 : OP, h * 0.04, 0.42, { hold: 0.25 }); fx.orbFall(add(c, 0, m * h * 0.14), add(mid, 0, m * h * 0.16), OP, O4, h * 0.05, 0.2); } });
+    at(impact, () => { sfx.hit(); fx.shake = 0.08; fx.glow(mid, O1, h * 1.2); fx.ring(mid.clone().setY(0), O3, h * 1.1); fx.wave(mid, O1, h * 0.6, 0.5, V(0, 0, 1)); for (let i = 0; i < 9; i++) { const w = i * 0.698; fx.icon('drop', mid, i % 2 ? O1 : O3, h * 0.17, 0.5, { to: add(mid, Math.cos(w) * h * 0.7, Math.sin(w) * h * 0.6, h * 0.1), rot: w - Math.PI / 2, core: O4, gem: true, hold: 0.5 }); } splashUp(fx, mid, h, 30); });
+  },
+  s2: ({ fx, a, h, src, dir, at, impact }) => {
+    const s = Math.sign(dir.x) || 1, front = src.clone().add(V(s * h * 0.45, h * 0.1, h * 0.35)), top = lift(a, h * 1.15).add(V(0, 0, h * 0.2)); sfx.guard(); fx.gather(top, O3, h * 0.3, 0.45);
+    at(0.12, () => fx.icon('drop', top, O1, h * 0.5, impact - 0.1, { to: front, from: 0.1, hold: 0.98, core: O4, gem: true })); for (let i = 0; i < 3; i++) at(0.1 + i * 0.1, () => fx.stream(spiral(a, h * 0.75, h * 0.5, h * 0.05, h * (0.6 + i * 0.22), 1.3, i * 2.09), [O1, O3, O2][i], h * 0.05, 0.95, { hold: 0.45 }));
+    at(impact, () => { sfx.heal(); fx.icon('drop', front, O1, h * 0.78, 0.95, { from: 0.6, hold: 0.7, core: O3, gem: true }); fx.icon('star', add(front, 0, -h * 0.08, 0.05), O4, h * 0.3, 0.9, { spin: 0.8, core: O1, hold: 0.7, gem: true }); fx.wave(front, O3, h * 0.52, 1, V(0, 0, 1)); fx.ring(a, O1, h * 1.15); fx.ring(a, O3, h * 0.85, 0.9, 0.12); for (let i = 0; i < 8; i++) at(i * 0.03, () => geyser(fx, around(a, i, 8, h * 0.66), h * 0.42, h * 0.06)); for (let i = 0; i < 7; i++) { const p = around(lift(a, h * 0.15), i, 7, h * 0.55); fx.icon('drop', p, i % 2 ? O1 : O3, h * 0.13, 0.95, { to: add(p, 0, h * 0.8), core: O4, gem: true, delay: i * 0.03 }); } splashUp(fx, src, h, 24); });
+  },
+  s3: ({ fx, a, d, h, mid, dir, at, impact }) => {
+    const s = Math.sign(dir.x) || 1; sfx.charge(); fx.gather(lift(a, h * 0.4), O1, h * 0.45, 0.45); fx.ring(a, O3, h * 0.9, 0.7);
+    for (let i = 0; i < 3; i++) at(0.12 + i * 0.1, () => fx.stream(spiral(a, h * 0.8, h * 0.4, h * 0.05, h * (0.35 + i * 0.15), 1.2, i * 2.09), [O1, O2, O3][i], h * 0.045, 0.6, { hold: 0.3 }));
+    at(0.52, () => { sfx.cast(); fx.tide(add(a, -s * h * 0.3, 0, -h * 0.25), add(d, -s * h * 0.05, 0, -h * 0.25), h * 0.85, 0.62); for (let i = 0; i < 3; i++) fx.stream([lift(a, h * (0.2 + i * 0.18)), a.clone().lerp(d, 0.5).setY(h * (0.28 + i * 0.18)), add(lift(d, h * (0.25 + i * 0.18)), s * h * 0.5, 0)], [O1, O3, O2][i], h * 0.05, 0.6, { hold: 0.25 }); });
+    for (let i = 1; i < 5; i++) at(0.56 + i * 0.07, () => splashUp(fx, a.clone().lerp(d, i / 5), h, 12));
+    at(impact, () => { sfx.boom(); fx.shake = 0.15; const z = add(mid, 0, 0, h * 0.25); for (const y of [-0.17, 0, 0.17]) fx.stream([add(z, -s * h * 0.75, y * h * 0.6), add(z, 0, y * h), add(z, s * h * 0.95, y * h * 1.5)], y ? O1 : O4, h * (y ? 0.04 : 0.055), 0.5, { hold: 0.2 }); fx.slash(z, O3, h * 0.95, 0.6, 0.42); fx.glow(mid, O1, h * 1.4, 0.35); fx.ring(d, O1, h * 1.5); fx.crystals(d, O1, h * 0.6, 7, h * 0.55, 0.8); for (let i = 0; i < 5; i++) geyser(fx, around(d, i, 5, h * 0.55), h * 0.75, h * 0.09); splashUp(fx, mid, h, 55); });
+  },
+  ulti: ({ fx, a, d, h, mid, dir, at, impact, pull }) => {
+    const s = Math.sign(dir.x) || 1, top = lift(a, h * 1.35); sfx.charge(); fx.ring(a, O1, h, 0.9); fx.gather(top, O3, h * 0.5, 0.8);
+    for (let i = 0; i < 7; i++) at(0.3 + i * 0.13, () => fx.stream(spiral(a, h * 0.35, h * 0.85, h * 0.9, h * (1.1 + (i % 3) * 0.15), 1.1, i * 1.9), [O1, O3, O2][i % 3], h * 0.04, 0.5, { hold: 0.2 }));
+    at(0.55, () => { sfx.cast(); fx.ring(d, O2, h * 1.6, 1); }); // pusaran di lantai, makin lama makin tinggi
+    for (let i = 0; i < 12; i++) at(0.6 + i * 0.095, () => fx.stream(spiral(d, h * (1.4 - i * 0.03), h * 0.42, h * 0.5 + i * 0.02 * h, 0.03, 1.5, i * 1.3), [O1, O2, O3, O1][i % 4], h * 0.055, 0.75, { hold: 0.35 }));
+    for (let i = 0; i < 6; i++) at(1.0 + i * 0.13, () => geyser(fx, around(d, i, 6, h * 1.05), h * 0.7, h * 0.08)); at(1.05, () => pull(impact - 1.02));
+    at(impact - 0.2, () => { sfx.laser(); for (const y of [-1, 0, 1]) fx.shard(add(lift(d, h * 2.1), -s * h * 0.35 + y * h * 0.2, 0, h * 0.1), add(mid, y * h * 0.22, -h * 0.2, h * 0.1), y ? O3 : O1, h * (y ? 0.55 : 0.85), 0.2); });
+    at(impact, () => { sfx.boom(); fx.shake = 0.24; fx.glow(mid, O1, h * 1.3, 0.3); fx.ring(d, O1, h * 2.1, 1); fx.ring(d, O3, h * 1.5, 1, 0.12); fx.pillar(d, O1, h * 2, h * 0.24, 0.7); for (let i = 0; i < 9; i++) at(i * 0.025, () => geyser(fx, around(d, i, 9, h * 0.95), h * (0.8 + (i % 3) * 0.25), h * 0.11));
+      for (let i = 0; i < 6; i++) fx.stream(spiral(d, h * 0.55, h * 1.35, h * 0.05, h * (0.45 + i * 0.2), 1.6, i * 1.047), [O1, O2, O3, O1, O2, O3][i], h * 0.065, 1, { hold: 0.4 }); for (let i = 0; i < 12; i++) { const w = i * 0.524; fx.icon('drop', mid, i % 2 ? O1 : O3, h * 0.28, 0.75, { to: add(mid, Math.cos(w) * h * 1.25, Math.sin(w) * h * 0.95, h * 0.2), rot: w - Math.PI / 2, core: O4, gem: true, hold: 0.55 }); } splashUp(fx, mid, h, 60); });
+    at(impact + 0.12, () => scallop(fx, add(mid, 0, h * 0.25, -h * 0.3), h * 1.15, 0.8));
+  },
+};
+export const LIMITED_FX: Partial<Record<PetId, Kit>> = { thalassian, turnaround_fire: turnaround, elysia, aurora, noctis };
 /** Perisai Crimson Veil membalas: api merah membakar penyerang. */
 export const LIMITED_COUNTER: Partial<Record<PetId, (fx: Fx, from: THREE.Vector3, to: THREE.Vector3, h: number) => void>> = {
   turnaround_fire: (fx, from, to, h) => { fx.shard(from, lift(to, h * 0.5), R2, h * 0.3, 0.2); flame(fx, to, h * 1.1, h * 0.22); embers(fx, lift(to, h * 0.4), h, 34); },

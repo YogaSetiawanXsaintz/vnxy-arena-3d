@@ -1,14 +1,19 @@
 """GLB yang teksturnya sudah bagus (tanpa rig) -> <id>-rigged.glb: hanya memasang 27 tulang mixamorig, tekstur asli tetap.
 - J: titik sendi sisi kiri karakter (koordinat model, x positif): bahu, siku, pergelangan, ujung tangan, paha, lutut, mata kaki; leher = y leher.
-- geser: x titik tengah badan; tanda: bagian per titik (1 = rambut ikut kepala, 2 = kerah jubah); cat + warna: bagian belakang yang masih putih polos diwarnai gradasi dari tengah ke tepi.
+- geser: x titik tengah badan; tanda: bagian per titik (1 = rambut ikut kepala, 2 = kerah jubah, 3 = senjata: ikut tulang LeftHandTip di titik `pegang`, 4 = jubah: tidak pernah ikut lengan); cat + warna: bagian belakang yang masih putih polos diwarnai gradasi dari tengah ke tepi.
 - rambut: warna rambut (sRGB) dan toleransi; bagian rambut di bawah leher ditandai (_HAIR) supaya ikut kepala, lihat reweight.mjs `hair`.
 Pakai: python3 rigsaja.py <glb tanpa kompresi> <folder keluar> <id>   (butuh numpy, scipy, pillow)"""
 import sys, json, struct, io, os, numpy as np
 from PIL import Image
 from scipy import sparse
+def senjata(v):  # trisula Thalassian: batang di sepanjang garis, mata trisula di atas, ujung bawah
+    a, b = np.array([.115, -.85, .31]), np.array([.505, .02, .24]); d = seg(v, a, b); x, y, z = v.T
+    return ((d < .034) & (z > .2)) | ((y > -.03) & (x > .43) & (z > .19)) | ((y > .1) & (x > .4) & (z > .19)) | ((y < -.7) & (d < .13) & (z > .235))
 C = dict(elysia=dict(J=[(.17, .02), (.275, -.1), (.38, -.22), (.46, -.31), (.1, -.35), (.12, -.6), (.15, -.85)], leher=.16, zbadan=.1, kaki=.12, rambut=((226, 150, 192), 62)),
  aurora=dict(geser=.03, J=[(.17, .04), (.27, -.12), (.37, -.24), (.47, -.36), (.11, -.38), (.11, -.56), (.14, -.83)], leher=.17, zbadan=.17, kaki=.12, tanda=lambda v: 1. * ((v[:, 2] < .02) & (v[:, 1] > -.24 - .33 * abs(v[:, 0]))),
    cat=lambda p, l: ((p[..., 2] < 0) & (p[..., 1] < -.25 - .33 * abs(p[..., 0]))) * np.clip((l - 185) / 35, 0, 1) * .8, warna=[(236, 244, 255), (150, 208, 250), (70, 140, 240)]),
+ thalassian=dict(geser=-.075, J=[(.2, .2), (.31, .05), (.41, -.1), (.48, -.2), (.13, -.35), (.19, -.55), (.2, -.82)], leher=.32, zbadan=.04, kaki=.13, pegang=(.435, -.15, .24),
+   tanda=lambda v: np.where(senjata(v), 3., 4. * ((v[:, 2] < -.04) & (v[:, 1] < .2) & (abs(v[:, 0]) < .3 + .45 * np.maximum(0, -v[:, 1]))) + 1. * ((v[:, 2] < -.135) & (v[:, 1] > .24) & (abs(v[:, 0]) < .22)))),
  noctis=dict(geser=.017, J=[(.2, .06), (.31, -.12), (.42, -.22), (.5, -.33), (.1, -.3), (.16, -.6), (.165, -.84)], leher=.19, zbadan=.2, kaki=.13, tanda=lambda v: 2. * ((v[:, 2] < -.05) & (v[:, 1] < .56) & (v[:, 0] ** 2 + (v[:, 1] - .57) ** 2 > .385 ** 2)),
    cat=lambda p, l: ((p[..., 2] < .02) & (p[..., 1] < .57) & (p[..., 0] ** 2 + (p[..., 1] - .57) ** 2 > .37 ** 2)) * np.clip((l - 95) / 45, 0, 1), warna=[(40, 26, 92), (92, 48, 190), (176, 92, 246)]))
 def smooth(a, b, x): k = np.clip((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k)
@@ -39,6 +44,7 @@ for S, g in (('Left', 1), ('Right', -1)):
     q = [(g * x, y) for x, y in c['J']]; z = [zat(*a) for a in q]; z[0] = z[1] = (z[2] + zc) / 2
     for k, a, zz in zip(('Arm', 'ForeArm', 'Hand', 'HandTip', 'UpLeg', 'Leg', 'Foot'), q, z): J[S + k] = np.array([*a, zz])
     J[S + 'Shoulder'] = J[S + 'Arm'] * [.45, 1, 1]; t = J[S + 'Foot']; J[S + 'ToeBase'] = np.array([t[0], lo[1] + .05, t[2] + .12]); J[S + 'Toe_End'] = np.array([t[0], lo[1] + .04, t[2] + .2])
+if 'pegang' in c: J['LeftHandTip'] = np.array(c['pegang'])
 h0 = c['J'][4][1] + .04; J['Hips'] = np.array([0, h0, zc])
 for k, x in (('Spine', .25), ('Spine1', .5), ('Spine2', .72), ('Neck', .93), ('Head', 1.)): J[k] = np.array([0, h0 + (hy - h0) * x, zc])
 J['HeadTop_End'] = np.array([0, hi[1], zc])
@@ -60,6 +66,7 @@ else:
   for _ in range(3): H |= (M @ H.astype(float) > .55) & ~depan
 o4 = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(W, o4, 1); w4 /= w4.sum(1)[:, None]
 HF = c['tanda'](V) if 'tanda' in c else H.astype(float); H = HF == 1
+if (HF == 3).any(): w3_ = HF[own][F] == 3; F = F[(w3_.sum(1) == 0) | (w3_.sum(1) == 3)]; print('titik senjata', int((HF == 3).sum()))
 ibm = np.tile(np.eye(4), (27, 1, 1)); [ibm.__setitem__((i, 3, slice(0, 3)), -J[k]) for i, k in enumerate(names)]; bio = io.BytesIO(); im.resize((2048, 2048), Image.LANCZOS).save(bio, 'PNG', compress_level=1)
 bufs = [P.astype('<f4'), UV, HF[own].astype('<f4'), o4[own].astype('<u2'), w4[own].astype('<f4'), F.reshape(-1).astype('<u4'), ibm.astype('<f4')]; ty = [('VEC3', 5126), ('VEC2', 5126), ('SCALAR', 5126), ('VEC4', 5123), ('VEC4', 5126), ('SCALAR', 5125), ('MAT4', 5126)]; cn = [len(P)] * 5 + [F.size, 27]
 bv, blob = [], b''
