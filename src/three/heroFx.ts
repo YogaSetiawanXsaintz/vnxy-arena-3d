@@ -4,7 +4,7 @@ import { sfx } from '../sound';
 import type { Fx } from './fx';
 
 /** a/d = posisi kaki penyerang/lawan, h = tinggi karakter, src/mid = tengah badan masing-masing, at(detik, fungsi). */
-export interface Cast { fx: Fx; a: THREE.Vector3; d: THREE.Vector3; h: number; src: THREE.Vector3; mid: THREE.Vector3; dir: THREE.Vector3; impact: number; at: (s: number, f: () => void) => void; color: string; glow: string }
+export interface Cast { fx: Fx; a: THREE.Vector3; d: THREE.Vector3; h: number; src: THREE.Vector3; mid: THREE.Vector3; dir: THREE.Vector3; impact: number; at: (s: number, f: () => void) => void; color: string; glow: string; /** tarik lawan ke pusaran selama sekian detik (hanya tampilan) */ pull: (s: number) => void }
 export type Kit = Record<SkillKey, (c: Cast) => void>;
 export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export const around = (p: THREE.Vector3, i: number, n: number, r: number) => p.clone().add(V(Math.cos((i / n) * 6.283) * r, 0, Math.sin((i / n) * 6.283) * r));

@@ -3,7 +3,7 @@ export type PetId = 'frosty' | 'pyro' | 'zappy' | 'shadow' | 'magma' | 'robot'
   | 'aquaris' | 'terron' | 'solaris' | 'ignara' | 'voidra' | 'frostyx' | 'voltrix' | 'celestor'
   | 'sylvara' | 'thunderion' | 'astrion' | 'frostbane' | 'pyrax' | 'nyxar' | 'aurelion' | 'pinkara'
   | 'aquaron' | 'flareon' | 'solvex' | 'zephyra' | 'luxion' | 'terravox' | 'cryon'
-  | 'turnaround_fire' | 'elysia';
+  | 'turnaround_fire' | 'elysia' | 'aurora' | 'noctis';
 export type Rarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY' | 'MYTHIC' | 'LIMITED';
 export type SkillKey = 's1' | 's2' | 's3' | 'ulti';
 export type RealmId = 'sakura' | 'volcano' | 'frozen' | 'emerald' | 'thunder' | 'astral';
@@ -375,12 +375,42 @@ export const PETS: Record<PetId, Pet> = {
         desc: 'Tipe: serangan semua musuh (AoE)\nDamage: 220% ATK elemen Crystal ke musuh yang maju, cadangan kena 15% dari damage itu\nEfek: semua musuh yang kena jadi Lemah 2 giliran, dan seluruh tim pulih 5% HP\nSyarat: Energi 100%, setelah dipakai energi jadi 0' },
     },
   },
+  aurora: {
+    id: 'aurora', name: 'AURORA', rarity: 'LIMITED', el: 'es', role: 'mage', element: 'Ice', color: '#3fa9ff', glow: '#c9f1ff',
+    hp: 140, atk: 23, spd: 22, price: { gem: 1000 },
+    special: { role: 'Mage / Support', passive: 'Frost', text: 'sihir es, peluang Kritikal 12%. Musuh yang Beku kehilangan 1 giliran.', crit: 0.12 },
+    skills: {
+      s1: { name: 'Crystal Lance', icon: 'spear', img: 'aurora-s1', mult: 0.95, cd: 3, gain: 20, effect: 'slow', chance: 0.4, short: 'Tombak kristal es 95% ATK, peluang 40% melemahkan.',
+        desc: 'Tipe: serangan 1 target musuh\nDamage: 95% ATK elemen Es\nEfek: 40% peluang membuat musuh Lemah 2 giliran (damage musuh -30%)\nCooldown: 3 detik\nEnergi: +20' },
+      s2: { name: 'Frost Guardian', icon: 'shield', img: 'aurora-s2', mult: 0, cd: 13, gain: 15, veil: { self: 0.22, team: 0.12, turns: 2 }, short: 'Perisai es menyerap damage untuk seluruh tim.',
+        desc: 'Tipe: shield / support\nEfek: shield 22% Max HP untuk AURORA dan 12% Max HP untuk semua teman satu tim, menyerap damage selama 2 giliran\nCooldown: 13 detik\nEnergi: +15' },
+      s3: { name: 'Frozen Tempest', icon: 'blizzard', img: 'aurora-s3', mult: 1.3, cd: 15, gain: 15, aoe: true, effect: 'slow', chance: 1, short: 'Badai es 130% ATK ke semua musuh dan melemahkan.',
+        desc: 'Tipe: serangan semua musuh (AoE)\nDamage: 130% ATK elemen Es ke musuh yang maju, cadangan kena 15% dari damage itu\nEfek: semua musuh yang kena jadi Lemah 2 giliran\nCooldown: 15 detik\nEnergi: +15' },
+      ulti: { name: 'Absolute Zero', icon: 'crystals', img: 'aurora-ulti', mult: 2.15, cd: 0, aoe: true, effect: 'freeze', chance: 0.7, short: 'Ledakan es 215% ATK ke semua musuh, peluang 70% membekukan.',
+        desc: 'Tipe: serangan semua musuh (AoE)\nDamage: 215% ATK elemen Es ke musuh yang maju, cadangan kena 15% dari damage itu\nEfek: 70% peluang membuat musuh Beku dan kehilangan 1 giliran\nSyarat: Energi 100%, setelah dipakai energi jadi 0' },
+    },
+  },
+  noctis: {
+    id: 'noctis', name: 'NOCTIS', rarity: 'LIMITED', el: 'gelap', role: 'assassin', element: 'Dark Abyss', color: '#8b3dff', glow: '#dcb8ff',
+    hp: 132, atk: 26, spd: 27, price: { gem: 1000 },
+    special: { role: 'Assassin / Mage', passive: 'Abyss', text: 'serangan dari bayangan, peluang Kritikal 25%. Unggul dan kalah elemen sama seperti Gelap.', crit: 0.25, el: { name: 'Dark Abyss', icon: 'hole', color: '#7a35e8' } },
+    skills: {
+      s1: { name: 'Void Bolt', icon: 'crystal', img: 'noctis-s1', mult: 1.05, cd: 3, gain: 20, short: 'Energi kegelapan 105% ATK ke satu musuh.',
+        desc: 'Tipe: serangan 1 target musuh\nDamage: 105% ATK elemen Dark Abyss\nCooldown: 3 detik\nEnergi: +20' },
+      s2: { name: 'Abyss Barrier', icon: 'shield', img: 'noctis-s2', mult: 0, cd: 13, gain: 15, veil: { self: 0.25, team: 0.12, turns: 2 }, short: 'Perisai kegelapan menyerap damage.',
+        desc: 'Tipe: shield\nEfek: shield 25% Max HP untuk NOCTIS dan 12% Max HP untuk semua teman satu tim, menyerap damage selama 2 giliran\nCooldown: 13 detik\nEnergi: +15' },
+      s3: { name: 'Shadow Reaper', icon: 'dash', img: 'noctis-s3', mult: 2, cd: 14, gain: 15, execute: 0.25, short: 'Tebasan bayangan 200% ATK, +25% bila HP musuh di bawah 35%.',
+        desc: 'Tipe: serangan 1 target musuh (burst)\nDamage: 200% ATK elemen Dark Abyss\nEfek: damage +25% kalau HP musuh di bawah 35%\nCooldown: 14 detik\nEnergi: +15' },
+      ulti: { name: 'Eternal Abyss', icon: 'hole', img: 'noctis-ulti', mult: 2.7, cd: 0, aoe: true, short: 'Pusaran kegelapan 270% ATK, menarik dan menghancurkan semua musuh.',
+        desc: 'Tipe: serangan semua musuh (AoE)\nDamage: 270% ATK elemen Dark Abyss ke musuh yang maju, cadangan kena 15% dari damage itu\nEfek: musuh yang maju tertarik ke pusaran sebelum meledak\nSyarat: Energi 100%, setelah dipakai energi jadi 0' },
+    },
+  },
 };
 /** Urutan tampil di Collection & Shop (dari rarity terendah). */
 export const PET_IDS: PetId[] = ['frosty', 'pyro', 'zappy', 'aquaron', 'flareon', 'solvex', 'zephyra', 'luxion', 'terravox', 'cryon', 'shadow', 'magma',
   'sylvara', 'pinkara', 'frostbane', 'pyrax', 'thunderion', 'astrion', 'nyxar', 'aurelion', 'robot',
   'aquaris', 'terron', 'solaris', 'ignara', 'voidra', 'frostyx', 'voltrix', 'celestor',
-  'turnaround_fire', 'elysia'];
+  'turnaround_fire', 'elysia', 'aurora', 'noctis'];
 export const SKILL_KEYS: SkillKey[] = ['s1', 's2', 's3', 'ulti'];
 export const RARITIES: Rarity[] = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC', 'LIMITED'];
 /** Nama rarity yang tampil di layar. */

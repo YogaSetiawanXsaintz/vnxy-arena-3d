@@ -15,7 +15,7 @@ const KITS = { ...HERO_FX, ...MYTHIC_FX, ...ROYAL_FX, ...EPIC_FX, ...LIMITED_FX 
 
 export interface Spot { key: string; pet: PetId; el: HTMLElement; yaw: number; turnable: boolean }
 /** Karakter gelap diberi cahaya sendiri lebih kuat supaya tetap terbaca di arena. */
-const BRIGHT: Partial<Record<PetId, number>> = { voidra: 1.5, shadow: 0.6, nyxar: 0.9, astrion: 0.6, thunderion: 0.45 };
+const BRIGHT: Partial<Record<PetId, number>> = { voidra: 1.5, shadow: 0.6, nyxar: 0.9, astrion: 0.6, thunderion: 0.45, noctis: 0.7 };
 /** Gerakan tiap skill per karakter. */
 const CLIPS: Record<PetId, Record<SkillKey, Clip>> = {
   pyro: { s1: 'jab', s2: 'erupt', s3: 'guard', ulti: 'sunThrow' },
@@ -46,6 +46,8 @@ const CLIPS: Record<PetId, Record<SkillKey, Clip>> = {
   luxion: { s1: 'javelin', s2: 'magnet', s3: 'charge', ulti: 'rail' },
   terravox: { s1: 'boulder', s2: 'fistUp', s3: 'guard', ulti: 'crush' },
   cryon: { s1: 'cross', s2: 'skate', s3: 'prism', ulti: 'glacier' },
+  aurora: { s1: 'iceLance', s2: 'frostGuard', s3: 'iceTempest', ulti: 'absoluteZero' },
+  noctis: { s1: 'voidBolt', s2: 'abyssWall', s3: 'reaper', ulti: 'eternalAbyss' },
   elysia: { s1: 'bowShot', s2: 'lotus', s3: 'petalStorm', ulti: 'eternal' },
   turnaround_fire: { s1: 'crownShot', s2: 'veil', s3: 'inferno', ulti: 'scarlet' },
   robot: { s1: 'shoot', s2: 'plasma', s3: 'charge', ulti: 'megaBeam' },
@@ -53,9 +55,9 @@ const CLIPS: Record<PetId, Record<SkillKey, Clip>> = {
 /** Shadow menyelam ke lantai (S2): bagian di bawah lantai tidak digambar. */
 const FLOOR = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.04);
 class Actor {
-  root = new THREE.Group(); body = new THREE.Group(); rig: Rig; mats: THREE.MeshStandardMaterial[] = []; clip: Clip = 'idle'; t = 0; at = new THREE.Vector3(); h = 1; flash = 0; alpha = 0; yaw = 0; shield: THREE.Mesh; shieldOn = false; ice = false; iceU = { value: 0 }; ring: THREE.Mesh; private sh: THREE.Mesh;
+  root = new THREE.Group(); body = new THREE.Group(); rig: Rig; mats: THREE.MeshStandardMaterial[] = []; clip: Clip = 'idle'; t = 0; at = new THREE.Vector3(); h = 1; flash = 0; alpha = 0; yaw = 0; shield: THREE.Mesh; shieldOn = false; /** ditarik ke pusaran: t berjalan sampai d, x = arah tarikan */ tug = { t: 0, d: 0, x: 0 }; ice = false; iceU = { value: 0 }; ring: THREE.Mesh; private sh: THREE.Mesh;
   constructor(src: THREE.Object3D, public spot: Spot, fx: Fx) {
-    const m = clone(src); m.traverse((o) => { const x = o as THREE.Mesh; if (x.isMesh) { x.frustumCulled = false; x.material = (x.material as THREE.MeshStandardMaterial).clone(); const m = x.material as THREE.MeshStandardMaterial; this.mats.push(m); if (spot.pet === 'shadow' || spot.pet === 'nyxar') m.clippingPlanes = [FLOOR];
+    const m = clone(src); m.traverse((o) => { const x = o as THREE.Mesh; if (x.isMesh) { x.frustumCulled = false; x.material = (x.material as THREE.MeshStandardMaterial).clone(); const m = x.material as THREE.MeshStandardMaterial; this.mats.push(m); if (spot.pet === 'shadow' || spot.pet === 'nyxar' || spot.pet === 'noctis') m.clippingPlanes = [FLOOR];
       // sisi samping diwarnai lewat COLOR_0; cahaya emisi harus ikut warnanya
       m.onBeforeCompile = (s) => {
         s.uniforms.uIce = this.iceU;
@@ -146,7 +148,7 @@ class Stage {
     if (a && d) {
       const h = a.h, mid = d.at.clone().setY(d.h * 0.5), src = a.at.clone().setY(h * 0.55), dir = mid.clone().sub(src).normalize(); const at = (s: number, f: () => void) => setTimeout(f, s * 1000);
       const own = KITS[pet]?.[k];
-      if (own) own({ fx, a: a.at, d: d.at, h, src, mid, dir, impact, at, color, glow });
+      if (own) own({ fx, a: a.at, d: d.at, h, src, mid, dir, impact, at, color, glow, pull: (s) => { d.tug = { t: 0, d: s, x: Math.sign(a.at.x - d.at.x) }; } });
       else if (k === 's3') { sfx.guard(); at(0.2, () => { fx.ring(a.at, glow, h * 0.9); fx.puff(src, glow, 30, { speed: h * 0.7, up: h * 0.5, size: h * 0.16, life: 0.8 });
           if (pet === 'pyro') for (let i = 0; i < 8; i++) fx.pillar(a.at.clone().add(new THREE.Vector3(Math.cos(i * 0.785) * h * 0.5, 0, Math.sin(i * 0.785) * h * 0.5)), i % 2 ? '#ff5a10' : '#ffae2e', h * 0.6, h * 0.09, 0.8, i * 0.03);
           if (pet === 'shadow') fx.crystals(a.at.clone().addScaledVector(dir.clone().setY(0), h * 0.35), color, h * 0.7, 6, h * 0.35, 0.9); }); if (pet === 'robot') { fx.gather(src, color, h * 0.45, 0.45); at(0.42, () => { fx.bolts(a.at.clone(), a.at.clone().setY(h * 1.1), glow, 4, h * 0.011, 0.5); fx.glow(src, color, h * 1.5); }); } }
@@ -211,7 +213,8 @@ class Stage {
     for (const [k, a] of this.actors) {
       const live = !a.ice || a.clip === 'hit' || a.clip === 'lose'; if (live) a.t += dt; if (a.t >= DUR[a.clip]) a.play('idle'); const p = poseAt(a.clip, a.t, this.time + (k === 'ai' ? 1.3 : 0), a.rig.rest); if (live) a.rig.apply(p, dt); const c = a.rig.cur; a.root.position.copy(a.at);
       const o = this.actors.get(k === 'me' ? 'ai' : 'me'); if (o && o !== a) a.root.position.lerp(o.at, c.dash * 0.74); else if (c.dash) a.root.position.x += c.dash * 0.3;
-      a.alpha = Math.min(1, a.alpha + dt * 5); a.root.scale.setScalar(a.h * (0.7 + 0.3 * a.alpha)); a.body.position.y = c.y; a.body.rotation.set(0, a.yaw + c.yaw, 0); a.body.rotateX(c.pitch);
+      let tug = 0; if (a.tug.d) { a.tug.t += dt; const q = a.tug.t / a.tug.d; if (q >= 1) a.tug.d = 0; else { tug = q < 0.85 ? (q / 0.85) ** 1.5 : 1 - (q - 0.85) / 0.15; a.root.position.x += a.tug.x * a.h * 0.26 * tug; a.root.position.y += a.h * 0.2 * tug; } }
+      a.alpha = Math.min(1, a.alpha + dt * 5); a.root.scale.setScalar(a.h * (0.7 + 0.3 * a.alpha)); a.body.position.y = c.y; a.body.rotation.set(0, a.yaw + c.yaw, 0); a.body.rotateX(c.pitch); if (tug) a.body.rotateX(-0.32 * tug + Math.sin(a.tug.t * 34) * 0.05 * tug);
       a.flash = Math.max(0, a.flash - dt * 4.5); for (const m of a.mats) m.emissiveIntensity = (BRIGHT[a.spot.pet] ?? 0.35) + a.flash * 2.2;
       const sm = (a.shield.material as THREE.ShaderMaterial).uniforms.a; sm.value += ((a.shieldOn ? 1 : 0) - sm.value) * Math.min(1, dt * 9); a.shield.visible = sm.value > 0.02; a.shield.rotation.y += dt; a.iceU.value += ((a.ice ? 1 : 0) - a.iceU.value) * Math.min(1, dt * 8); a.ring.scale.setScalar(1 + 0.05 * Math.sin(this.time * 3));
     }

@@ -4,7 +4,7 @@ import { sfx } from '../sound';
 import type { Fx } from './fx';
 import { around, V, type Kit } from './heroFx';
 import { blast, spiral } from './mythicFx';
-/** Efek skill hero Limited Edition: TURNAROUND (Fire) dan Elysia. */
+/** Efek skill hero Limited Edition: TURNAROUND (Fire), Elysia, Aurora, dan Noctis. */
 const R1 = '#e3142e', R2 = '#ff5a6a', R3 = '#ff9a6a', P1 = '#ff9aa6', W = '#ffffff';
 const lift = (p: THREE.Vector3, y: number) => p.clone().setY(y);
 const add = (p: THREE.Vector3, x: number, y: number, z = 0) => p.clone().add(V(x, y, z));
@@ -73,7 +73,83 @@ const elysia: Kit = {
     at(impact, () => { sfx.boom(); fx.shake = 0.2; fx.glow(mid, K1, h * 1.5, 0.3); fx.ring(d, K2, h * 1.7, 1, 0.1); fx.crystals(d, K1, h * 0.85, 9, h * 0.75, 1.2); fx.crystals(d, K2, h * 0.6, 8, h * 1.05, 1.15); bloom(fx, add(mid, 0, 0, -h * 0.3), h, 10, h * 0.85, h * 0.55, K2, 1, 0.06); bloom(fx, add(mid, 0, 0, -h * 0.25), h, 10, h * 0.6, h * 0.55, K1, 1); for (let i = 0; i < 12; i++) fx.shard(mid, add(mid, Math.cos(i * 0.524) * h * 1.25, Math.sin(i * 0.524) * h * 0.95, h * 0.2), i % 2 ? K1 : K2, h * 0.36, 0.55); fx.icon('crown', add(mid, 0, h * 0.55), K4, h * 0.6, 0.95, { core: K1, hold: 0.6, gem: true }); dust(fx, mid, h, 70); });
   },
 };
-export const LIMITED_FX: Partial<Record<PetId, Kit>> = { turnaround_fire: turnaround, elysia };
+// ---- Aurora: kristal es biru, salju, dan lantai membeku ----
+const I1 = '#2f9bff', I2 = '#1f5fe0', I3 = '#8fe0ff', I4 = '#eafaff';
+const snow = (fx: Fx, p: THREE.Vector3, h: number, n: number) => { fx.puff(p, I3, n, { speed: h * 0.9, up: h * 0.35, size: h * 0.09, life: 1.1, spread: h * 0.3 }); fx.puff(p, I1, Math.round(n / 2), { speed: h * 1.2, size: h * 0.14, life: 0.7 }); };
+/** Kepingan salju bersisi enam menghadap kamera. */
+const flake = (fx: Fx, c: THREE.Vector3, r: number, col: string, d: number, delay = 0, spin = 0.6) => fx.icon('flake', c, col, r * 2, d, { spin, from: 0.1, hold: 0.7, core: I4, delay, gem: true });
+/** Lantai membeku: kristal rendah melingkar yang merambat keluar. */
+const iceFloor = (fx: Fx, p: THREE.Vector3, h: number, r: number, d: number) => { for (let q = 1; q < 4; q++) for (let i = 0; i < 4 + q * 2; i++) { const o = around(p, i + q * 0.4, 4 + q * 2, (r * q) / 3); setTimeout(() => fx.crystals(o, i % 2 ? I1 : I3, h * (0.12 + 0.05 * (i % 3)), 2, h * 0.07, d), q * 70); } fx.ring(p, I3, r * 1.15, 0.9); };
+const aurora: Kit = {
+  s1: ({ fx, a, h, mid, dir, at, impact }) => {
+    const s = Math.sign(dir.x) || 1, c = lift(a, h * 1.1).add(V(-s * h * 0.12, 0, h * 0.3)); sfx.charge(); fx.gather(c, I1, h * 0.28, 0.45);
+    for (let i = 0; i < 6; i++) at(0.06 + i * 0.05, () => fx.shard(add(c, Math.cos(i * 1.05) * h * 0.42, Math.sin(i * 1.05) * h * 0.42), c, i % 2 ? I1 : I3, h * 0.17, 0.2));
+    at(0.2, () => fx.icon('crystal', c, I1, h * 0.62, impact - 0.36, { rot: -s * 1.35, from: 0.1, hold: 0.95, core: I4, gem: true }));
+    at(impact - 0.18, () => { sfx.laser(); fx.icon('crystal', c, I1, h * 0.85, 0.19, { to: mid, rot: -s * 1.75, from: 1, hold: 0.98, core: I4, gem: true }); fx.shard(add(c, 0, h * 0.1), add(mid, 0, h * 0.14), I3, h * 0.36, 0.2); fx.shard(add(c, 0, -h * 0.1), add(mid, 0, -h * 0.14), I3, h * 0.36, 0.2); fx.stream([c, c.clone().lerp(mid, 0.5).add(V(0, h * 0.05, 0)), mid], I1, h * 0.05, 0.4); });
+    at(impact, () => { sfx.freeze(); fx.shake = 0.07; fx.glow(mid, I1, h * 1.2); for (let i = 0; i < 9; i++) fx.shard(mid, add(mid, Math.cos(i * 0.698) * h * 0.72, Math.sin(i * 0.698) * h * 0.62, h * 0.1), i % 2 ? I1 : I3, h * 0.2, 0.36); fx.crystals(mid.clone().setY(0), I1, h * 0.38, 6, h * 0.34, 0.8); snow(fx, mid, h, 26); });
+  },
+  s2: ({ fx, a, h, src, dir, at, impact }) => {
+    const s = Math.sign(dir.x) || 1, front = src.clone().add(V(s * h * 0.42, 0, h * 0.35)); sfx.guard(); fx.gather(src, I3, h * 0.5, 0.45);
+    for (let i = 0; i < 2; i++) at(0.08 + i * 0.12, () => fx.stream(spiral(a, h * 0.75, h * 0.5, h * 0.05, h * (0.7 + i * 0.25), 1.3, i * 3.14), i ? I3 : I1, h * 0.05, 0.8, { hold: 0.4 }));
+    at(impact - 0.1, () => { sfx.freeze(); for (let i = 0; i < 10; i++) if (i !== 2 && i !== 3) fx.crystals(around(a, i, 10, h * 0.66), i % 2 ? I1 : I3, h * (i > 4 ? 0.62 : 0.26), 2, h * 0.08, 1.15); });
+    at(impact, () => { fx.ring(a, I1, h * 1.1); fx.ring(a, I3, h * 0.8, 0.9, 0.12); fx.wave(front, I1, h * 0.5, 1, V(0, 0, 1)); fx.icon('aegis', front, I1, h * 0.72, 0.95, { from: 0.1, hold: 0.7, core: I3, gem: true }); flake(fx, add(front, 0, h * 0.02, 0.05), h * 0.17, I2, 0.95, 0, 0.5); snow(fx, src, h, 28); });
+  },
+  s3: ({ fx, a, d, h, mid, dir, at, impact }) => {
+    const s = Math.sign(dir.x) || 1; sfx.cast(); fx.ring(a, I1, h * 0.9, 0.8);
+    for (let i = 0; i < 3; i++) at(0.1 + i * 0.1, () => fx.stream(spiral(a, h * 0.35, h * 0.95, h * 0.1, h * (0.7 + i * 0.2), 1.5, i * 2.09), [I1, I2, I3][i], h * 0.05, 0.8, { hold: 0.4 }));
+    for (let i = 0; i < 9; i++) at(impact - 0.42 + i * 0.045, () => fx.shard(add(lift(a, h * (0.5 + (i % 3) * 0.22)), s * h * 0.35, 0, h * 0.15), add(mid, (Math.random() - 0.5) * h * 0.6, (Math.random() - 0.5) * h * 0.6, h * 0.1), i % 2 ? I1 : I3, h * 0.22, 0.34));
+    at(impact, () => { sfx.freeze(); fx.shake = 0.12; for (let i = 0; i < 5; i++) fx.stream(spiral(d, h * 0.28, h * (0.75 + i * 0.07), 0.04, h * (0.95 + i * 0.12), 2, i * 1.257), [I1, I2, I3, I1, I2][i], h * 0.055, 1, { hold: 0.5 }); iceFloor(fx, d, h, h * 1.05, 1.1); fx.glow(mid, I1, h * 1.4, 0.35); for (let i = 0; i < 7; i++) flake(fx, around(lift(d, h * (0.25 + (i % 4) * 0.28)), i, 7, h * 0.85), h * 0.13, i % 2 ? I1 : I3, 0.8, i * 0.04, 4); snow(fx, mid, h, 60); });
+    at(impact + 0.22, () => { for (let i = 0; i < 7; i++) fx.shard(add(mid, (i - 3) * h * 0.24 - s * h * 0.2, h * 1.1, h * 0.1), add(mid, (i - 3) * h * 0.22, -h * 0.35, h * 0.1), i % 2 ? I1 : I3, h * 0.3, 0.26 + (i % 3) * 0.05); });
+  },
+  ulti: ({ fx, a, d, h, mid, dir, at, impact }) => {
+    const s = Math.sign(dir.x) || 1, sky = add(lift(d, h * 1.75), -s * h * 0.15, 0, h * 0.1), back = lift(a, h * 0.85).add(V(0, 0, -h * 0.4)); sfx.charge(); fx.ring(a, I1, h, 0.9); fx.gather(lift(a, h * 0.5), I1, h * 0.55, 0.7);
+    for (let i = 0; i < 10; i++) at(0.3 + i * 0.08, () => fx.crystals(around(a, i, 10, h * 0.78), i % 2 ? I1 : I3, h * 0.42, 2, h * 0.1, 1.2)); // singgasana es
+    at(0.7, () => { flake(fx, back, h * 0.95, I1, impact - 0.75, 0, 1); fx.ring(d, I2, h * 1.2, 0.9); }); iceFloorLate(fx, d, h, at);
+    at(1.05, () => { fx.icon('crystal', sky, I1, h * 1.35, impact - 1.2, { from: 0.05, hold: 0.97, core: I4, gem: true }); for (const m of [-1, 1]) fx.icon('crystal', add(sky, m * h * 0.34, h * 0.12, -0.02), I2, h * 0.95, impact - 1.2, { from: 0.05, hold: 0.97, core: I3, rot: m * 0.22, gem: true }); fx.gather(sky, I3, h * 0.6, 0.6); });
+    at(impact - 0.18, () => { sfx.laser(); fx.icon('crystal', sky, I1, h * 1.35, 0.2, { to: add(mid, 0, h * 0.1), from: 1, hold: 0.98, core: I4, gem: true }); for (let i = 0; i < 6; i++) fx.shard(add(sky, (i - 2.5) * h * 0.3, 0), add(mid, (i - 2.5) * h * 0.26, -h * 0.35), i % 2 ? I1 : I3, h * 0.55, 0.19); });
+    at(impact, () => { sfx.boom(); sfx.freeze(); fx.shake = 0.22; fx.glow(mid, I1, h * 1.7, 0.35); fx.ring(d, I1, h * 2, 1); fx.ring(d, I3, h * 1.4, 1, 0.12); fx.crystals(d, I1, h * 1.35, 9, h * 0.5, 1.35); fx.crystals(d, I3, h * 0.95, 10, h * 0.9, 1.3); fx.crystals(d, I2, h * 0.6, 10, h * 1.35, 1.25);
+      for (let i = 0; i < 9; i++) { const w = 0.1 + (i / 8) * 2.94; fx.icon('crystal', add(lift(d, h * 0.25), Math.cos(w) * h * 0.75, Math.sin(w) * h * 0.75, -h * 0.35 - i * 0.003), i % 2 ? I1 : I2, h * (i % 2 ? 0.95 : 0.75), 1.1, { rot: w - Math.PI / 2, from: 0.05, hold: 0.65, core: I3, gem: true }); }
+      for (let i = 0; i < 14; i++) fx.shard(mid, add(mid, Math.cos(i * 0.449) * h * 1.35, Math.sin(i * 0.449) * h, h * 0.2), i % 2 ? I1 : I3, h * 0.34, 0.55); snow(fx, mid, h, 90); });
+    at(impact + 0.2, () => flake(fx, add(mid, 0, h * 0.85, h * 0.1), h * 0.34, I1, 0.75, 0, 1));
+  },
+};
+/** Lantai di kaki lawan membeku sebelum gletser jatuh. */
+function iceFloorLate(fx: Fx, d: THREE.Vector3, h: number, at: (s: number, f: () => void) => void) { at(1.15, () => { sfx.freeze(); iceFloor(fx, d, h, h * 0.95, 0.9); }); }
+// ---- Noctis: energi ungu, bayangan, tebasan, dan jurang ----
+const D1 = '#8b3dff', D2 = '#4a17b8', D3 = '#d05cff', D4 = '#efd6ff';
+const dark = (fx: Fx, p: THREE.Vector3, h: number, n: number) => { fx.puff(p, D1, n, { speed: h, up: h * 0.4, size: h * 0.14, life: 0.9 }); fx.puff(p, D3, Math.round(n / 3), { speed: h * 1.2, up: h * 0.5, size: h * 0.07, life: 1 }); };
+const pool = (fx: Fx, p: THREE.Vector3, h: number) => { fx.ring(p, D1, h * 0.75, 0.55); fx.ring(p, D2, h * 0.55, 0.6, 0.06); fx.puff(p, D2, 34, { speed: h * 0.6, up: h * 0.9, size: h * 0.2, life: 0.6 }); };
+const noctis: Kit = {
+  s1: ({ fx, a, h, mid, dir, at, impact }) => {
+    const s = Math.sign(dir.x) || 1, c = lift(a, h * 0.42).add(V(-s * h * 0.25, 0, h * 0.35)), out = lift(a, h * 0.5).add(V(s * h * 0.4, 0, h * 0.2)); sfx.charge(); fx.gather(c, D1, h * 0.3, 0.42); at(0.12, () => { fx.icon('star', c, D2, h * 0.42, 0.34, { spin: 5, core: D3, hold: 0.8, gem: true }); fx.bolts(add(c, -h * 0.2, -h * 0.18), add(c, h * 0.2, h * 0.2), D3, 2, h * 0.008, 0.3); });
+    at(impact - 0.2, () => { sfx.laser(); fx.icon('crystal', out, D1, h * 0.6, 0.21, { to: mid, rot: -s * 1.5, from: 0.9, hold: 0.98, core: D4, gem: true }); fx.shard(out, mid, D1, h * 0.7, 0.2); fx.shard(add(out, 0, h * 0.09), add(mid, 0, h * 0.16), D3, h * 0.3, 0.17); fx.shard(add(out, 0, -h * 0.09), add(mid, 0, -h * 0.16), D3, h * 0.3, 0.17); for (const m of [-1, 1]) fx.stream([out, out.clone().lerp(mid, 0.35).add(V(0, m * h * 0.16, 0)), out.clone().lerp(mid, 0.7).add(V(0, -m * h * 0.12, 0)), mid], m > 0 ? D1 : D2, h * 0.045, 0.45, { hold: 0.3 }); });
+    at(impact, () => { sfx.hit(); fx.shake = 0.08; fx.glow(mid, D1, h * 1.3); fx.icon('star', add(mid, 0, 0, h * 0.2), D1, h * 0.85, 0.4, { spin: 1.4, core: D4, hold: 0.4, gem: true }); for (let i = 0; i < 8; i++) fx.shard(mid, add(mid, Math.cos(i * 0.785) * h * 0.7, Math.sin(i * 0.785) * h * 0.6, h * 0.1), i % 2 ? D1 : D3, h * 0.17, 0.36); dark(fx, mid, h, 34); });
+  },
+  s2: ({ fx, a, h, src, dir, at, impact }) => {
+    const s = Math.sign(dir.x) || 1, front = src.clone().add(V(s * h * 0.42, 0, h * 0.35)); sfx.guard(); pool(fx, a, h);
+    for (let i = 0; i < 3; i++) at(0.06 + i * 0.09, () => fx.stream(spiral(a, h * 0.7, h * 0.45, h * 0.04, h * (0.55 + i * 0.25), 1.3, i * 2.09), [D1, D2, D3][i], h * 0.055, 0.9, { hold: 0.5 }));
+    at(impact, () => { fx.ring(a, D1, h * 1.1); fx.ring(a, D3, h * 0.8, 0.9, 0.12); fx.icon('aegis', front, D2, h * 0.74, 0.95, { from: 0.1, hold: 0.7, core: D1, gem: true }); fx.icon('crystal', add(front, 0, 0, 0.05), D3, h * 0.36, 0.95, { from: 0.1, hold: 0.7, core: D4, gem: true }); fx.wave(front, D1, h * 0.5, 1, V(0, 0, 1)); for (let i = 0; i < 6; i++) fx.crystals(around(a, i, 6, h * 0.7), i % 2 ? D1 : D2, h * 0.32, 2, h * 0.06, 1); dark(fx, src, h, 30); });
+  },
+  s3: ({ fx, a, d, h, mid, dir, at, impact }) => {
+    const s = Math.sign(dir.x) || 1, z = add(mid, 0, 0, h * 0.25); sfx.cast(); pool(fx, a, h);
+    at(0.2, () => { for (let i = 0; i < 3; i++) fx.stream([lift(a, h * (0.12 + i * 0.16)), a.clone().lerp(d, 0.5).setY(h * (0.2 + i * 0.12)), add(lift(d, h * (0.15 + i * 0.16)), -s * h * 0.3, 0)], [D1, D2, D3][i], h * 0.05, 0.42, { hold: 0.2 }); pool(fx, add(d, -s * h * 0.35, 0), h); });
+    at(0.46, () => { sfx.hit(); fx.slash(z, D1, h * 0.72, 0.5, 0.34); fx.glow(mid, D1, h * 0.7); dark(fx, mid, h, 14); });
+    at(0.62, () => { sfx.hit(); fx.slash(z, D3, h * 0.72, 3.3, 0.34); fx.glow(mid, D1, h * 0.7); dark(fx, mid, h, 14); });
+    at(0.76, () => pool(fx, add(d, s * h * 0.35, 0), h));
+    at(impact, () => { sfx.boom(); fx.shake = 0.14; fx.slash(z, D1, h * 1.05, 0.9, 0.45); fx.slash(z, D3, h * 1.05, 4, 0.45, 0.04); fx.icon('moon', z, D1, h * 1.1, 0.5, { spin: -3 * s, from: 0.5, core: D4, hold: 0.4, gem: true }); fx.glow(mid, D1, h * 1.5, 0.35); fx.ring(d, D1, h * 1.4); for (let i = 0; i < 8; i++) fx.shard(mid, add(mid, Math.cos(i * 0.785) * h * 0.95, Math.sin(i * 0.785) * h * 0.75, h * 0.15), i % 2 ? D1 : D3, h * 0.26, 0.4); dark(fx, mid, h, 55); });
+    at(1.42, () => pool(fx, a, h));
+  },
+  ulti: ({ fx, a, d, h, mid, dir, at, impact, pull }) => {
+    const s = Math.sign(dir.x) || 1, c = add(lift(d, h * 0.72), -s * h * 0.36, 0, -h * 0.3); sfx.charge(); pool(fx, a, h); fx.ring(a, D1, h, 0.9, 0.3); fx.gather(lift(a, h * 0.5), D1, h * 0.55, 0.7);
+    for (let i = 0; i < 6; i++) at(0.2 + i * 0.09, () => fx.crystals(around(a, i, 6, h * 0.72), i % 2 ? D1 : D2, h * 0.36, 2, h * 0.08, 1.1));
+    at(0.6, () => { sfx.thunder(); fx.hole(c, D1, h * 0.36, impact - 0.55); fx.ring(d, D2, h * 1.5, 1); });
+    for (let i = 0; i < 9; i++) at(0.8 + i * 0.1, () => { const w = i * 0.9; fx.stream(Array.from({ length: 14 }, (_, q) => { const k = q / 13, r = h * (1.15 - 0.85 * k), g = w + k * 3.4; return add(c, Math.cos(g) * r, Math.sin(g) * r * 0.62, h * 0.1); }), [D1, D3, D2][i % 3], h * 0.045, 0.6, { hold: 0.2 }); fx.shard(add(c, Math.cos(w) * h * 1.1, Math.sin(w) * h * 0.8, h * 0.1), c, i % 2 ? D1 : D3, h * 0.2, 0.4); });
+    at(1.05, () => pull(impact - 1.02));
+    at(impact, () => { sfx.boom(); fx.shake = 0.24; fx.glow(mid, D1, h * 2, 0.4); fx.ring(d, D1, h * 2, 1); fx.ring(d, D3, h * 1.4, 1, 0.12); fx.icon('star', add(mid, 0, 0, h * 0.2), D1, h * 1.9, 0.6, { spin: 0.8, from: 0.1, core: D4, hold: 0.35, gem: true }); fx.wave(mid, D3, h * 1.3, 0.7, V(0, 0, 1)); fx.wave(mid, D1, h * 0.95, 0.8, V(0, 0, 1)); fx.crystals(d, D1, h * 1.05, 9, h * 0.75, 1.2); fx.crystals(d, D2, h * 0.7, 9, h * 1.2, 1.15);
+      for (let i = 0; i < 5; i++) fx.stream(spiral(d, h * 0.3, h * 1.25, h * 0.1, h * (0.5 + i * 0.2), 1.3, i * 1.257), [D1, D2, D3, D1, D2][i], h * 0.06, 0.9, { hold: 0.35 }); for (let i = 0; i < 14; i++) fx.shard(mid, add(mid, Math.cos(i * 0.449) * h * 1.4, Math.sin(i * 0.449) * h, h * 0.2), i % 2 ? D1 : D3, h * 0.34, 0.55); fx.bolts(add(mid, -h * 0.8, -h * 0.4), add(mid, h * 0.8, h * 0.5), D3, 3, h * 0.01, 0.5); dark(fx, mid, h, 100); });
+  },
+};
+export const LIMITED_FX: Partial<Record<PetId, Kit>> = { turnaround_fire: turnaround, elysia, aurora, noctis };
 /** Perisai Crimson Veil membalas: api merah membakar penyerang. */
 export const LIMITED_COUNTER: Partial<Record<PetId, (fx: Fx, from: THREE.Vector3, to: THREE.Vector3, h: number) => void>> = {
   turnaround_fire: (fx, from, to, h) => { fx.shard(from, lift(to, h * 0.5), R2, h * 0.3, 0.2); flame(fx, to, h * 1.1, h * 0.22); embers(fx, lift(to, h * 0.4), h, 34); },

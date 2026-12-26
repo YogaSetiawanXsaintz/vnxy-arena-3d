@@ -8,7 +8,7 @@ interface Tw { o: THREE.Object3D; t: number; d: number; delay: number; f: (k: nu
 
 /** Partikel + bentuk bercahaya untuk semua skill. Ukuran `h` = tinggi karakter di dunia. */
 /** Bentuk datar bercahaya: bintang, hati, mahkota, sabit bulan, kelopak, burung api, pedang. Ukuran kira-kira 1. */
-export type Icon3 = 'star' | 'heart' | 'crown' | 'moon' | 'petal' | 'bird' | 'sword' | 'sun' | 'wing' | 'fist' | 'rock';
+export type Icon3 = 'star' | 'heart' | 'crown' | 'moon' | 'petal' | 'bird' | 'sword' | 'sun' | 'wing' | 'fist' | 'rock' | 'crystal' | 'flake' | 'aegis';
 const outline: Record<Icon3, () => THREE.Shape> = {
   star: () => new THREE.Shape(Array.from({ length: 8 }, (_, i) => { const r = i % 2 ? 0.13 : 0.5, a = (i * Math.PI) / 4 + Math.PI / 2; return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); })),
   heart: () => { const s = new THREE.Shape(); s.moveTo(0, -0.5); s.bezierCurveTo(-0.62, -0.05, -0.6, 0.48, -0.26, 0.48); s.bezierCurveTo(-0.08, 0.48, 0, 0.34, 0, 0.24); s.bezierCurveTo(0, 0.34, 0.08, 0.48, 0.26, 0.48); s.bezierCurveTo(0.6, 0.48, 0.62, -0.05, 0, -0.5); return s; },
@@ -18,6 +18,9 @@ const outline: Record<Icon3, () => THREE.Shape> = {
   wing: () => { const s = new THREE.Shape(); s.moveTo(-0.5, -0.2); s.bezierCurveTo(-0.35, 0.3, 0.05, 0.48, 0.5, 0.5); s.lineTo(0.3, 0.3); s.lineTo(0.42, 0.22); s.lineTo(0.2, 0.1); s.lineTo(0.28, -0.02); s.lineTo(0.04, -0.08); s.lineTo(0.08, -0.22); s.lineTo(-0.2, -0.2); s.lineTo(-0.3, -0.34); return s; },
   fist: () => { const s = new THREE.Shape(); s.moveTo(-0.26, -0.5); s.lineTo(0.24, -0.5); s.lineTo(0.26, -0.18); s.lineTo(0.4, -0.02); s.lineTo(0.4, 0.34); for (let i = 0; i < 4; i++) { const x = 0.4 - i * 0.2; s.quadraticCurveTo(x - 0.1, 0.56, x - 0.2, 0.34); } s.lineTo(-0.4, 0); s.lineTo(-0.28, -0.18); return s; },
   rock: () => { const s = new THREE.Shape(); [[-0.5, -0.1], [-0.3, -0.42], [0.12, -0.5], [0.44, -0.24], [0.5, 0.14], [0.22, 0.46], [-0.18, 0.48], [-0.44, 0.24]].forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); return s; },
+  crystal: () => new THREE.Shape([[0, 0.5], [0.15, 0.16], [0.1, -0.3], [0, -0.5], [-0.1, -0.3], [-0.15, 0.16]].map(([x, y]) => new THREE.Vector2(x, y))),
+  flake: () => new THREE.Shape(Array.from({ length: 6 }, (_, i) => [[0.075, -0.043], [0.2, -0.03], [0.29, -0.13], [0.335, -0.1], [0.275, -0.03], [0.5, -0.02], [0.5, 0.02], [0.275, 0.03], [0.335, 0.1], [0.29, 0.13], [0.2, 0.03]].map(([x, y]) => new THREE.Vector2(x, y).rotateAround(new THREE.Vector2(), i * 1.0472 + 0.5236))).flat()),
+  aegis: () => { const s = new THREE.Shape(); s.moveTo(0, 0.5); s.lineTo(0.14, 0.4); s.lineTo(0.4, 0.38); s.bezierCurveTo(0.42, -0.02, 0.28, -0.3, 0, -0.5); s.bezierCurveTo(-0.28, -0.3, -0.42, -0.02, -0.4, 0.38); s.lineTo(-0.14, 0.4); s.lineTo(0, 0.5); return s; },
   petal: () => { const s = new THREE.Shape(); s.moveTo(0, -0.5); s.bezierCurveTo(-0.38, -0.15, -0.26, 0.4, 0, 0.5); s.bezierCurveTo(0.26, 0.4, 0.38, -0.15, 0, -0.5); return s; },
   bird: () => { const s = new THREE.Shape(); s.moveTo(0, 0.34); s.lineTo(0.09, 0.2); s.bezierCurveTo(0.35, 0.42, 0.75, 0.42, 1.05, 0.62); s.bezierCurveTo(0.98, 0.3, 0.75, 0.02, 0.42, -0.06); s.lineTo(0.5, -0.2); s.lineTo(0.2, -0.14); s.lineTo(0.16, -0.62); s.lineTo(0, -0.34); s.lineTo(-0.16, -0.62); s.lineTo(-0.2, -0.14); s.lineTo(-0.5, -0.2); s.lineTo(-0.42, -0.06); s.bezierCurveTo(-0.75, 0.02, -0.98, 0.3, -1.05, 0.62); s.bezierCurveTo(-0.75, 0.42, -0.35, 0.42, -0.09, 0.2); return s; },
   sword: () => new THREE.Shape([[0, 0.5], [0.075, 0.38], [0.075, -0.2], [0.21, -0.2], [0.21, -0.27], [0.045, -0.27], [0.045, -0.5], [-0.045, -0.5], [-0.045, -0.27], [-0.21, -0.27], [-0.21, -0.2], [-0.075, -0.2], [-0.075, 0.38]].map(([x, y]) => new THREE.Vector2(x, y))),
