@@ -1,7 +1,7 @@
 {
-  "code": 24,
-  "name": "0.13.1.24",
-  "size": 45118947,
-  "url": "https://github.com/YogaSetiawanXsaintz/vnxy-arena-3d/releases/download/uji-0.13.1.24/VNXY-Arena-TEST.apk",
-  "notes": "TURNAROUND (Fire) diseimbangkan\n\n- Damage diturunkan ke tingkat wajar, sedikit di atas Mythic\n- Cooldown sekarang dalam detik seperti hero lain: S1 3, S2 13, S3 15\n- Serangan area: musuh yang maju kena penuh, cadangan kena 15%\n\n"
+  "code": 25,
+  "name": "0.14.0.25",
+  "size": 47033631,
+  "url": "https://github.com/YogaSetiawanXsaintz/vnxy-arena-3d/releases/download/uji-0.14.0.25/VNXY-Arena-TEST.apk",
+  "notes": "Hero Limited Edition: ELYSIA\n\n- Hero baru ELYSIA, elemen Crystal, 1.000 diamond di Shop\n- Teratai Pelindung: shield dan pulih HP untuk seluruh tim\n- Badai Kelopak kena semua musuh dan bisa membuat Terpesona\n- Ulti Mahkota Kristal Abadi melemahkan semua musuh\n\n"
 }
